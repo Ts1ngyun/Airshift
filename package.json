@@ -1,0 +1,9 @@
+{
+  "name":"airshift",
+  "version":"5.9.0",
+  "private":true,
+  "type":"module",
+  "scripts":{"build":"esbuild src/main.js --bundle --loader:.md=text --minify --legal-comments=inline --outfile=airshift.js && node pack.mjs","measure":"node qa/motion-reference.mjs && node qa/motion-reference.mjs --holdout && node qa/scout-reference.mjs && node qa/measure.mjs","test":"node --test \"qa/*.test.js\""},
+  "dependencies":{"three":"0.180.0"},
+  "devDependencies":{"esbuild":"0.25.11"}
+}

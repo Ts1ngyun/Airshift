@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>掠空 AIRSHIFT 5.9 · 低空训练场</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="calibrate.css">
+  <link rel="stylesheet" href="fit.css">
+  <link rel="icon" href="assets/mark.svg">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h.2m3.3 0h.2m3.2 0h.2m3.3 0h.2M19 9h.2M5 12h.2m3.3 0h.2m3.2 0h.2m3.3 0h.2m3.3 0h.2M8 15.5h8"/></symbol>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9ZM16 8q4 4 0 8M19.3 5q6.5 7 0 14"/></symbol>
+  <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Zm13 1 5 5m0-5-5 5"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="m10 2-.6 2.5-2.6 1.4-2.4-.6-2.1 3.6 1.9 1.8v2.6l-1.9 1.8 2.1 3.6 2.4-.6 2.6 1.4.6 2.5h4l.6-2.5 2.6-1.4 2.4.6 2.1-3.6-1.9-1.8v-2.6l1.9-1.8-2.1-3.6-2.4.6-2.6-1.4L14 2Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+  <symbol id="collapse" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></symbol>
+  <symbol id="ground" viewBox="0 0 48 48"><circle cx="24" cy="24" r="16"/><path d="M24 2v11m0 22v11M2 24h11m22 0h11"/><circle cx="24" cy="24" r="5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="dodge" viewBox="0 0 48 48"><g transform="rotate(43 24 24)"><path d="M19 30V14q0-6 5-12 5 6 5 12v16Zm0-10-6 7v7l6-4m10-10 6 7v7l-6-4M21 14h6M24 35v10m-6-9v5m12-5v5"/></g><path d="m5 24 9-9m20 24 7-7"/></symbol>
+  <symbol id="mixed" viewBox="0 0 48 48"><path d="M24 3 42 10v13q-1 13-18 22Q7 36 6 23V10z"/><path d="m14 23 10-7 10 7m-20 7 10-7 10 7"/></symbol>
+  <symbol id="duel" viewBox="0 0 48 48"><path d="m24 4 3 3 2 11 14 10v4l-15-5-1 9 5 5v2l-8-2-8 2v-2l5-5-1-9-15 5v-4l14-10 2-11Z"/><path d="M5 16V6h10m18 0h10v10"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M19.5 10c0 5.1-7.5 12-7.5 12S4.5 15.1 4.5 10a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="go" viewBox="0 0 40 32"><path d="M1 3h8l11 13L9 29H1l11-13Zm14 0h8l11 13-11 13h-8l11-13Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="3"/></symbol>
+  <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16m8-16v16"/></symbol>
+</svg>
+<div id="arena" hidden>
+  <canvas id="view"></canvas><canvas id="hud"></canvas>
+  <button id="hold" class="icon" aria-label="暂停"><svg><use href="#pauseIcon"/></svg></button>
+  <div id="touch">
+    <div class="stick" id="collective"><i></i><span>升降 / 转向</span></div>
+    <div class="stick" id="attitude"><i></i><span>俯仰 / 横滚</span></div>
+    <button data-key="Space">悬停</button><button data-key="KeyZ" hidden>切换</button>
+    <button data-key="Flare" hidden>热诱<small></small></button>
+    <button data-key="Repair">快修<small></small></button>
+    <button data-key="Cycle" hidden>切弹</button><button data-key="Fire">开火</button>
+  </div>
+</div>
+<main id="lobby">
+  <div class="art"></div>
+  <header>
+    <div class="brand"><img src="assets/mark.svg" alt="">AIRSHIFT</div>
+    <nav>
+      <button class="current" id="home">训练大厅</button><button data-show="history">飞行记录</button><button data-show="capture">录屏清单</button>
+    </nav>
+    <div class="utility">
+      <button data-show="guide" title="操作指南" aria-label="操作指南"><svg><use href="#keyboard"/></svg><span>操作指南</span></button>
+      <i></i>
+      <button id="audio" class="icon" title="音效" aria-label="音效"><svg><use href="#sound"/></svg></button>
+      <button data-show="settings" title="操控设置" aria-label="操控设置"><svg><use href="#gear"/></svg><span>操控设置</span></button>
+      <button id="fullscreen" class="icon" title="全屏" aria-label="全屏"><svg><use href="#expand"/></svg></button>
+    </div>
+  </header>
+  <section id="selection">
+    <div class="eyebrow"><b></b> FLIGHT TRAINING</div>
+    <h1>低空训练场</h1>
+    <div id="modes" role="group" aria-label="选择训练模式">
+      <button data-mode="0" aria-pressed="true"><svg><use href="#ground"/></svg><span><strong>靶场训练</strong><small>空中靶、靶车与步兵靶牌</small></span></button>
+      <button data-mode="1" aria-pressed="false"><svg><use href="#dodge"/></svg><span><strong>导弹规避</strong><small>九种来袭类型，练习机动飞行</small></span></button>
+      <button data-mode="2" aria-pressed="false"><svg><use href="#mixed"/></svg><span><strong>综合训练</strong><small>在追击中完成打靶练习</small></span></button>
+      <button data-mode="3" aria-pressed="false"><svg><use href="#duel"/></svg><span><strong>狗斗模式</strong><small>一对一空战，对手轮流入场</small></span></button>
+    </div>
+    <div class="options">
+      <div class="cycle"><span>训练难度</span><button aria-label="降低难度" data-change="-1"><svg><use href="#right"/></svg></button>
+      <strong id="difficultyLabel"></strong><button aria-label="提高难度" data-change="1"><svg><use href="#right"/></svg></button></div>
+      <div id="typeRow" class="cycle" hidden><span>来袭类型 <small id="typeCount"></small></span><i id="typeModel" hidden aria-hidden="true"></i><button aria-label="上一弹型" data-type="-1"><svg><use href="#right"/></svg></button><strong id="type" aria-live="polite"></strong><button aria-label="下一弹型" data-type="1"><svg><use href="#right"/></svg></button></div>
+    </div>
+    <button id="launch"><span>开始训练</span><svg><use href="#go"/></svg></button>
+  </section>
+  <aside class="aircraft" aria-label="机型选择">
+    <div class="model" aria-live="polite" aria-atomic="true"><b></b><span></span><small></small></div>
+    <div id="hangar" role="group" aria-label="选择训练机型"></div>
+    <button id="loadout" data-show="loadout" aria-haspopup="dialog"></button>
+  </aside>
+  <footer>
+    <svg><use href="#pin"/></svg><strong>云脊峡谷</strong><i></i><svg><use href="#sun"/></svg>晴朗
+    <div class="ready"><b></b> 系统就绪</div><i></i><span>V 5.9.0</span>
+  </footer>
+</main>
+<dialog id="panel"><div class="box">
+  <div class="panelHead"><h2></h2><button class="icon" id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+  <div id="content"></div>
+</div></dialog>
+<div id="toast" hidden></div>
+<script src="airshift.js"></script>
+</body></html>
