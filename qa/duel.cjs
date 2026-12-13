@@ -48,6 +48,9 @@ async function verify(){
   await click('[data-airframe=heavy]');await click('[data-mode="3"]')
   assert(await p.isHidden('#typeRow'))
   await click('[data-change="-1"]');await click('#loadout');await click('[data-pick=airMissile]')
+  for(const [id,rounds] of [['vehicle',10],['wire',2],['airMissile',2]]){
+   assert((await p.innerText('[data-pick='+id+']')).includes('弹仓 '+rounds+' 发'))
+  }
   assert.equal(await p.innerText('#comparison tbody tr:last-child td:first-of-type'),'112.5')
   assert.equal(await p.getAttribute('#comparison tbody tr:last-child td:first-of-type','data-result'),'contact')
   assert.equal(await p.innerText('#comparison tbody tr:last-child td:nth-of-type(4)'),'67.5')

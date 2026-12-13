@@ -17,7 +17,16 @@ async function check(){
   await p.goto(pathToFileURL(path.resolve('Airshift.html')).href)
   await p.click('[data-mode="2"]')
   await p.click('#launch')
-  await p.getByRole('heading',{name:'训练结算'}).waitFor({timeout:180000})
+  let reports=0
+  do{
+   await p.locator('#panel[open]:is([data-page=death],[data-page=results])').waitFor({timeout:180000})
+   if(await p.getAttribute('#panel','data-page')==='results')break
+   assert((await p.locator('.lossRows li').count())>=1)
+   reports++
+   await p.click('[data-action=rejoin]')
+  }while(reports<60)
+  await p.getByRole('heading',{name:'训练结算'}).waitFor({timeout:2000})
+  console.log('Confirmed reports:',reports)
   const summary=await p.innerText('#content')
   assert(summary.includes('02:00')&&summary.includes('成功规避')&&summary.includes('清除靶标'))
   console.log('Auto finish OK',summary.replaceAll('\n',' '))

@@ -90,6 +90,10 @@ test('crossing centre plane alone neither removes the object nor awards a dodge'
  run(s,.28,'Space')
  assert.equal(s.threats.length,1);assert.equal(s.score,0)
  run(s,.3,'Space')
+ assert(s.threats.includes(o)&&o.traveled<incoming[6].range)
+ const left=(incoming[6].range-o.traveled)/o.speed
+ run(s,left+dt,'Space')
+ assert.equal(o.traveled,incoming[6].range)
  assert.equal(s.threats.length,0);assert.equal(s.dodges,1);assert.equal(s.score,250)
 })
 test('a late swept overlap still counts before a fly-by clears the player',()=>{
@@ -114,18 +118,25 @@ test('direct animation curves down, ground and high arcs are distinct, loft hold
 })
 test('switching view flips warning bearings and stereo position and stops a cleared cue',()=>{
  const audio=new Sounds(),s=fresh(1),notes=[]
- audio.tone=(...args)=>notes.push(args)
+ audio.ctx={currentTime:0}
+ audio.signal=(stage,pan)=>{
+  notes.push({stage,pan})
+  return {pan:{setTargetAtTime(value){notes.push({stage,pan:value})}}}
+ }
  run(s,2,'Space')
  const o=s.threats[0]
  assert.equal(alertBearing(s,o.pos).label,'左前')
- audio.alerts(s);assert(notes.at(-1)[6]<0)
+ audio.alerts(s);assert(notes.at(-1).pan<0)
  run(s,.5,'Space','Rear')
  assert.equal(alertBearing(s,o.pos).label,'右后')
- audio.alerts(s);assert(notes.at(-1)[6]>0)
+ audio.alerts(s);assert(notes.at(-1).pan>0)
  run(s,.4,'Space')
  audio.alerts(s);assert.equal(notes.length,3)
  run(s,.4,'Space')
  audio.alerts(s);assert.equal(notes.length,4)
  o.passed=true;run(s,.5,'Space')
- audio.alerts(s);assert.equal(notes.length,4)
+ audio.alerts(s);assert.equal(notes.length,5)
+ assert.equal(audio.alertStage,'incoming')
+ run(s,(incoming[1].range-o.traveled)/o.speed+dt,'Space')
+ audio.alerts(s);assert.equal(audio.alertStage,null);assert.equal(notes.length,5)
 })

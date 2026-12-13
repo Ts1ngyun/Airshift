@@ -75,7 +75,7 @@ window.snapshot=(ticks=0,remove=false)=>{
  return {
   parked:visible('aa').map(m=>m.position.toArray()),
   obstructed:stalls.filter(([x,z])=>view.map.collide(vec(x,floorAt(x,z)+4,z))),
-  road:roadModel().visible,laser:visible('laser').length,glint:view.glint.visible,
+  road:roadModel().visible,laser:visible('laser').length,glints:view.glints.filter(g=>g.visible).length,glint:view.glint.visible,
   aligned:view.glint.position.equals(s.laser.pos)
  }
 }
@@ -103,12 +103,13 @@ window.snapshot=(ticks=0,remove=false)=>{
   console.log('initial',initial)
   assert.equal(initial.parked.length,2)
   assert.notDeepEqual(...initial.parked)
-  assert(initial.road&&initial.laser===1&&initial.glint&&initial.aligned)
+  assert(initial.road&&initial.laser===6&&initial.glints===6&&initial.glint&&initial.aligned)
   assert.deepEqual(await snapshot(8),initial)
   for(const [ticks,remove,road] of [[0,true,false],[59,false,false],[1,false,true],[99,false,true]]){
    const state=await snapshot(ticks,remove)
    assert.deepEqual(state.parked,[initial.parked[1]])
-   assert.equal(state.laser,0)
+   assert.equal(state.laser,5)
+   assert.equal(state.glints,5)
    assert.equal(state.glint,false)
    assert.equal(state.road,road)
   }
@@ -118,7 +119,7 @@ window.snapshot=(ticks=0,remove=false)=>{
   assert.notDeepEqual(...returned.parked)
   assert.deepEqual(returned.parked[1],initial.parked[1])
   assert.notDeepEqual(returned.parked[0],initial.parked[0])
-  assert(!returned.glint&&!returned.laser&&returned.road)
+  assert(!returned.glint&&returned.laser===5&&returned.road)
   assert.deepEqual(returned.obstructed,[])
   assert.deepEqual(initial.obstructed,[])
   assert.deepEqual(errors,[])

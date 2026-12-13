@@ -95,6 +95,8 @@ test('player selection keeps an existing low aircraft but allows a fresh ground 
 
 test('the independent vehicle effects still appear at low height in combined practice',()=>{
  const s=practice(2,20)
+ // Exercise a known nearby car even when all random road starts are distant.
+ s.targets.find(t=>t.kind==='runner').pos.set(280,6.45,400)
  assert(concealed(s))
  s.aaTime=s.roadTime=0
  advanceStage(s,dt)

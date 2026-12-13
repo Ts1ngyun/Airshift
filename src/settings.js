@@ -3,7 +3,7 @@ import {makeMagazine} from './magazine.js'
 import {cards} from './stage.js'
 import {mountCalibration} from './calibrate.js'
 import {mountFit} from './fit.js'
-import {defaults,presets,Flight,rotationRates,keyRollGain,jetBoost} from './flight.js'
+import {defaults,presets,Flight,axisRate,keyRollGain,jetBoost} from './flight.js'
 import {actions,keyName,rebind,makeBindings} from './bindings.js'
 import {shotProfile,craft,loadoutsFrom,loadoutFor,equipment,slotNames,incoming,radarCue,defaultHeight} from './tuning.js'
 import {feelFrom,feelFields,hasDrop,setFeel} from './feel.js'
@@ -15,9 +15,9 @@ const fields={
  flight:['axis','reverse','scoutKeyRoll','liftPower','descentPower','flightSpeed','sink','inertia','level','follow','drift'],
  sensitivity:['sensitivity','mouseResponse','firstSens','zoomSens','pitchSens','rollSens','yawSens',
   'pitchCockpitSens','rollCockpitSens','yawCockpitSens'],
- ballistics:['startRange','rangeScale','lockLimit','dropScale','travelScale','showArc'],
+ ballistics:['startRange','rangeScale','dropScale','travelScale','showArc'],
  missiles:['showTypes'],
- practice:['scoring','startHeight','groundPace','aaAccuracy','wavePace','waveScale','defense','telemetry'],
+ practice:['scoring','startHeight','markDelay','groundPace','aaAccuracy','wavePace','waveScale','defense','telemetry'],
  display:['duration','quality','modelDetail','fov','volume','shake','cockpit']
 }
 const range=(id,label,min,max,unit='%')=>({id,label,min,max,unit})
@@ -34,11 +34,12 @@ function waveSpeedsFrom(saved){
  }
  return values
 }
-const lobbyOnly=id=>id==='duration'||id==='scoring'
+const lobbyOnly=id=>id==='markDelay'||id==='duration'||id==='scoring'
 const controls=[
  range('drift','水平滑行惯性',55,160),
  range('mouseResponse','鼠标响应速度',0,100),
  {id:'startHeight',label:'起始离地高度',items:[[0,'按机型'],...[20,30,45,70,120,180,260,320,350,400,500,600,800,1000,1100].map(x=>[x,x+' m'])]},
+ {id:'markDelay',label:'高威胁触发',items:[[0,'关闭'],...[15,30,45,60,90].map(n=>[n,'存活 '+n+' 秒'])]},
  range('aaAccuracy','AA 准度',0,100),
  range('groundPace','移动靶速度',0,180),
  range('wavePace','来袭频率',50,180),
@@ -47,7 +48,7 @@ const controls=[
  {id:'telemetry',label:'飞行数据',items:[[true,'显示'],[false,'隐藏']]},
  {id:'cockpit',label:'第一人称座舱',items:[[true,'显示'],[false,'隐藏']]},
  {id:'scoutKeyRoll',label:'小鸟键盘横滚',items:[[100,'经典 · 100%'],[145,'教学估算 · 145%']]},
- {id:'axis',label:'鼠标左右',items:[['roll','横滚'],['yaw','偏航']]},
+ {id:'axis',label:'鼠标左右',items:[['yaw','偏航鸟 · 偏航'],['roll','翻滚鸟 · 横滚'],['mixed','偏滚鸟 · 联动']]},
  {id:'reverse',label:'鼠标俯仰',items:[[true,'前推压头'],[false,'后拉压头']]},
  range('sink','松键下坠',0,200),range('inertia','操纵惯性',0,100),range('liftPower','升力',45,170),
  range('descentPower','主动下降率',45,170),range('flightSpeed','飞行速度',50,175),
@@ -56,13 +57,12 @@ const controls=[
  range('yawSens','基础偏航',5,250),range('firstSens','第一人称倍率',5,200),range('zoomSens','放大倍率',5,160),
  range('pitchCockpitSens','座舱俯仰',5,250),range('rollCockpitSens','座舱横滚',5,250),range('yawCockpitSens','座舱偏航',5,250),
  {id:'startRange',label:'起点水平靶距',items:[[0,'按机型'],...[200,300,350,500,700,850].map(x=>[x,x+' m'])]},
- {id:'lockLimit',label:'锁定距离上限',items:[[0,'随射程变化'],...[200,250,300,350,400,450,500,550,600,700].map(x=>[x,x+' m'])]},
  range('rangeScale','射程倍率',50,150),range('dropScale','弹道下坠',0,200),
  range('travelScale','弹体飞行速度',50,150),range('waveScale','来袭速度',50,150),
  {id:'showTypes',label:'局内来袭名称',items:[[false,'隐藏'],[true,'显示']]},
  {id:'showArc',label:'落点辅助',items:[[true,'开启'],[false,'关闭']]},
  {id:'duration',label:'每轮时长',items:[[120,'2 分钟'],[300,'5 分钟'],[0,'不限时']]},
- {id:'modelDetail',label:'载具模型',items:[['follow','跟随画质'],['low','自建低面'],['high','自建高面'],['local','本地 GLB 优先']]},
+ {id:'modelDetail',label:'载具模型',items:[['follow','跟随画质'],['low','自建低面'],['high','自建高面'],['viewer','三角洲 · 载具模型'],['local','本地 GLB 优先']]},
  {id:'quality',label:'画质',items:[['low','低 · 流畅'],['auto','中 · 标准'],['high','高 · 精细']]},
  range('fov','视野角度',52,95,'°'),range('volume','音效音量',0,100),
  {id:'shake',label:'镜头震动',items:[[true,'开启'],[false,'关闭']]}
@@ -76,6 +76,15 @@ export function optionsFrom(saved){
   if(items?items.some(([v])=>v===val):Number.isFinite(val)&&val>=min&&val<=max)result[id]=val
  }
  result.startHeight=Math.min(result.startHeight,craft[result.airframe].ceiling)
+ // In 5.9 this was one shared dropdown for the two air-to-air loadouts.
+ if([200,250,300,350,400,450,500,550,600,700].includes(saved?.lockLimit)){
+  for(const frame of ['jet','heavy']){
+   if(result.feel[frame]?.airMissile?.lockDistance!=null)continue
+   const legacy={airframe:frame,feel:result.feel}
+   setFeel(legacy,'airMissile','lockDistance',saved.lockLimit)
+   result.feel=legacy.feel
+  }
+ }
  return result
 }
 // Flight controls and starting height follow the selected frame.
@@ -99,17 +108,18 @@ function field(opt,id){
 }
 const quickAxes=['liftPower','descentPower','flightSpeed','sink']
 const decimal=n=>Number(n.toFixed(3))
-function weaponValues(opt,i){
+function weaponValues(opt,i,includeRange=false){
  const p=shotProfile(i,opt),mag=makeMagazine(p.id,opt)
  return '<b>'+decimal(p.speed)+' m/s</b>　'+decimal(p.interval)+' s / 发'+
   (mag.mode==='heat'?'　散热 '+decimal(mag.coolTime):'　装填 '+decimal(mag.reloadTime))+' s'+
-  (hasDrop(p.id)?'<br>下坠 '+decimal(p.drop)+' m/s²':'')+'　射程 '+p.range+' m'
+  (hasDrop(p.id)?'<br>下坠 '+decimal(p.drop)+' m/s²':'')+(includeRange?'　射程 '+p.range+' m':'')+
+  (p.lock?'<br>锁定距离 '+p.lock+' m　半角 ±'+p.lockAngle+'°':'')
 }
 function quickStats(opt,id){
  const f=craft[opt.airframe]
  if(id==='flight')return (f.vtol?'巡航 <b>'+decimal(f.cruise*opt.flightSpeed*.036)+' km/h</b>':'水平速度系数 <b>'+opt.flightSpeed+'%</b>')+
   '<br>离地限高 '+f.ceiling+' m'
- return weaponValues(opt,loadoutFor(opt).indexOf(id))
+ return weaponValues(opt,loadoutFor(opt).indexOf(id),true)
 }
 export function quickPanel(opt,armed){
  const ids=armed?loadoutFor(opt):[]
@@ -223,19 +233,16 @@ function graph(opt,bindings){
 }
 function response(opt,bindings){
  const rates=[['俯仰','pitch','ArrowUp'],['横滚','roll','KeyE'],['偏航','yaw','KeyD']]
- return '<div class="tuneTitle">三轴响应 <small>'+frameLabel(opt)+'</small></div><p>按住对应按键时的目标角速度</p>'+
+ return '<div class="tuneTitle">三轴响应 <small>'+frameLabel(opt)+'</small></div><p>按键角速度上限，固定翼按平飞计算</p>'+
   '<div class="viewLegend"><span class="neutral">第三人称</span><span>第一人称</span></div>'+
  rates.map(([label,axis,code])=>{
-  const id=axis+'Sens'
-  const {rate,max}=rotationRates[id]
-  const base=rate*craft[opt.airframe][axis]*opt[id]*.01*(axis==='roll'?keyRollGain(opt):1)
-  const degrees=scale=>Math.round(Math.min(max,base*scale)*180/Math.PI)
-  const outside=degrees(1),inside=degrees(opt[axis+'CockpitSens']*.01)
+  const degrees=pilot=>Math.round(axisRate(opt,axis,Number(opt.airframe==='jet'),pilot)*180/Math.PI)
+  const outside=degrees(false),inside=degrees(true)
   return '<div class="rate"><span>'+label+'　'+keyName(bindings[code][0])+'</span>'+
    '<strong><span class="neutral">'+outside+'°/s</span>　'+inside+'°/s</strong>'+
    '<i class="outside" style="--value:'+outside/3.1+'%"></i><i style="--value:'+inside/3.1+'%"></i></div>'
  }).join('')+'<p>基础三轴作用于两种视角。座舱三轴只在第一人称下叠加，适用于键盘、鼠标和触控。</p>'+
-  '<p>总灵敏度、第一人称倍率和放大倍率只影响鼠标。</p>'
+  '<p>鼠标单次滑动只作微调，灵敏度决定达到上限所需的距离。大幅转向和俯仰请用键盘。</p>'
 }
 function ballistics(opt){
  const ids=loadoutFor(opt)
@@ -243,14 +250,13 @@ function ballistics(opt){
  const shots=ids.map((_,i)=>shotProfile(i,opt,ids))
  const far=Math.max(...shots.map((_,i)=>shotProfile(i,{...opt,rangeScale:150}).range))
  const metres=n=>Math.round(n)+' m'
- const ranges=shots.map(({id,name,range,lock,speed,drop},i)=>{
+ const ranges=shots.map(({id,name,range,speed,drop},i)=>{
   const percent=n=>Number((n*100).toFixed(2))+'%'
   const base=equipment[id]
   return '<div class="rate"><span>'+name+'</span><strong>'+metres(range)+'</strong>'+
    '<i style="--value:'+(100*range/far).toFixed(2)+'%"></i>'+
    '<div class="feelResult">速度 '+percent(speed/base.speed)+(hasDrop(id)?'　下坠 '+percent(drop/base.drop):'')+'</div>'+
-   '<div class="feelResult">'+weaponValues(opt,i)+'</div>'+
-   (lock>0?'<div class="feelResult">'+(base.fixedLock?'固定锁定距离':'锁定距离上限')+'　'+metres(lock)+'</div>':'')+'</div>'
+   '<div class="feelResult">'+weaponValues(opt,i)+'</div></div>'
  }).join('')
  const samples=shots.map(({id,range,speed,drop,lock},i)=>{
   const time=300/speed
@@ -260,7 +266,7 @@ function ballistics(opt){
  return '<div class="tuneTitle">当前配装 <small>'+craft[opt.airframe].name+'</small></div>'+ranges+
   '<div class="tuneTitle">训练场 300 m <small>耗时 / 下落量</small></div>'+samples+
   '<p>上方显示单件倍率与全局倍率相乘后的效果。单件设置按机型保存，换回时自动恢复。</p>'+
-  '<p>起点靶距在下次复位时生效。'+(shots.some(p=>p.fixedLock)?'对地锁定按直线距离计算，不随射程倍率变化。':shots.some(p=>p.lock)?'锁定距离不能超过射程。':'')+'</p>'
+  '<p>起点靶距在下次复位时生效。'+(shots.some(p=>p.lock)?'锁定半角从准星中心向外量，角度越大，选中目标越容易。锁定距离按直线计算，实际值以当前射程为上限。':shots.some(p=>p.terminal)?'雷达无需预锁，末段距离保持 '+radarCue+' m。':'')+'</p>'
 }
 export class Settings{
  constructor(root,opt,bindings,onSave){
@@ -286,8 +292,7 @@ export class Settings{
   const intro=tab==='flight'?select('preset','操控预设',[['classic','经典操纵杆'],['tutorial','教学 · 鼠标偏航'],['stable','辅助回正'],['manual','手动横滚'],['custom','自定义']],presetId(opt)):tab==='ballistics'?equipmentFields(opt):''
   const tool=tab==='flight'?'飞行校准':tab==='sensitivity'?'鼠标校准':''
   const strap=tool?'<div class="profileHead"><b>'+craft[opt.airframe].name+'</b><span>此机型单独保存</span><button data-tune="calibrate">'+tool+'　›</button></div>':''
-  const secondary=tab==='ballistics'&&shotProfile(1,opt)
-  const values=fields[tab].filter(k=>(k!=='scoutKeyRoll'||opt.airframe==='scout')&&(!lobbyOnly(k)||this.lobby)&&(k!=='lockLimit'||secondary?.lock&&!secondary.fixedLock))
+  const values=fields[tab].filter(k=>(k!=='scoutKeyRoll'||opt.airframe==='scout')&&(!lobbyOnly(k)||this.lobby))
   const extra=tab==='display'?modelPanel(opt.airframe)+'<div id="alertClips"></div>':''
   return strap+'<div class="tuneBody'+(tab==='ballistics'?' tuneBallistics':'')+'"><div class="fields">'+intro+values.map(k=>field(opt,k)).join('')+extra+'</div><div id="response">'+this.preview()+'</div></div>'
  }
@@ -306,6 +311,7 @@ export class Settings{
     '<div class="measure"><span>移动靶</span><b>'+(opt.groundPace?opt.groundPace+'% 速度':'静止')+'</b></div>'+
     '<div class="measure neutral"><span>每波间隔</span><b>'+ (610/opt.wavePace).toFixed(1)+' s</b></div>'+
     '<div class="measure"><span>'+cards.aa.label+'</span><b>'+cards.aa.reach+' m</b></div>'+
+    (opt.markDelay?'<p>有来袭的模式中，每连续存活 '+opt.markDelay+' 秒会被标记为高威胁目标。随后 30 秒来袭更密集，结束后重新计时。</p>':'<p>本局关闭高威胁标记。</p>')+
     '<p>AA 弹速 '+cards.aa.speed+' m/s，连续 '+cards.aa.burst+' 发过热，散热 '+cards.aa.coolTime+' 秒。</p>'+
     '<p>每局前 5 秒免受新锁定。综合训练中，两辆 AA 固定停靠，都有机炮，越近越准。混合练习中，每辆 AA 入场时抽取副炮，双发占 75%，雷达占 25%。移动靶速度调为 0 可暂停移动。起始高度按机型保存，更改后按 '+keyName(this.bindings.KeyR[0])+' 复位。</p>'+
     '<p>「仅靠机动」会禁用热诱，仍可快修。改变来袭频率或速度从下一波起生效。飞行数据会显示俯仰、横滚、离地高度和升降趋势。</p>'
@@ -316,7 +322,7 @@ export class Settings{
    auto:'中画质增加远景地形细节，开启动态阴影。',
    high:'高画质保留精细远景地形，开启动态阴影，支持更高渲染分辨率。'
   }
-  return '<div class="tuneTitle">画质与视角</div><p>'+quality[this.opt.quality]+'</p><p>载具模型可独立切换。内置低面和高面均为 AIRSHIFT 自建。选择本地 GLB 时，未导入的车型仍跟随画质。</p><p>'+(this.lobby?'不限时训练可在暂停时选择「结束并结算」。':'本轮训练时长已固定。返回大厅后可修改下一轮时长。')+'</p>'
+  return '<div class="tuneTitle">画质与视角</div><p>'+quality[this.opt.quality]+'</p><p>载具模型默认使用三角洲外观，四种飞机、六种地面车与贴图均已内置。需要更流畅时可选「自建低面」。选择本地 GLB 时，未导入的车型仍跟随画质。</p><p>'+(this.lobby?'不限时训练可在暂停时选择「结束并结算」。':'本轮训练时长已固定。返回大厅后可修改下一轮时长。')+'</p>'
  }
  save(){
   const saved=this.onSave()

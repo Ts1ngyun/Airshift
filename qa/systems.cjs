@@ -17,6 +17,12 @@ async function open(browser,mobile=false){
  // Observe only the game's rendered HUD. No access to its simulation state.
  await page.addInitScript(require('./hud-arcs.cjs'))
  await page.addInitScript(()=>{
+  const start=AudioBufferSourceNode.prototype.start
+  window.oneShots=[]
+  AudioBufferSourceNode.prototype.start=function(...args){
+   if(this.buffer&&!this.loop)oneShots.push([this.buffer.duration,this.playbackRate.value])
+   return start.apply(this,args)
+  }
   const ctx=CanvasRenderingContext2D.prototype,{clearRect,fillText}=ctx
   window.hudLog={live:[],history:[]}
   ctx.clearRect=function(...args){
@@ -126,7 +132,11 @@ async function jetRack(p){
  for(const id of ['cannon25','cannon30']){
   const card=await p.innerText('[data-pick="'+id+'"]')
   assert.match(card,/弹药无限.*过热冷却/)
+  assert(card.includes(id==='cannon25'?'0.098 s':'0.175 s'))
   assert.doesNotMatch(card,/弹仓|装填/)
+ }
+ for(const [id,rounds] of [['rocket70',16],['airMissile',2],['jetRadar',2]]){
+  assert((await p.innerText('[data-pick='+id+']')).includes('弹仓 '+rounds+' 发'))
  }
  assert.match(await p.innerText('[data-pick=rocket70]'),/装填 1\.5 s \/ 发/)
  assert.match(await p.innerText('[data-pick=airMissile]'),/装填 30 s \/ 发[\s\S]*锁定 1\.1 s.*同目标连发间隔 1 s/)
@@ -148,6 +158,9 @@ async function jetRack(p){
  await hud(p,'末段制导 100 M','2 / 2','已装满')
  await p.mouse.down()
  await p.waitForFunction(()=>hudLog.live.includes('0 / 2')&&hudLog.live.some(t=>/^自动装填 28\.\d s$/.test(t)))
+ const rates=await p.evaluate(()=>oneShots.filter(([d])=>d===.97).map(([,rate])=>rate))
+ assert.equal(rates.length,2)
+ assert.notEqual(rates[0],rates[1])
  assert(!await p.evaluate(()=>hudLog.history.some(row=>row.some(t=>/^(已锁定|锁定中)/.test(t)))))
  await p.mouse.up()
  await pause(p)
@@ -205,6 +218,7 @@ async function supplies(p){
  await p.mouse.down()
  await p.waitForFunction(()=>hudLog.live.some(s=>/^热量 [4-7]\d%$/.test(s)))
  await p.waitForFunction(()=>hudLog.live.some(s=>s.startsWith('过热 ')))
+ assert.equal(await p.evaluate(()=>oneShots.filter(([d])=>d===.23).length),34)
  await shot(p,'heat')
  await p.waitForFunction(()=>hudLog.live.some(t=>/^过热 1\.\d s$/.test(t)))
  assert(!await p.evaluate(()=>hudLog.live.some(t=>/^(自动装填|已装满|备弹|[0-9]+ \/ [0-9]+$)/.test(t))))

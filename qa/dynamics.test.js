@@ -71,14 +71,14 @@ test('yaw keys turn without banking; roll keys bank without changing heading',()
  }
 })
 
-test('default mouse push pitches down and moves forward; sideways input rolls',()=>{
+test('default mouse push pitches down and moves forward; sideways input yaws',()=>{
  const forward=run(fresh(),.5,{dy:-140})
  assert(forward.pitch<0&&forward.vel.z<0)
  assert(forward.pos.y<run(fresh(),.5).pos.y)
  const pull=run(fresh(),.5,{dy:140})
  assert(pull.pitch>0&&pull.vel.z>0)
- const banked=run(fresh(),.5,{dx:140})
- assert(banked.bank>0);near(banked.yaw,0)
+ const yawed=run(fresh(),.5,{dx:140})
+ assert(yawed.yaw>0);near(yawed.bank,0)
 })
 
 test('both directions complete a continuous full roll across the ±π seam',()=>{
@@ -156,8 +156,8 @@ test('a short flick is integrated instead of losing travel to the per-frame rate
   run(flick,1-1/hz,{hz})
   run(sweep,.5,{hz,dx:200})
   run(sweep,.5,{hz})
-  assert(sweep.bank>0)
-  near(flick.bank,sweep.bank,.001)
+  assert(sweep.yaw>0)
+  near(flick.yaw,sweep.yaw,.001)
  }
 })
 

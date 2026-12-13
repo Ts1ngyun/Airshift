@@ -1,4 +1,4 @@
-// Run from Airshift-v4 with node qa/handling.mjs [--json].
+// Run from the Airshift root with node qa/handling.mjs [--json].
 // These are controlled A/B runs of the two local games. No external benchmarks.
 import * as V3 from './baseline-v3/flight.js'
 import * as V5 from '../src/flight.js'

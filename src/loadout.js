@@ -54,7 +54,7 @@ export function loadoutPanel(opt,keys,duel=false){
     ' <b>'+rounded(p.interval)+' s</b>'+(note?'　'+note:'')
    return '<button type="button" class="choice" data-pick="'+id+'" data-index="'+i+'" aria-pressed="'+active+'"'+attr+'>'+
     '<strong>'+p.name+'<svg aria-hidden="true"><use href="#check"/></svg></strong>'+
-    '<div>'+style+((p.lock||p.terminal)?' '+(p.lock||p.terminal)+' m':'')+'　射程 <b>'+range+'</b></div>'+
+    '<div>'+style+((p.lock||p.terminal)?' '+(p.lock||p.terminal)+' m':'')+(p.lock?' · ±'+p.lockAngle+'°':'')+'　射程 <b>'+range+'</b></div>'+
     '<div>'+supply+'</div><div>'+timing+'</div></button>'
   }).join('')
   return '<section><h3><kbd>'+keys('Digit'+(i+1))+'</kbd>'+slotNames[i]+'<small>'+(options.length===1?'固定':options.length===3?'三选一':'二选一')+'</small></h3><div class="choices">'+cards+'</div></section>'

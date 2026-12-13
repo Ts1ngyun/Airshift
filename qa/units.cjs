@@ -22,9 +22,9 @@ async function modelSettings(p){
  const {units}=await import('../src/units.js')
  await p.click('[data-show=settings]')
  await tab(p,'display')
- assert.deepEqual(await options(p,'modelDetail'),['follow','low','high','local'])
- assert.equal(await p.inputValue('#modelDetail'),'follow')
- for(const detail of ['low','local','follow','high']){
+ assert.deepEqual(await options(p,'modelDetail'),['follow','low','high','viewer','local'])
+ assert.equal(await p.inputValue('#modelDetail'),'viewer')
+ for(const detail of ['low','local','viewer','follow','high']){
   await select(p,'modelDetail',detail)
   assert.equal(await p.inputValue('#quality'),'low')
   for(const quality of ['high','auto','low']){

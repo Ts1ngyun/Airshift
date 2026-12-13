@@ -1,4 +1,5 @@
 import {craft} from './tuning.js'
+import {mouseTravel,pointerRange} from './flight.js'
 
 const axisName={pitch:'俯仰',roll:'横滚',yaw:'偏航'}
 const pixel=n=>Number(n.toFixed(1))+' px'
@@ -8,7 +9,7 @@ const degrees=n=>n.toFixed(2)+'°'
 // response. Store neither a movement history nor any global input handlers.
 export function mountCalibration(root,opt,onDone){
   const frame=craft[opt.airframe]
-  const horizontal=opt.axis==='yaw'?'yaw':'roll'
+  const horizontal=opt.axis==='roll'?'roll':'yaw'
   const controller=new AbortController()
   const view=document.createElement('section')
   view.className='calibration'
@@ -24,7 +25,7 @@ export function mountCalibration(root,opt,onDone){
               <circle cx="42" cy="42" r="21"/><circle cx="42" cy="42" r="3" fill="currentColor"/>
               <path d="M42 6v24m0 24v24M6 42h24m24 0h24M36 12l6-6 6 6M36 72l6 6 6-6M12 36l-6 6 6 6M72 36l6 6-6 6"/>
             </svg>
-            <span>左右测${axisName[horizontal]}　·　上下测俯仰</span>
+            <span>左右测${opt.axis==='mixed'?'偏滚中的偏航':axisName[horizontal]}　·　上下测俯仰</span>
           </div>
           <svg class="cal-trace" aria-hidden="true">
             <path class="cal-guide"/><line/><circle r="4"/><circle r="6"/>
@@ -38,9 +39,9 @@ export function mountCalibration(root,opt,onDone){
       <div>
         <div class="cal-step">
           <b>02</b><label for="calAngle">期望转角</label>
-          <span class="cal-number"><input id="calAngle" data-cal="angle" type="number" inputmode="decimal" min="1" max="90" step="any" value="15">°</span>
+          <span class="cal-number"><input id="calAngle" data-cal="angle" type="number" inputmode="decimal" min="0.1" max="10" step="any" value="5">°</span>
         </div>
-        <div class="cal-presets">${[5,10,15,30].map(angle=>
+        <div class="cal-presets">${[1,3,5,8].map(angle=>
           '<button type="button" data-degrees="'+angle+'">'+angle+'°</button>').join('')}</div>
         <div class="cal-results">
           <div><span data-cal="current"></span><b data-cal="measured"></b></div>
@@ -51,7 +52,7 @@ export function mountCalibration(root,opt,onDone){
       </div>
     </div>
     <div class="cal-foot">
-      <span>按第三人称、垂直飞行、未放大且关闭自动回正时的小幅移动估算。校准会调整基础轴，影响两种视角的键盘、鼠标和触控。座舱倍率保持不变。</span>
+      <span>第三人称垂直模式、未放大、无回正时估算。一次滑动最多俯仰 8°，左右 10°。基础轴调整也影响键盘和触控，座舱倍率保持不变。</span>
       <div><button type="button" data-cal="cancel">取消</button><button type="button" class="primary" data-cal="apply">应用建议</button></div>
     </div>`
   root.replaceChildren(view)
@@ -67,10 +68,12 @@ export function mountCalibration(root,opt,onDone){
     const axis=Math.abs(dx)>=Math.abs(dy)?horizontal:'pitch'
     const name=axisName[axis],key=axis+'Sens'
     const goal=angle.valueAsNumber
-    const valid=goal>=1&&goal<=90
+    const limit=Math.round(pointerRange[axis]*180/Math.PI)
+    const valid=goal>=.1&&goal<=limit
     const ready=distance>=4
     // Linear response before the game's velocity cap and auto-level correction.
-    const base=distance*opt.sensitivity*.0000185*frame[axis]*180/Math.PI
+    const gain=frame[axis]*(opt.axis==='mixed'&&axis==='yaw'?.82:1)
+    const base=distance*opt.sensitivity*.01*mouseTravel*gain*180/Math.PI
     const raw=valid&&ready?goal/base*100:0
     const next=Math.max(5,Math.min(250,Math.round(raw)))
     const bounded=raw>250||raw<5
@@ -80,19 +83,18 @@ export function mountCalibration(root,opt,onDone){
     ui.retry.disabled=!distance||!!drag
     ui.dx.textContent=pixel(dx)
     ui.dy.textContent=pixel(dy)
-    ui.axis.textContent=ready?name+' ×'+frame[axis].toFixed(2):'等待测量'
+    ui.axis.textContent=ready?name+' ×'+gain.toFixed(2):'等待测量'
     ui.current.textContent=ready?'当前转角 · '+opt[key]+'%':'当前转角'
-    ui.measured.textContent=ready?degrees(base*opt[key]*.01):'—'
+    ui.measured.textContent=ready?degrees(Math.min(limit,base*opt[key]*.01)):'—'
     ui.label.textContent=ready?'建议'+name+'灵敏度':'建议灵敏度'
     ui.suggestion.textContent=ready&&valid?next+'%':'—'
-    ui.predicted.textContent=ready&&valid?degrees(base*next*.01):'—'
+    ui.predicted.textContent=ready&&valid?degrees(Math.min(limit,base*next*.01)):'—'
     angle.setAttribute('aria-invalid',String(!valid))
     for(const button of presets)button.setAttribute('aria-pressed',+button.dataset.degrees===goal)
-    ui.status.classList.toggle('cal-warning',!valid||(ready&&(bounded||goal>30)))
-    const status=!valid?'请输入 1° 到 90° 的转角。':
+    ui.status.classList.toggle('cal-warning',!valid||(ready&&bounded))
+    const status=!valid?'请输入 0.1° 到 '+limit+'° 的转角。':
       !ready?'沿一个方向拖动至少 4 px，按位移较大的轴计算。':
       bounded?(raw>250?'已达 250% 上限，试着拖远一些。':'已达 5% 下限，试着拖近一些。'):
-      goal>30?'大角度可能受姿态限制，建议先用 5° 到 30° 校准。':
       drag?'松开鼠标后可确认建议值。':'此轴每像素转动约 '+(base/distance*opt[key]*.01).toFixed(4)+'°，可调范围为 5%–250%。'
     if(ui.status.textContent!==status)ui.status.textContent=status
   }

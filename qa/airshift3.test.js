@@ -65,7 +65,8 @@ test('the chase camera passes through vertical in either direction without a one
   const s=fresh(name,{level:0})
   s.pos.y=275
   let last=aim(s).rot,inverted=false
-  for(let i=0;i<360;i++){
+  const framesToCheck=name==='transport'?432:360
+  for(let i=0;i<framesToCheck;i++){
    run(s,tick,key)
    const next=aim(s).rot
    const limit=Math.abs(Math.cos(s.pitch))<.05?.05:.18
@@ -212,7 +213,8 @@ test('only locking variants warn, all queue once and use the selected wave pace'
    // exercise the same fly-by, score, and removal checks.
    run(s,.36,'KeyE','KeyW');run(s,4.3,'KeyW')
   }
-  run(s,openingSeconds+10.3-s.time,'Space')
+  s.next=Infinity
+  for(let frame=0;frame<20*120&&s.threats.length;frame++)run(s,tick,'Space')
   for(const o of spawned){
    near(o.duration,spec.seconds/1.2)
    assert.equal(o.diverted,!!(spec.lock||spec.terminal))
@@ -271,9 +273,9 @@ test('configured restart distance and lock distance are independent',()=>{
   near(s.pos.z-t.pos.z,200)
   assert(t.hp===40&&t.respawn===0)
  }
- const j=fresh('heavy',{loadouts:{heavy:['vehicle','airMissile']},lockLimit:450});j.setSlot(1)
+ const j=fresh('heavy',optionsFrom({airframe:'heavy',loadouts:{heavy:['vehicle','airMissile']},lockLimit:450}));j.setSlot(1)
  near(j.profile.lock,450)
- j.opt.lockLimit=700;j.opt.rangeScale=50
+ j.opt.feel.heavy.airMissile.lockDistance=700;j.opt.rangeScale=50
  near(j.profile.lock,j.profile.range)
 })
 test('the on-screen contact cue respects curvature at the first parked vehicle',()=>{
@@ -293,5 +295,8 @@ test('a flare-assisted pass counts separately and never teleports the aircraft',
  s.special()
  assert.deepEqual(before,s.pos);assert.deepEqual(velocity,s.vel)
  run(s,1.45,'Space')
+ assert.equal(s.shields,0)
+ assert.equal(s.threats.length,1)
+ for(let i=0;i<1200&&s.threats.length;i++)run(s,tick,'Space')
  assert.equal(s.shields,1);assert.equal(s.dodges,1);assert.equal(s.damage,0)
 })

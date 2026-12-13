@@ -1,5 +1,10 @@
-const labels={laser:'镭射锁定',pending:'导弹锁定中',locked:'导弹锁定',incoming:'导弹来袭',seek:'本机 · 锁定中',ready:'本机 · 锁定完成'}
+import {durationOf} from './recordings.js'
 
+const labels={
+ laser:'镭射锁定中',laserHeld:'镭射锁定完成',pending:'导弹锁定中',locked:'导弹锁定完成',incoming:'导弹来袭',
+ seek:'导弹 · 锁定中',ready:'导弹 · 锁定完成',laserSeek:'镭射 · 锁定中',laserReady:'镭射 · 锁定完成',
+ rocket70:'70 mm 火箭弹',marked:'我方被标记为高威胁',highThreat:'敌方高威胁已清除'
+}
 // Decode the selected bytes on the existing game context. Only the decoded
 // samples and the display name live in memory for this page.
 export async function decodeAlertClip(audio,file){
@@ -10,26 +15,63 @@ export async function decodeAlertClip(audio,file){
  try{buffer=await audio.ctx.decodeAudioData(await file.arrayBuffer())}
  catch{throw Error('无法读取音频，请尝试 WAV 或 MP3。')}
  if(!(buffer.duration>0&&buffer.duration<=10))throw Error('请选择 10 秒以内的短音频。')
+ // Loop user clips on the audio clock as well. Soften the two cut edges
+ // to avoid a click without adding a gap between repetitions.
+ const fade=Math.min(Math.floor(buffer.length/3),Math.round(buffer.sampleRate*.002))
+ for(let channel=0;channel<buffer.numberOfChannels;channel++){
+  const pcm=buffer.getChannelData(channel)
+  for(let i=0;i<fade;i++){
+   pcm[i]*=i/fade
+   pcm[pcm.length-1-i]*=i/fade
+  }
+ }
  return {buffer,name:file.name}
 }
 
 export function mountAlertClips(container,audio){
  if(!container||container.firstElementChild)return
- container.innerHTML=`<details style="margin-top:15px;background:#102632b5;border:1px solid #9bccdc39;font-size:13px">
-  <summary style="cursor:pointer;padding:12px;color:var(--acid);font-weight:650">自定义警报音</summary>
+ // The audio panel spans the width of the settings view. Present both
+ // perspectives side-by-side when space permits, and stack them on phones.
+ container.closest('.tuneBody')?.append(container)
+ container.style.gridColumn='1 / -1'
+ const rows=ids=>ids.map(id=>{
+  const label=labels[id]
+  return `<section class="feelItem" data-clip="${id}">
+   <div class="feelHeading" style="flex-wrap:wrap">
+    <b style="margin-right:auto">${label}</b>
+    <input type="file" hidden accept="audio/*,.wav,.mp3,.m4a,.ogg" aria-label="${label}音频">
+    ${['选择','预听','恢复'].map(name=>`<button type="button" style="margin-left:0" aria-label="${name}${label}提示音">${name}</button>`).join('')}
+   </div>
+   <div role="status" style="margin:6px 0 0 12px;color:#bdeaff;overflow-wrap:anywhere"></div>
+  </section>`
+ }).join('')
+ const columns='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));column-gap:20px'
+ container.innerHTML=`<details style="background:#102632b5;border:1px solid #9bccdc39;font-size:13px">
+  <summary style="cursor:pointer;padding:12px;color:var(--acid);font-weight:650">警报与音效　·　${Object.keys(labels).length} 段原声</summary>
   <div class="tuneBallistics" style="padding:0 12px 4px">
-   <p style="color:#b1c7d2;font-size:13px;line-height:1.6;margin:0 0 12px">请选择有权使用的短音频，每段最多 10 秒、4 MB。仅本页使用，不上传，刷新后恢复合成音。前四项是来袭警报，后两项是本机反馈。来袭警报优先播放。</p>
-   ${Object.entries(labels).map(([id,label])=>`<section class="feelItem" data-clip="${id}">
-    <div class="feelHeading" style="flex-wrap:wrap">
-     <b style="margin-right:auto">${label}</b>
-     <input type="file" hidden accept="audio/*,.wav,.mp3,.m4a,.ogg" aria-label="${label}音频">
-     ${['选择','预听','恢复'].map(name=>`<button type="button" style="margin-left:0" aria-label="${name}${label}提示音">${name}</button>`).join('')}
+   <p style="color:#b1c7d2;font-size:13px;line-height:1.6;margin:0 0 12px">来袭警报会打断本机锁定音。可选择本地音频临时替换，每段最多 10 秒、4 MB。刷新后恢复内置原声。</p>
+   <div style="${columns}">
+    <div>
+     <div class="tuneTitle" style="margin-bottom:12px">来袭警报</div>
+     ${rows(['laser','laserHeld','pending','locked','incoming'])}
     </div>
-    <div role="status" style="margin:6px 0 0 12px;color:#bdeaff;overflow-wrap:anywhere"></div>
-   </section>`).join('')}
+    <div>
+     <div class="tuneTitle" style="margin-bottom:12px">本机反馈</div>
+     <label class="tune" style="gap:5px;height:36px">本机锁定音色
+      <select id="lockSound"><option value="missile">导弹</option><option value="laser">镭射</option></select>
+     </label>
+     <p style="color:#b1c7d2;margin:6px 0 12px">仅改变本机的锁定提示音，雷达仍免锁定。</p>
+     ${rows(['seek','ready','laserSeek','laserReady'])}
+    </div>
+   </div>
+   <div class="tuneTitle" style="margin:8px 0 12px">发射与通报<small>我方被标记和敌方被清除各有独立的通报</small></div>
+   <div style="${columns}">${rows(['marked','highThreat','rocket70'])}</div>
   </div>
  </details>`
  const panel=container.firstElementChild
+ const soundSet=panel.querySelector('#lockSound')
+ soundSet.value=audio.laserFeedback?'laser':'missile'
+ soundSet.onchange=()=>{audio.stopPreview();audio.setLaserFeedback(soundSet.value==='laser')}
  panel.ontoggle=()=>{if(!panel.open)audio.stopPreview()}
  for(const row of panel.querySelectorAll('[data-clip]')){
   const id=row.dataset.clip,input=row.querySelector('input'),note=row.querySelector('[role=status]')
@@ -38,7 +80,7 @@ export function mountAlertClips(container,audio){
   function show(message=''){
    const clip=audio.clips.get(id)
    reset.disabled=!clip
-   note.textContent=message+(clip?clip.name+' · '+clip.buffer.duration.toFixed(2)+' 秒':'内置合成音')
+   note.textContent=message+(clip?clip.name+' · '+clip.buffer.duration.toFixed(2)+' 秒':'内置原声 · '+durationOf(id).toFixed(2)+' 秒')
   }
   open.onclick=()=>{audio.stopPreview();input.click()}
   input.onchange=async()=>{

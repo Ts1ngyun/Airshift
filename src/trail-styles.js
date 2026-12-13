@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {flightEffect,flightEffects} from './flight-fx.js'
 import {vapourPool} from './vapour.js'
-import {projectileGeometry,playerModels} from './projectile-models.js'
-export {incomingModels} from './projectile-models.js'
+import {projectileGeometry,playerModels,incomingModels} from './projectile-models.js'
+export {incomingModels}
 
 // Head at y=0, tail at y=-1. Faceted light shapes remain readable when
 // viewed along the line of travel. Their dimensions are purely decorative.
@@ -89,7 +89,10 @@ export function projectilePool(scene){
     // Scale all three axes together and ease out before a close pass.
     const dot=cam?sight.subVectors(cam,at).normalize().dot(direction):0
     const face=T.MathUtils.smoothstep(dot,.95,1)*T.MathUtils.smoothstep(distance,30,210)
-    model.scale.setScalar(Math.min(size*(1+.55*face),travel))
+    // Preserve the two narrowest end views against dark rock at low detail.
+    const narrow=style===incomingModels.drop||style===incomingModels.float
+    const gain=narrow?.55+.72*T.MathUtils.smoothstep(distance,240,520):.55
+    model.scale.setScalar(Math.min(size*(1+gain*face),travel))
     if(object&&cam&&Number.isFinite(time)){
      const kind=flightEffect(style)
      effects.paint(kind,model,cam,time)

@@ -1,9 +1,10 @@
+import {viewerInstance} from './viewer-fleet.js'
 import {Box3,Group,LoadingManager,Vector3} from 'three'
 import {clone as cloneTree} from 'three/addons/utils/SkeletonUtils.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 // The largest visual dimension of each built-in model, in scene units.
-const size={scout:16.7,heavy:17.6,transport:20.8,jet:15,standard:11.45,runner:8.67,hauler:11.79,aa:9.2,tank:12.38,lightTank:9.88}
+const size={scout:12.7,heavy:17.6,transport:33,jet:15,standard:11.45,runner:8.67,hauler:11.79,aa:9.2,tank:12.38,lightTank:9.88}
 const pavement={standard:-2.35,runner:-2.35,hauler:-2.35,tank:-2.35,lightTank:-2.35,aa:-4}
 const turn={'-Z':0,'+Z':Math.PI,'+X':Math.PI/2,'-X':-Math.PI/2}
 const slots=new Map()
@@ -240,6 +241,7 @@ export function clearLocalModel(frame){
 // Transforms belong to individual scene actors. Geometry and materials are
 // shared by the slot and released only once, when its file is replaced.
 export function instanceFor(id,opt){
+ if(opt.modelDetail==='viewer')return viewerInstance(id,size[id],pavement[id])
  if(opt.modelDetail!=='local')return null
  const model=localModel(id)
  if(!model)return null

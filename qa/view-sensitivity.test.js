@@ -67,5 +67,5 @@ test('settings apply each cockpit adjustment before capping the displayed rates'
  view.tab='sensitivity'
  const html=view.html(true)
  for(const [axis] of axes)assert(html.includes('id="'+axis+'CockpitSens"'))
- assert.match(html,/246°\/s<\/span>　153°\/s/)
+ assert.match(html,/184°\/s<\/span>　153°\/s/)
 })

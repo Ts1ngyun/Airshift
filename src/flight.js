@@ -1,13 +1,15 @@
 import {initAirPatrol,advanceAirPatrol} from './air-patrol.js'
 import {updateSupply,supplyHitPause} from './supply.js'
-import {movePatrol} from './patrol.js'
+import {movePatrol,distribute} from './patrol.js'
+import {recordLoss,reportFor} from './debrief.js'
 import {unitName} from './units.js'
-import {concealed,advanceStage,initStage,activeAA} from './stage.js'
+import {VehicleTags} from './vehicle-tags.js'
+import {concealed,clearLasers,advanceStage,initStage,activeAA} from './stage.js'
 import {makeMagazine,takeRound,advanceMagazine,retimeMagazine} from './magazine.js'
 import {Vector3,Quaternion,Euler} from 'three'
 
-import {queueWave,advanceWave,breakLocks,rememberPose,touchesHull,inFront} from './arcade.js'
-import {craft,shotProfile,incoming,loadoutFor,supports,selectable,pointsFor,lockSeconds,flightBand,defaultHeight,openingSeconds} from './tuning.js'
+import {queueWave,advanceWave,breakLocks,rememberPose,touchesHull,inFront,chaseDirection} from './arcade.js'
+import {craft,shotProfile,incoming,loadoutFor,supports,selectable,pointsFor,lockSeconds,lockSlope,flightBand,defaultHeight,openingSeconds,inRadarPatch} from './tuning.js'
 import {region,river,roadX,roadZ,ground,floorAt} from './region.js'
 export {region,river,roadX,roadZ,ground,floorAt}
 import {spawnRival,moveRival} from './duel.js'
@@ -18,24 +20,54 @@ export const modeName=(id,mode)=>id==='transport'&&mode===0?'自由飞行':modes
 export const levels=['入门','标准','挑战']
 export const variants=['混合',...incoming.slice(1).map(i=>i.name)]
 export const presets={
- classic:{scoutKeyRoll:100,axis:'roll',reverse:true,inertia:52,level:8,sink:100},
+ classic:{scoutKeyRoll:100,axis:'yaw',reverse:true,inertia:52,level:8,sink:100},
  tutorial:{scoutKeyRoll:145,axis:'yaw',reverse:false,inertia:52,level:0,sink:100},
  stable:{scoutKeyRoll:100,axis:'yaw',reverse:false,inertia:25,level:78,sink:35},
  manual:{scoutKeyRoll:100,axis:'roll',reverse:true,inertia:62,level:0,sink:120}
 }
-export const defaults={...presets.classic,loadouts:{},cockpit:true,telemetry:false,startHeight:0,mouseResponse:65,drift:100,groundPace:100,wavePace:100,defense:true,airframe:'scout',startRange:0,lockLimit:0,rangeScale:100,dropScale:100,travelScale:100,waveScale:100,waveSpeeds:{},showTypes:false,showArc:true,
+export const defaults={...presets.classic,loadouts:{},cockpit:true,telemetry:false,startHeight:0,mouseResponse:65,drift:100,groundPace:100,wavePace:100,defense:true,airframe:'scout',startRange:0,rangeScale:100,dropScale:100,travelScale:100,waveScale:100,waveSpeeds:{},showTypes:false,showArc:true,
  sensitivity:100,pitchSens:100,rollSens:100,yawSens:100,firstSens:100,zoomSens:52,
  pitchCockpitSens:100,rollCockpitSens:100,yawCockpitSens:100,
  descentPower:100,flightSpeed:100,
- liftPower:100,follow:100,fov:65,volume:38,shake:true,quality:'low',modelDetail:'follow',aaAccuracy:55,scoring:'viewer',feel:{},duration:120}
+ liftPower:100,follow:100,fov:65,volume:38,shake:true,quality:'low',modelDetail:'viewer',markDelay:45,aaAccuracy:55,scoring:'viewer',feel:{},duration:120}
+export const markedDuration=30
 export const jetBoost={duration:5,coolTime:4}
 // Approximate screen roll of one keyboard demonstration. Keep this gain
 // separate from the saved mouse and stick sensitivity and other aircraft.
 export const keyRollGain=opt=>opt.airframe==='scout'&&opt.scoutKeyRoll===145?1.45:1
 export const rotationRates={
- pitchSens:{rate:1.17,max:3.2},
- rollSens:{rate:2.14,max:4.3},
- yawSens:{rate:1.42,max:3.6}
+ pitchSens:{rate:1.17,max:1.72},
+ rollSens:{rate:2.14,max:3.22},
+ yawSens:{rate:1.42,max:2.0}
+}
+// Game controls: an airframe-specific response, independent of mouse DPI.
+// Keep the calibrated scout and attack helicopter keyboard rolls intact.
+const handling={
+ scout:{hover:[.93,1,.89],top:68},
+ heavy:{hover:[.94,1,.88],top:61},
+ transport:{hover:[.78,.59,.61],wing:[.74,.68,.72],top:46},
+ jet:{hover:[.86,.89,.9],wing:[.84,.91,1.85],top:69}
+}
+const axisIndex={pitch:0,roll:1,yaw:2}
+function authorityFor(id,axis,wing){
+ const f=craft[id],h=handling[id],i=axisIndex[axis]
+ return f[axis]*h.hover[i]*(1-wing)+(f.wing?.[i]??0)*(h.wing?.[i]??0)*wing
+}
+function keySpeed(opt,axis,wing,pilot,deflection){
+ const {rate,max}=rotationRates[axis+'Sens']
+ const base=rate*authorityFor(opt.airframe,axis,wing)
+ const limit=Math.min(max,base*1.55)
+ const scale=opt[axis+'Sens']*.01*(pilot?(opt[axis+'CockpitSens']??100)*.01:1)
+ return clamp(base*scale*deflection,-limit,limit)
+}
+export function axisRate(opt,axis,wing=0,pilot=false){
+ return keySpeed(opt,axis,wing,pilot,axis==='roll'?keyRollGain(opt):1)
+}
+export const mouseTravel=.00074
+export const pointerRange={pitch:8*Math.PI/180,roll:10*Math.PI/180,yaw:10*Math.PI/180}
+export const lookLimits={
+ jet:{yaw:125*Math.PI/180,up:68*Math.PI/180,down:43*Math.PI/180},
+ transport:{yaw:66*Math.PI/180,up:36*Math.PI/180,down:27*Math.PI/180}
 }
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 export const damp=(a,b,k,t)=>a+(b-a)*(1-Math.exp(-k*t))
@@ -82,7 +114,7 @@ export function aim(s){
  const cruise=s.airframe==='jet'?1-s.vtolBlend:0
  const offset=(.11*(1-cruise)-orbit*(.154*(1-tilt)-.033*side*side))*(1-blend)
  const offsetX=(.014*side+.145*s.armLag)*orbit*(1-blend)
- const arm=({scout:20.8,heavy:23.8,jet:27+16*cruise,transport:35})[s.airframe]
+ const arm=({scout:19,heavy:23.8,jet:27+16*cruise,transport:38})[s.airframe]
  const focal=2*Math.tan(s.opt.fov*Math.PI/360)*arm
  const rise=(.09+.03*cruise+offset)*focal+s.cameraLift*s.opt.follow*.01
  const cam=s.pos.clone().addScaledVector(up,rise*(1-blend)+.8*blend)
@@ -94,6 +126,13 @@ export function aim(s){
 // Looking back only changes the rendered camera. Flight and the forward
 // sight still use aim(), including any training effects already in motion.
 export function cameraView(s){
+ if(s.freeLook){
+  const look=aim(s)
+  look.rot.multiply(new Quaternion().setFromEuler(new Euler(s.lookPitch,-s.lookYaw,0,'YXZ')))
+  look.dir.set(0,0,-1).applyQuaternion(look.rot)
+  look.up.set(0,1,0).applyQuaternion(look.rot)
+  return look
+ }
  if(!s.rear)return aim(s)
  const follow=aim({...s,pilot:false,zoom:0,twist:null})
  const rot=follow.rot.multiply(new Quaternion().setFromAxisAngle(yAxis,Math.PI))
@@ -104,14 +143,15 @@ export function cameraView(s){
  return {cam,dir,up,rot,offset:0,offsetX:0}
 }
 export function targetAt(s,{cam,dir},wide=false,profile=s.profile,travel=null){
+ const slope=wide&&profile.lock?lockSlope(profile):0
  let best=Infinity,chosen=null
  for(const t of s.targets){
    if(t.respawn>0||!selectable(profile,t)||(profile.lock&&(concealed(t)&&s.locked!==t||!inFront(s,t.pos))))continue
    const v=t.pos.clone().sub(cam),distance=v.dot(dir)
    if(distance<=0||distance>1800)continue
    // A radar pulse can pick up a visible airborne marker only once it is close.
-   if(travel!==null&&(v.lengthSq()>Math.min(profile.terminal,profile.range-travel)**2||concealed(t)))continue
-   const radius=4.6+distance*(wide?.095:[.018,.009,.003][s.difficulty])
+   if(travel!==null&&(v.lengthSq()>Math.min(profile.terminal,profile.range-travel)**2||!inRadarPatch(v,dir)||concealed(t)))continue
+   const radius=slope?distance*slope:4.6+distance*(wide?.095:[.018,.009,.003][s.difficulty])
    const weight=Math.max(0,v.lengthSq()-distance*distance)/(radius*radius)
    // Keep a distant marker for the out-of-range label only when no
    // compatible marker in the selection ring is within reach.
@@ -119,7 +159,7 @@ export function targetAt(s,{cam,dir},wide=false,profile=s.profile,travel=null){
    const inRange=travel!==null||s.pos.distanceToSquared(t.pos)<=limit*limit
    const keep=wide&&profile.keepLock&&s.lockTime===1&&t===s.locked&&inRange
    const priority=keep?-1:weight+(inRange?0:2)
-   if((travel===null&&weight>1)||priority>=best)continue
+   if((travel===null&&weight>1+1e-9)||priority>=best)continue
    if(s.blocked?.(cam,v.normalize(),cam.distanceTo(t.pos)))continue
    best=priority;chosen=t
  }
@@ -183,18 +223,25 @@ export class Flight{
   this.armed=this.loadout.length>0
   this.modeName=modeName(this.airframe,mode)
   this.event=notify
+  this.supplyCool=0
   this.time=0;this.patrolClock=0;this.duration=Number(opt.duration);this.wave=0
   this.pos=vec();this.vel=vec();this.pilot=false;this.zoom=0
+  this.reports=[]
   this.score=0;this.kills=0;this.dodges=0;this.shields=0;this.hits=0;this.shots=0;this.damage=0;this.crashes=0;this.resets=0
   this.threats=[];this.streak=0
   this.groundUnits=[];this.footmen=[];this.effects=[]
   this.duel=mode===3&&this.armed
   this.targets=this.armed&&!this.duel?routes.map((r,i)=>makeMark(r,i,opt.scoring==='classic')):[]
   this.cool=0;this.repairCool=0;this.hit=0;this.flash=0;this.fired=0
-  this.spawn();initStage(this)
+  this.spawn();initStage(this);distribute(this)
+  this.castAngle=(Math.random()-.5)*.72
  }
  spawn(){
-  this.laserLatched=false
+  this.death=null;this.losses=[]
+  this.vehicleTags=new VehicleTags()
+  this.markedLeft=0
+  this.nextMarkAt=this.time+(this.opt.markDelay||Infinity)
+  clearLasers(this)
   this.footmen.length=0;this.effects.length=0;this.aaTime=4.5;this.roadTime=3.9;this.lastSource=null;this.pendingType=0
   for(const t of this.targets)t.sceneTurn=null
   this.supplySite=null;this.supplyTime=0;this.supplyReady=false;this.supplyPause=0
@@ -212,7 +259,9 @@ export class Flight{
   this.yaw=0;this.bank=0;this.pitch=0;this.turn=0;this.pitchRate=0;this.rollRate=0
   this.returnHeading=null;this.lastTwist=0;this.twist=null;this.wingLag=0
   this.lowSpeed=false;this.drives=Array.from({length:3},()=>({keys:0,pointer:0}))
-  this.viewBank=0;this.armLag=0;this.cameraLift=0;this.pendingX=0;this.pendingY=0
+  this.viewBank=0;this.armLag=0;this.cameraLift=0
+  this.freeLook=false;this.lookYaw=0;this.lookPitch=0
+  this.clearPointer()
   this.grounded=false;this.assisted=false;this.rear=false;this.balancing=false
   this.previousPose=null;this.releasedWave=null;this.energy=100;this.invulnerable=1.25;this.phase=0;this.threats.length=0;this.next=3.2
   this.throttle=0;this.zoom=0;this.repairLeft=0
@@ -220,10 +269,20 @@ export class Flight{
   if(this.duel){this.next=5;this.duelShot=0;spawnRival(this)}
  }
  clearPointer(){
-  this.pendingX=this.pendingY=0
-  for(const drive of this.drives)drive.pointer=0
+  this.pendingX=this.pendingY=this.pendingMix=0
+  for(const drive of this.drives)drive.pointer=drive.stroke=drive.idle=0
+ }
+ observe(held){
+  const free=!!(held&&this.pilot&&lookLimits[this.airframe])
+  if(free!==this.freeLook){
+   this.clearPointer()
+   this.lookYaw=this.lookPitch=0
+  }
+  this.freeLook=free
+  this.rear=!!held&&!free
  }
  reset(){
+  if(this.death)return
   this.spawn();this.resets++;this.streak=0
   if(!this.duel&&this.targets.length&&this.opt.startRange){
    const first=this.targets[0]
@@ -232,17 +291,29 @@ export class Flight{
   }
   this.event('message','已返回起点')
  }
- damagePlayer(amount,source,sourceLabel){
-  if(!amount||this.invulnerable>0)return
+ damagePlayer(amount,source,sourceLabel,detail){
+  if(!(amount>0)||this.invulnerable>0||this.death)return
+  recordLoss(this,amount,source,detail||sourceLabel||'受击')
   this.supplyPause=supplyHitPause
   this.flash=.6;this.damage++;this.streak=0;this.energy=Math.max(0,this.energy-amount);this.invulnerable=.15
   if(source)this.lastSource={until:this.time+1.8,name:sourceLabel??(source.kind==='ground'?'步兵':unitName(source)),value:concise(amount)}
   this.event('impact')
   if(!this.energy)this.crash()
  }
- crash(){
-  this.crashes++;this.streak=0;this.score=Math.max(0,this.score-200);this.flash=.8;this.spawn()
+ crash(cause='撞击地面'){
+  if(this.death)return
+  if(this.energy>0)recordLoss(this,this.energy,null,cause)
+  this.crashes++;this.streak=0;this.score=Math.max(0,this.score-200)
+  this.energy=0;this.markedLeft=0;this.nextMarkAt=this.time+(this.opt.markDelay||Infinity)
+  this.death=reportFor(this)
+  this.reports.push(this.death)
+  this.threats.length=0;this.effects.length=0;this.vehicleTags=new VehicleTags()
   this.event('crash')
+ }
+ returnToBattle(){
+  if(!this.death)return false
+  this.spawn()
+  return true
  }
  get speedFactor(){return (this.opt.flightSpeed??100)*.01}
  applyTuning(){
@@ -279,7 +350,7 @@ export class Flight{
  }
  special(){
   if(this.cool>0||!this.opt.defense)return false
-  this.cool=30;this.phase=5;this.laserLatched=false
+  this.cool=30;this.phase=5;clearLasers(this)
   breakLocks(this)
   this.event('shift')
   return true
@@ -301,15 +372,27 @@ export class Flight{
   if(!takeRound(this.magazines[this.slot]))return
   this.fired=Math.min(.09,p.interval);this.recharge[this.slot]=p.interval;this.shots++
   const {start,dir}=shotLine(this)
+  // Leave the reticle steady. A compact first tap opens into a small
+  // irregular group on successive pulses, without changing camera input.
+  if(p.spread){
+   const mag=this.magazines[this.slot]
+   mag.burstCount=this.time-mag.lastTap<p.interval+.23?mag.burstCount+1:0
+   mag.lastTap=this.time
+   const size=p.spread*Math.min(1,.09+.33*mag.burstCount)*Math.sqrt(Math.random())
+   const off=vec(1,0,0).applyQuaternion(new Quaternion().setFromUnitVectors(vec(0,0,1),dir))
+   dir.addScaledVector(off.applyAxisAngle(dir,Math.random()*2*Math.PI),size).normalize()
+  }
   this.pulses.push({pos:start,dir,slot:this.slot,p,travel:0,time:0,target:p.lock?this.locked:null})
-  this.event('pulse',{slot:this.slot,effect:p.wire||p.lock||p.terminal?2:p.interval>=.3?1:0})
+  this.event('pulse',{id:p.id,slot:this.slot,effect:p.wire||p.lock||p.terminal?2:p.interval>=.3?1:0})
   if(!p.keepLock){this.locked=null;this.lockTime=0}
  }
  registerHit(t,shot){
   const value=pointsFor(shot.p,t)
   if(!value||t.respawn>0)return
   this.hit=.19;this.hits++;t.flash=.11
+  const previous=t.hp
   t.hp=Math.max(0,concise(t.hp-value))
+  this.vehicleTags.hit(t,previous,this.time)
   this.lastHit={value,viewer:shot.p.viewer,until:this.time+.65}
   this.event('hit',t.pos.clone())
   if(!t.hp){
@@ -336,6 +419,8 @@ export class Flight{
    if(p.wire&&this.slot===o.slot){
     // Re-selecting this slot also resumes every cursor effect still visible.
     o.dir.lerp(shotLine(this).dir,1-Math.exp(-15*step)).normalize()
+   }else if(o.target&&p.id==='airMissile'){
+    chaseDirection(o,o.target)
    }else if(o.target&&o.target.respawn<=0){
     const towards=o.target.pos.clone().sub(o.pos).normalize()
     o.dir.lerp(towards,1-Math.exp(-8*step)).normalize()
@@ -398,6 +483,15 @@ export class Flight{
   this.next=this.duel?incoming[this.waveType].wait+.24:2.65
  }
  updateThreats(dt){
+  // Time is the simulation clock. Pausing freezes both the survival
+  // interval and the mark. A new life starts with a fresh interval.
+  if(this.markedLeft>0){
+   this.markedLeft=this.markedLeft<=dt+1e-8?0:this.markedLeft-dt
+   if(!this.markedLeft)this.nextMarkAt=this.time+(this.opt.markDelay||Infinity)
+  }else if(this.time+1e-8>=this.nextMarkAt&&!this.ended){
+   this.markedLeft=markedDuration
+   this.event('marked')
+  }
   advanceAirPatrol(this,dt)
   const type=this.waveType
   if(!type||(this.duel&&this.targets[0].respawn>0)){advanceWave(this,dt,floorAt);return}
@@ -409,6 +503,10 @@ export class Flight{
    advanceWave(this,dt,floorAt)
    return
   }
+  // Only accelerate the quiet time between waves. Do not compress
+  // warnings, alter an object in flight, or bypass source availability.
+  if(this.markedLeft>0&&!this.warned&&this.next>spec.wait+dt)
+   this.next=Math.max(spec.wait+dt,this.next-dt*1.6)
   this.next-=dt
   if(!this.warned&&this.next<=spec.wait+1e-9){
    if(queueWave(this,type,Math.max(0,this.next+dt),floorAt)){
@@ -431,45 +529,61 @@ export class Flight{
   this.event('message',this.vertical?'切换至垂直飞行':'切换至平飞')
  }
  steer(dt,input){
-  const {key:k,dx,dy}=input,opt=this.opt,f=this.frame
+  const {key:k}=input,opt=this.opt,f=this.frame
+  const dx=this.freeLook?0:input.dx,dy=this.freeLook?0:input.dy
+  if(this.freeLook){
+   const limit=lookLimits[this.airframe]
+   const response=.00275*clamp(opt.sensitivity*.01,.45,2)
+   this.lookYaw=clamp(this.lookYaw+input.dx*response,-limit.yaw,limit.yaw)
+   this.lookPitch=clamp(this.lookPitch-input.dy*response,-limit.down,limit.up)
+  }
   const brake=!!k('Space')&&this.vertical
-  const scale=opt.sensitivity*.0000185*(this.pilot?opt.firstSens*.01:1)*(1+this.zoom*(opt.zoomSens*.01-1))
-  const yawAxis=opt.axis==='yaw'
+  const scale=opt.sensitivity*.01*mouseTravel*(this.pilot?opt.firstSens*.01:1)*(1+this.zoom*(opt.zoomSens*.01-1))
+  const yawAxis=opt.axis==='yaw',mixed=opt.axis==='mixed'
   const h=k('KeyD')-k('KeyA')+input.yaw,b=(k('KeyE')-k('KeyQ'))*keyRollGain(opt)+input.roll
   const p=k('ArrowDown')-k('ArrowUp')-input.pitch
-  // Reserve the turn budget for the player's mouse travel. Keep unconsumed
-  // travel between frames; the keyboard and mouse have independent filters.
-  const response=(16.8-opt.inertia*.109)*f.handling
+  const response=(16.8-opt.inertia*.109)*f.handling*(this.airframe==='transport'?.72:1)
   const wing=1-this.vtolBlend
   const ratio=(axis,i)=>f[axis]*this.vtolBlend+(f.wing?.[i]||0)*wing
-  const axisX=yawAxis?'yaw':'roll'
   const inputScale=(axis,i)=>opt[axis+'Sens']*.01*ratio(axis,i)*
    (this.pilot?(opt[axis+'CockpitSens']??100)*.01:1)
-  this.pendingX=clamp(this.pendingX+dx*scale*inputScale(axisX,yawAxis?2:1),-1.68,1.68)
-  this.pendingY=clamp(this.pendingY+dy*scale*inputScale('pitch',0)*(opt.reverse?1:-1),-1.28,1.28)
   const direct=opt.mouseResponse*.01
   const mouseRate=response*(1+direct*(this.airframe==='scout'?1.5:.88))
   const immediate=direct*(.24+.2*f.handling)
-  const drive=(axis,i,deflection,pending)=>{
-   const {rate,max}=rotationRates[axis+'Sens']
+  // The mouse trims one gesture around its centre. A long sweep cannot
+  // accumulate revolutions. A deliberate pause starts a fresh adjustment.
+  const drive=(axis,i,deflection,pending,travel)=>{
    const u=this.drives[i]
-   const raw=clamp(rate*deflection*inputScale(axis,i),-max,max)
-   const mouse=pending?clamp(this[pending]/dt,-max- Math.min(raw,0),max-Math.max(raw,0)):0
-   if(pending)this[pending]-=mouse*dt
+   const raw=keySpeed(opt,axis,wing,this.pilot,deflection)
+   const {rate,max}=rotationRates[axis+'Sens']
+   const limit=Math.min(max,rate*authorityFor(this.airframe,axis,wing)*1.55)
+   const trimRate=Math.min(limit*.56,axis==='pitch'?.75:.92)
+   let mouse=0
+   if(pending){
+    const radius=pointerRange[axis]
+    if(travel){
+     u.idle=0
+     const next=clamp(u.stroke+travel*scale*inputScale(axis,i),-radius,radius)
+     this[pending]+=next-u.stroke
+     u.stroke=next
+    }else if((u.idle+=dt)>.18&&Math.abs(this[pending])<1e-8)u.stroke=0
+    mouse=clamp(this[pending]/dt,-trimRate,trimRate)
+    this[pending]-=mouse*dt
+   }
    u.keys=damp(u.keys,raw,response,dt)
    u.pointer=damp(u.pointer,mouse,mouseRate,dt)
-   return clamp(u.keys+u.pointer*(1-immediate)+mouse*immediate,-max,max)
+   return clamp(u.keys+u.pointer*(1-immediate)+mouse*immediate,-limit,limit)
   }
-  this.turn=drive('yaw',2,h,yawAxis?'pendingX':null)
-  this.pitchRate=drive('pitch',0,p,'pendingY')
-  this.rollRate=drive('roll',1,b,yawAxis?null:'pendingX')
+  this.turn=drive('yaw',2,h,yawAxis||mixed?'pendingX':null,dx*(mixed?.82:1))
+  this.pitchRate=drive('pitch',0,p,'pendingY',dy*(opt.reverse?1:-1))
+  this.rollRate=drive('roll',1,b,yawAxis?null:mixed?'pendingMix':'pendingX',dx*(mixed?.48:1))
   // Rotate around the local axes. Banked back pressure changes heading. Keep
   // the wing camera continuous when a loop takes pitch through vertical.
   const heading=vec(0,0,-1).applyEuler(new Euler(this.pitch,-this.yaw,-this.bank,'YXZ'))
   const liftRatio=wing?smooth(f.min*.86,f.cruise*.77,this.vel.dot(heading)/this.speedFactor):1
   const authority=1-wing*(1-liftRatio)*.53
   this.lowSpeed=wing>.85&&liftRatio<.5
-  const turn=this.turn*authority+wing*liftRatio*Math.sin(this.bank)*.4
+  const turn=this.turn*authority+wing*liftRatio*Math.sin(this.bank)*(this.airframe==='jet'?.52:.25)
   const attitude=new Quaternion().setFromEuler(new Euler(this.pitch,-this.yaw,-this.bank,'YXZ'))
   attitude.premultiply(new Quaternion().setFromAxisAngle(yAxis,-turn*dt))
   attitude.multiply(new Quaternion().setFromEuler(new Euler(this.pitchRate*authority*dt,0,-this.rollRate*(.35+.65*authority)*dt,'XYZ')))
@@ -563,13 +677,21 @@ export class Flight{
    // their own trim, including in the calibration preview.
    const downScale=(opt.descentPower??100)*.01*(this.airframe==='jet'?.75:1)
    const descent=1+Math.max(0,-this.throttle)*(downScale-1)
-   const accelY=(thrust*vertical-gravity)*descent+exchange+cushion
+   let accelY=(thrust*vertical-gravity)*descent+exchange+cushion
+   // Preserve a controllable vertical component with the nose down.
+   // A bank and the throttle spool still reduce the available climb.
+   if(lift>0&&noseUp<0&&this.throttle>0){
+    const bankSupport=smooth(.12,.83,Math.cos(this.bank))
+    const support=this.throttle*opt.liftPower*.01*f.lift*(.34+.66*Math.cos(this.pitch))
+    accelY+=Math.max(0,support-accelY)*bankSupport*smooth(.01,.19,-noseUp)
+   }
    if(brake){
     this.vel.multiplyScalar(Math.exp(-4.75*rotor*dt))
    }else{
     const r=rotor*inertia*dt
-    this.vel.x+=(thrust*up.x*1.14*pace-drag*this.vel.x-.23*drift*right.x)*r
-    this.vel.z+=(thrust*up.z*1.24*pace-drag*this.vel.z-.23*drift*right.z)*r
+    const lateral=this.airframe==='transport'?.72:1
+    this.vel.x+=(thrust*up.x*1.14*pace*lateral-drag*this.vel.x-.23*drift*right.x)*r
+    this.vel.z+=(thrust*up.z*1.24*pace*lateral-drag*this.vel.z-.23*drift*right.z)*r
     this.vel.y+=(accelY-(.51+.011*Math.abs(this.vel.y))*this.vel.y)*r
    }
   }
@@ -593,6 +715,17 @@ export class Flight{
     this.vel.copy(velocity).setLength(glide)
    }else this.vel.copy(nose).multiplyScalar(glide)
    this.vel.y-=wing*(1-supported*Math.max(0,up.y))*32*dt
+   // Limit total cruise speed during turns and dives. Bleed off remaining
+   // boost gradually on release rather than removing speed in one tick.
+   const peak=(f.top+(f.extra||0))*pace
+   const cap=this.boost?peak:Math.min(peak,Math.max(f.top*pace,magnitude-15*dt*pace))
+   this.vel.clampLength(0,cap)
+  }
+  const horizontal=Math.hypot(this.vel.x,this.vel.z)
+  const top=handling[this.airframe].top*rotor+(f.top||0)*wing+(f.extra||0)*wing
+  if(horizontal>top*pace){
+   const fraction=top*pace/horizontal
+   this.vel.x*=fraction;this.vel.z*=fraction
   }
   this.pos.addScaledVector(this.vel,dt)
   for(const [axis,edge] of [['x',region.x],['z',region.z]]){
@@ -610,7 +743,7 @@ export class Flight{
   const wall=this.collide?.(this.pos)
   this.grounded=this.pos.y<=floor
   if(this.grounded||wall){
-   if(this.invulnerable<=0&&(this.vel.y < -12.8||speed>20||Math.abs(this.bank)>1.2||wall))this.crash()
+   if(this.invulnerable<=0&&(this.vel.y < -12.8||speed>20||Math.abs(this.bank)>1.2||wall))this.crash(wall?'撞击建筑或桥梁':'撞击地形')
    else{
     this.vel.multiplyScalar(Math.exp(-8*dt));this.pos.y=Math.max(floor,this.pos.y)
     this.vel.y=Math.max(0,this.vel.y)
@@ -619,7 +752,7 @@ export class Flight{
   this.cameraLift=damp(this.cameraLift,clamp(-this.vel.y*.103,-1.53,1.88),6.4,dt)
  }
  step(dt,input){
-  if(!(dt>0))return
+  if(this.death||!(dt>0))return
   this.time+=dt
   if(this.repairLeft>0){
    const part=Math.min(dt,this.repairLeft)
@@ -634,9 +767,10 @@ export class Flight{
    this[field]=this[field]<=dt+1e-9?0:this[field]-dt
   for(const mag of this.magazines)advanceMagazine(mag,dt)
   for(let i=0;i<this.recharge.length;i++)this.recharge[i]=this.recharge[i]<=dt+1e-9?0:this.recharge[i]-dt
-  this.rear=!!k('Rear')
+  this.observe(k('Rear'))
   this.steer(dt,input)
   this.fly(dt,input)
+  if(this.death)return
   if(!this.opt.defense)this.phase=0
   const prev=this.zoom
   this.zoom=damp(this.zoom,k('Zoom'),13,dt)
@@ -679,7 +813,7 @@ export class Flight{
    }
    t.flash=Math.max(0,t.flash-dt)
    if(movePatrol(this,t,dt))continue
-   const a=this.patrolClock*paths[t.kind].pace*[.066,.116,.166][this.difficulty]*(1+.12*(t.i%3))
+   const a=(t.phase||0)+this.patrolClock*paths[t.kind].pace*[.066,.116,.166][this.difficulty]*(1+.12*(t.i%3))
    t.pos.x=t.x+t.dx*Math.sin(a);t.pos.z=t.z+t.dz*Math.sin(a)
    if(t.airframe)t.pos.y=floorAt(t.pos.x,t.pos.z)+flightBand[t.airframe]
    if(t.dx||t.dz){
@@ -691,8 +825,8 @@ export class Flight{
   this.updateLock(dt)
   if(this.armed&&k('Fire')&&this.fired<=0)this.fire()
   if(this.mode===1||this.mode===2)advanceStage(this,dt)
-  if(this.mode!==0)this.updateThreats(dt)
-  updateSupply(this,dt)
+  if(!this.death&&this.mode!==0)this.updateThreats(dt)
+  if(!this.death)updateSupply(this,dt)
  }
  get accuracy(){return this.shots?Math.round(this.hits/this.shots*100):0}
  get ended(){return this.duration>0&&this.time>=this.duration}

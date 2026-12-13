@@ -5,11 +5,11 @@ import {keyName} from './bindings.js'
 const tests=[
   {id:'sink',name:'松键下坠',key:'',frames:360,min:0,max:200,unit:'m',digits:2},
   {id:'liftPower',name:'爬升力度',key:'KeyW',frames:240,min:45,max:170,unit:'m',digits:2},
-  {id:'rollSens',name:'横滚灵敏度',key:'KeyQ',frames:4800,min:5,max:250,unit:'s',digits:3}
+  {id:'rollSens',name:'横滚灵敏度',key:'KeyQ',frames:7200,min:5,max:250,unit:'s',digits:3}
 ]
 
 // Each observation starts from the same position, unbanked and at rest.
-// The 40 s horizon covers the slowest permitted 90-degree left roll.
+// The 60 s horizon covers the slowest permitted 90-degree left roll.
 function simulate(opt,test){
   const sim=new Flight(1,1,0,opt)
   const start=floorAt(0,0)+260
@@ -23,7 +23,9 @@ function simulate(opt,test){
   for(let i=0;i<test.frames;i++){
     const before=Math.abs(sim.bank)
     sim.steer(dt,input)
-    sim.fly(dt,input)
+    // Measure only attitude for A3, so a very slow roll cannot hit the
+    // ground or trigger a reset before reaching 90 degrees.
+    if(test.id!=='rollSens')sim.fly(dt,input)
     const after=Math.abs(sim.bank)
     if(test.id==='rollSens'&&after>=Math.PI/2){
       // Interpolate the first 90-degree crossing within this simulation tick.

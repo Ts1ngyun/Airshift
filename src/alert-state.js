@@ -4,7 +4,7 @@ import {laserLinked} from './stage.js'
 // Presentation phases share the existing exercise clock. Splitting the
 // countdown into two colours does not move the start of any animation.
 export const lockedSeconds=.45
-const laserIntro=.65
+export const laserIntro=.65
 export const yellow='#ffdb51',danger='#ff4248'
 const states={
  laser:   {rank:1,label:'镭射锁定',color:yellow},
@@ -17,8 +17,9 @@ function entry(stage,object,pos,progress=1){
 }
 export function alertList(s){
  const list=[]
- const laser=laserLinked(s)
- if(laser)list.push(entry('laser',s.laser,s.laser.pos))
+ for(const unit of s.lasers||[s.laser]){
+  if(laserLinked(s,unit))list.push(entry('laser',unit,unit.pos))
+ }
  for(const o of s.threats){
   if(!showsAlert(o)||o.interrupted)continue
   if(o.started){
@@ -28,7 +29,7 @@ export function alertList(s){
   if(s.lockProtected)continue
   // A linked exercise first shows only the yellow marker. The second
   // bearing belongs to the moving object's actual source on the map.
-  if(o.designator&&!laser)continue
+  if(o.designator&&!laserLinked(s,o.designator))continue
   const intro=o.designator?laserIntro:0
   const lead=(o.lead??incoming[o.type].wait)-intro
   if(o.delay>lead+1e-8)continue

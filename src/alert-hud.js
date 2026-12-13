@@ -7,7 +7,7 @@ const labels={ground:'步兵',aa:'LAV-AA',jet:'F-45A',heavy:'武直'}
 export const originName=o=>labels[o.source?.airframe||o.source?.kind]||incoming[o.type].originLabel
 
 export function alertBearing(s,p){
- const a=Math.atan2(p.x-s.pos.x,s.pos.z-p.z)-s.yaw-(s.rear?pi:0)
+ const a=Math.atan2(p.x-s.pos.x,s.pos.z-p.z)-s.yaw-(s.rear?pi:s.freeLook?s.lookYaw:0)
  return {a,label:directions[(Math.round(a*4/pi)%8+8)%8]}
 }
 

@@ -23,10 +23,10 @@ function sample(seconds){
   p.on('pageerror',e=>errors.push(e.message))
   p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
   await p.addInitScript(()=>{
-   window.buffers=[];window.notes=[]
+   window.buffers=[];window.loops=[];window.notes=[]
    const start=AudioBufferSourceNode.prototype.start
    AudioBufferSourceNode.prototype.start=function(...args){
-    if(this.buffer&&!this.loop)buffers.push(this.buffer.duration)
+    if(this.buffer)(this.loop?loops:buffers).push(this.buffer.duration)
     return start.apply(this,args)
    }
    const note=OscillatorNode.prototype.start
@@ -43,16 +43,26 @@ function sample(seconds){
   await p.goto(app)
   await panel()
   const rows=p.locator('#alertClips [data-clip]')
-  assert.equal(await rows.count(),6)
-  const preview=rows.nth(3).locator('button').nth(1)
+  assert.equal(await rows.count(),12)
+  const slot=id=>p.locator('#alertClips [data-clip="'+id+'"]')
+  const sequence=['laser','pending','locked','incoming']
+  const preview=slot('incoming').locator('button').nth(1)
   await preview.click()
-  await p.waitForFunction(()=>notes.length>5)
+  await p.waitForFunction(()=>buffers.length===1)
   await preview.click()
   assert.equal(await preview.innerText(),'预听')
-  const n=await p.evaluate(()=>notes.length)
-  await p.waitForTimeout(250);assert.equal(await p.evaluate(()=>notes.length),n)
+  assert.deepEqual(await p.evaluate(()=>buffers),[1.38])
+  assert.equal(await p.evaluate(()=>notes.length),2,'only motor and rotor oscillators')
+  for(let i=0;i<12;i++)await rows.nth(i).locator('button').nth(1).click()
+  assert.equal(await p.evaluate(()=>buffers.length),13)
+  assert.deepEqual(await p.evaluate(()=>buffers.slice(-3)),[3.9,1.99,.224])
+  assert.match(await slot('marked').innerText(),/我方被标记/)
+  assert.match(await slot('highThreat').innerText(),/敌方高威胁/)
+  assert.equal(await p.evaluate(()=>notes.length),2)
+  await p.selectOption('#lockSound','laser')
+  assert.equal(await p.inputValue('#lockSound'),'laser')
   for(let i=0;i<4;i++){
-   const row=rows.nth(i)
+   const row=slot(sequence[i])
    await row.locator('input').setInputFiles({name:'test-'+i+'.wav',mimeType:'audio/wav',buffer:sample(.5+.125*i)})
    await row.getByText('test-'+i+'.wav',{exact:false}).waitFor()
   }
@@ -60,27 +70,34 @@ function sample(seconds){
   assert((await p.evaluate(()=>buffers)).includes(.875))
   await p.click('[data-tab=practice]')
   await p.selectOption('#startHeight','120')
+  // In Viewer scoring the first direct hit resets the survival clock.
+  await p.selectOption('#scoring','classic')
+  await p.selectOption('#markDelay','15')
   await p.click('[data-action=close]')
-  await p.evaluate(()=>buffers.length=0)
+  await p.evaluate(()=>{buffers.length=loops.length=0})
   await p.click('[data-mode="1"]')
   await p.click('[data-type="1"]');await p.click('[data-type="1"]')
   await p.click('#launch');await p.keyboard.down('Space')
-  await p.waitForFunction(()=>buffers.includes(.875))
-  const starts=await p.evaluate(()=>[...new Set(buffers)])
+  await p.waitForFunction(()=>loops.includes(.875))
+  const starts=await p.evaluate(()=>loops.filter(d=>[.5,.625,.75,.875].includes(d)))
   assert.deepEqual(starts,[.5,.625,.75,.875])
+  await p.waitForFunction(()=>buffers.includes(3.9),undefined,{timeout:30000})
+  assert.deepEqual(await p.evaluate(()=>buffers),[3.9],'survival triggers one own designation and no enemy clear message')
+  assert(!await p.evaluate(()=>loops.includes(3.9)))
   await p.keyboard.up('Space');await p.keyboard.press('KeyP');await p.click('[data-action=lobby]')
   await panel()
-  for(let i=0;i<4;i++)await rows.nth(i).getByText('恢复').click()
-  await p.locator('#alertClips details').scrollIntoViewIfNeeded()
+  for(const id of sequence)await slot(id).getByText('恢复').click()
+  await p.locator('#alertClips summary').evaluate(node=>node.scrollIntoView({block:'start'}))
   await p.screenshot({path:'.work/'+channel+'-alert-clips.jpg',quality:95})
   await p.reload()
   await panel()
-  assert.equal(await rows.locator('[role=status]').filter({hasText:'内置合成音'}).count(),6)
+  assert.equal(await rows.locator('[role=status]').filter({hasText:'内置原声'}).count(),12)
+  assert.equal(await p.inputValue('#lockSound'),'laser')
   for(const [width,height] of [[320,600],[390,844],[844,390]]){
    await p.setViewportSize({width,height})
    assert(await p.evaluate(()=>document.querySelector('#panel').scrollWidth<=document.querySelector('#panel').clientWidth+1))
   }
   assert.deepEqual(errors,[])
-  console.log('Offline player preview, stop, four custom samples in order, restore, reload and small windows OK')
+  console.log('Offline 12 samples, no synthesized alert, stop, lock sound set, four custom loops in order, survival call once, restore, reload and small windows OK')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

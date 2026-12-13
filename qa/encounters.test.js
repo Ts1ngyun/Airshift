@@ -211,7 +211,7 @@ test('the silent exercise stays hidden; the delayed cue appears only once moving
  for(const type of [6,7]){
   const {s,events}=exercise(type)
   const sounds=new Sounds(),notes=[]
-  sounds.tone=(...args)=>notes.push(args)
+  sounds.signal=(...args)=>notes.push(args)
   cue(s)
   const o=s.threats[0]
   assert(!showsAlert(o))
@@ -247,7 +247,7 @@ test('both radar exercises stay straight and silent until the 100 m cue, then al
  for(const type of [5,8]){
   const {s,events}=exercise(type,{airframe:'jet'})
   const audio=new Sounds(),tones=[]
-  audio.tone=(...args)=>tones.push(args)
+  audio.signal=(...args)=>tones.push(args)
   cue(s)
   assert.deepEqual(events,[])
   assert(!showsAlert(s.threats[0]))

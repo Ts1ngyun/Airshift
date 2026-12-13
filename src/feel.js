@@ -1,25 +1,28 @@
 import {magazineMode} from './magazine.js'
 import {equipment,racks} from './tuning.js'
 
-// Percentages are local to one item on one aircraft. Omit neutral records
-// so an older profile, a reset page and a fresh installation agree.
-const neutral=Object.freeze({speed:100,drop:100})
-const limits={speed:[50,150],drop:[0,200],rate:[50,200],reload:[25,300],cooling:[25,300]}
+// Per-airframe controls share the same defaults, units and limits in both
+// panels. Angles and distances are absolute, the other values are percentages.
+const ranges={
+ speed:['弹体速度',50,150],drop:['下坠力度',0,200],rate:['射速',50,200],
+ reload:['装填速度',25,300],cooling:['散热速度',25,300],
+ lockAngle:['锁定半角',2,30,'°'],lockDistance:['锁定距离',50,800,'m']
+}
 const record=v=>v&&typeof v==='object'&&!Array.isArray(v)
 const allowed=(frame,id)=>Object.hasOwn(racks,frame)&&racks[frame].some(slot=>slot.includes(id))
 export function hasDrop(id){
  const p=equipment[id]
  return p.drop>0&&!p.lock&&!p.wire
 }
-const cycle=id=>magazineMode(id)==='ammo'?'reload':'cooling'
-function clean(id,raw){
- const percent=axis=>{
-  const [min,max]=limits[axis],n=raw?.[axis]
-  return Number.isInteger(n)&&n>=min&&n<=max?n:100
- }
- const values={speed:percent('speed'),drop:hasDrop(id)?percent('drop'):100}
- for(const axis of ['rate',cycle(id)])if(percent(axis)!==100)values[axis]=percent(axis)
- return values
+function axes(id){
+ return ['speed','rate',...(hasDrop(id)?['drop']:[]),magazineMode(id)==='ammo'?'reload':'cooling',
+  ...(equipment[id].lock?['lockAngle','lockDistance']:[])]
+}
+function field(id,axis){
+ const [label,min,limit,unit='%']=ranges[axis],p=equipment[id]
+ const max=axis==='lockDistance'?Math.min(p.range,limit):limit
+ const initial=axis==='lockDistance'?p.lock:axis==='lockAngle'?p.lockAngle:100
+ return {label,min,max,unit,initial}
 }
 export function feelFrom(saved){
  const result={}
@@ -29,10 +32,13 @@ export function feelFrom(saved){
   if(!record(source))continue
   for(const id of slots.flat()){
    if(!record(source[id]))continue
-   const values=clean(id,source[id])
-   if(Object.values(values).every(v=>v===100))continue
-   result[frame]??={}
-   result[frame][id]=values
+   for(const axis of axes(id)){
+    const n=source[id][axis],{min,max,initial}=field(id,axis)
+    if(!Number.isInteger(n)||n<min||n>max||n===initial)continue
+    result[frame]??={}
+    result[frame][id]??={speed:100,drop:100}
+    result[frame][id][axis]=n
+   }
   }
  }
  return result
@@ -43,16 +49,15 @@ export function setFeel(opt,id,axis,value){
  const items={...opt.feel?.[frame]}
  if(axis===undefined)delete items[id]
  else{
-  if(!Object.hasOwn(limits,axis)||(axis==='drop'&&!hasDrop(id)))return
+  if(!axes(id).includes(axis))return
   items[id]={...items[id],[axis]:value}
  }
  opt.feel=feelFrom({...opt.feel,[frame]:items})
 }
 export function feelFields(opt,id){
- const current=opt.feel?.[opt.airframe]?.[id]||neutral
- const labels={speed:'弹体速度',drop:'下坠力度',rate:'射速',reload:'装填速度',cooling:'散热速度'}
- return ['speed','rate',...(hasDrop(id)?['drop']:[]),cycle(id)].map(axis=>{
-  const [min,max]=limits[axis]
-  return {id:'feel-'+id+'-'+axis,item:id,axis,label:labels[axis],value:current[axis]??100,min,max,unit:'%'}
+ const current=opt.feel?.[opt.airframe]?.[id]
+ return axes(id).map(axis=>{
+  const {min,max,label,unit,initial}=field(id,axis)
+  return {id:'feel-'+id+'-'+axis,item:id,axis,label,value:current?.[axis]??initial,min,max,unit}
  })
 }

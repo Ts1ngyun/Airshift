@@ -23,7 +23,7 @@ for(const airframe of Object.keys(craft)){
   if(up.pos.y>peak){peak=up.pos.y;lag=i/hz}
  }
  let side,invert
- for(let i=1;i<=5*hz;i++){
+ for(let i=1;i<=7*hz;i++){
   advance(roll,1,'KeyQ')
   if(!side&&Math.cos(roll.bank)<=0)side=i/hz
   if(roll.bank>0){invert=i/hz;break}

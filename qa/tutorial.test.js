@@ -141,7 +141,7 @@ test('tutorial preset selects yaw, inverts classic pitch and leaves roll manual 
  const tutorial=fresh('scout',opt),classic=fresh('scout')
  for(const s of [tutorial,classic])s.step(dt,{...input(),dx:20,dy:-20})
  assert(tutorial.yaw>0&&Math.abs(tutorial.bank)<1e-8&&tutorial.pitch>0)
- assert(classic.bank>0&&classic.pitch<0)
+ assert(classic.yaw>0&&Math.abs(classic.bank)<1e-8&&classic.pitch<0)
  selectFrame(opt,profiles,'jet')
  assert.equal(opt.axis,defaults.axis)
  selectFrame(opt,profiles,'scout')
@@ -156,7 +156,7 @@ test('scout preset brings the middle of the rendered roll closer to the observed
 })
 test('scout keyboard gain leaves other aircraft, mouse, stick and saved base sensitivity unchanged',()=>{
  function bank(airframe,gain,gesture){
-  const s=fresh(airframe,{level:0,rollSens:91,scoutKeyRoll:gain})
+  const s=fresh(airframe,{axis:'roll',level:0,rollSens:91,scoutKeyRoll:gain})
   for(let i=0;i<25;i++)s.step(dt,gesture)
   return s.bank
  }

@@ -47,10 +47,10 @@ footer{height:78px;margin:8px 64px 0;border-top:1px solid #a8baba;display:flex;a
 <footer><span>AIRSHIFT　/　${version}</span><span>各模型按展示区域缩放，尺寸比例不同</span></footer>
 </html>`
 
-// Bundle just the procedural models in memory. No game session, uploads
-// or remote assets are used when rendering the two levels of detail.
+// Render both procedural detail settings and the supplied fleet offline.
 const bundle=buildSync({bundle:true,write:false,stdin:{resolveDir:root,contents:`
 import * as T from 'three'
+import {instanceFor} from './src/local-model.js'
 import {makeTarget} from './src/targets.js'
 import {makeAirframe} from './src/airframes.js'
 import {SourceModels} from './src/source-models.js'
@@ -81,6 +81,11 @@ floor.receiveShadow=true
 scene.add(sun,sun.target,rim,fill,new T.HemisphereLight(0xe8f4ff,0xb3bdc1,1.27),floor)
 
 function model(id,quality,air){
+ if(quality==='viewer'){
+  const actor=instanceFor(id,{modelDetail:'viewer'})
+  actor.animate({time:.105,throttle:.56,vtolBlend:id==='jet'?0:1})
+  return actor.group
+ }
  if(air){
   const frame=makeAirframe(id,quality)
   frame.animate({time:.105,throttle:.56,vtolBlend:id==='jet'?0:id==='transport'?.73:1})
@@ -98,7 +103,7 @@ function draw(id,quality,air){
  const group=model(id,quality,air)
  const yaw=id==='scout'?63:id==='jet'?51:id==='transport'?46:56
  const angle=id==='jet'?36:air?19:23
- group.rotation.y=(air||id==='aa'?Math.PI:0)-T.MathUtils.degToRad(yaw)
+ group.rotation.y=(air||id==='aa'||quality==='viewer'?Math.PI:0)-T.MathUtils.degToRad(yaw)
  scene.add(group)
  group.updateMatrixWorld(true)
  const pitch=T.MathUtils.degToRad(angle)
@@ -142,10 +147,26 @@ function draw(id,quality,air){
  document.getElementById(air?'air':'ground').append(figure)
  return triangles
 }
-window.renderFleet=quality=>{
+window.renderFleet=async quality=>{
+ if(quality==='viewer'){
+  const ready=[]
+  for(const id of Object.keys(units))model(id,quality).traverse(m=>{
+   const tex=m.material?.map
+   if(tex)ready.push(tex.image?tex.image.decode():new Promise((resolve,reject)=>{
+    const until=performance.now()+8000
+    function wait(){
+     if(tex.image)resolve()
+     else if(performance.now()>until)reject(new Error('Texture load failed: '+id))
+     else requestAnimationFrame(wait)
+    }
+    wait()
+   }))
+  })
+  await Promise.all(ready)
+ }
  const density=document.getElementById('density')
  density.className=quality
- density.querySelector('span').textContent=quality==='low'?'低面模型　LOW':'高面模型　HIGH'
+ density.querySelector('span').textContent=quality==='viewer'?'三角洲　/　载具模型':quality==='low'?'低面模型　LOW':'高面模型　HIGH'
  for(const row of document.querySelectorAll('.row'))row.replaceChildren()
  const counts={}
  for(const id of ['scout','heavy','transport','jet'])counts[id]=draw(id,quality,true)
@@ -164,7 +185,7 @@ async function main(){
   await page.setContent(sheet)
   await page.addScriptTag({content:bundle})
   let low
-  for(const quality of ['low','high']){
+  for(const quality of ['low','high','viewer']){
    const counts=await page.evaluate(q=>window.renderFleet(q),quality)
    await page.evaluate(()=>document.fonts.ready.then(()=>true))
    const names=await page.locator('figcaption').allTextContents()
@@ -173,7 +194,7 @@ async function main(){
    assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight),viewport.height)
    for(const [id,n] of Object.entries(counts)){
     assert(n>0&&Number.isInteger(n))
-    if(low)assert(n>low[id],id+' detail did not increase')
+    if(quality==='high')assert(n>low[id],id+' detail did not increase')
    }
    if(quality==='low')low=counts
    assert.deepEqual(errors,[])

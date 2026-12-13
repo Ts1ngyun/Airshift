@@ -63,7 +63,7 @@ test('pitch drives forward flight, inertia persists, brake restores hover',()=>{
  run(s,1.5,'KeyS');assert(s.pos.y<h-2)
 })
 test('mouse axis, inverse pitch and sensitivity are applied',()=>{
- const a=fresh(0,1,0,{axis:'yaw',reverse:false}),b=fresh(),c=fresh(0,1,0,{axis:'yaw',sensitivity:50})
+ const a=fresh(0,1,0,{axis:'yaw',reverse:false}),b=fresh(0,1,0,{axis:'roll'}),c=fresh(0,1,0,{axis:'yaw',sensitivity:50})
  for(const s of [a,b,c]){
   for(let j=0;j<12;j++)s.step(1/120,{...input(),dx:4,dy:3})
  }
@@ -115,7 +115,11 @@ for(const difficulty of [0,1,2])for(const variant of [1,2,3,4,5,6,7,8,9]){
    assert.equal(stationary.energy,idle.energy)
    run(active,.36,'KeyE','KeyW');run(active,4.3,'KeyW')
   }
-  run(active,openingSeconds+12-active.time,'Space')
+  // Finish only this wave. A slow, missed object can still be visible
+  // when a second wave would otherwise start.
+  active.next=Infinity
+  for(let i=0;i<2400&&active.threats.length;i++)active.step(1/120,input('Space'))
+  assert.equal(active.threats.length,0)
   assert.equal(active.damage,0);assert.equal(active.dodges,variant===3?2:1)
   assert.equal(active.shields,guided?active.dodges:0)
   assert.equal(active.score,active.dodges*250)
@@ -125,6 +129,8 @@ test('flight alone can avoid a wave and flare has a cooldown',()=>{
  const s=fresh(1,1,2,{startHeight:70})
  s.time=openingSeconds
  run(s,3.6);run(s,.36,'KeyE','KeyW');run(s,3.14,'KeyW')
+ assert.equal(s.dodges,0);assert(s.threats[0].passed)
+ for(let i=0;i<1200&&!s.dodges;i++)s.step(1/120,input('Space'))
  assert.equal(s.dodges,1);assert.equal(s.damage,0);assert.equal(s.crashes,0)
  s.special();const speed=s.vel.x;s.special();assert.equal(s.vel.x,speed)
 })
@@ -133,7 +139,11 @@ test('mixed waves use the nearest AA card at eligible altitude and timed rounds 
  s.aaTime=s.roadTime=Infinity
  s.pitch=-.201
  s.event=(name,n)=>{if(name==='wave')waves.push(n)}
- run(s,.4,'Fire');run(s,120,'Space')
+ run(s,.4,'Fire')
+ for(let i=0;i<120*120;i++){
+  if(s.death)assert(s.returnToBattle())
+  s.step(1/120,input('Space'))
+ }
  assert.deepEqual(waves.slice(0,9),[1,2,s.aa[0].secondary,4,s.aa[0].secondary,6,7,8,9]);assert(s.ended&&s.damage>0&&s.kills===1)
  const loop=fresh(0,1,0,{duration:0});run(loop,320);assert(!loop.ended)
 })

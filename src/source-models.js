@@ -149,7 +149,7 @@ export class SourceModels{
    if(source.respawn>0||source.kind==='rival'||this.seen.has(source))continue
    this.seen.add(source)
    const {kind,pos,yaw=0,pitch=0,bank=0}=source
-   const key=(s.opt.modelDetail==='local'?'local:':'')+kind+':'+quality
+   const key=(['local','viewer'].includes(s.opt.modelDetail)?s.opt.modelDetail+':':'')+kind+':'+quality
    if(!this.pools.has(key))this.pools.set(key,{used:0,items:[]})
    const pool=this.pools.get(key)
    if(pool.used===pool.items.length){

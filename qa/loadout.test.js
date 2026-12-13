@@ -137,16 +137,19 @@ test('the settings panel respects per-frame height bounds and hides irrelevant c
   settings.tab='ballistics'
   const page=settings.html(true)
   assert.equal(page.includes('id="rangeScale"'),airframe!=='transport')
-  assert(!page.includes('id="lockLimit"'))
+  assert.doesNotMatch(page,/-lockDistance"|-lockAngle"/)
   if(airframe==='scout'){
    opt.loadouts.scout=['cannon20','ground']
    const html=settings.html(true)
    assert(!html.includes('id="lockLimit"')&&html.includes('空对地导弹')&&html.includes('20 mm'))
-   assert.match(html,/固定锁定距离\s+250 m/)
+   assert.match(html,/锁定距离\s+250 m\s+半角 ±12°/)
+   assert.match(html,/id="feel-ground-lockDistance"/)
+   assert.match(html,/id="feel-ground-lockAngle"/)
    assert(!html.includes('7.62 mm'))
   }else if(airframe==='jet'||airframe==='heavy'){
    opt.loadouts[airframe]=['','airMissile']
-   assert.match(settings.html(true),/id="lockLimit"/)
+   assert.match(settings.html(true),/id="feel-airMissile-lockDistance"/)
+   assert.match(settings.html(true),/id="feel-airMissile-lockAngle"/)
   }
  }
 })
@@ -156,8 +159,8 @@ test('A1 through A3 compare independently using the active craft settings',async
  const expected={
   scout:['17.31 m','18.34 m','0.807 s'],
   heavy:['19.21 m','11.78 m','0.975 s'],
-  jet:['8.49 m','14.14 m','1.020 s'],
-  transport:['17.09 m','8.52 m','1.596 s']
+  jet:['8.49 m','14.14 m','1.134 s'],
+  transport:['17.09 m','8.52 m','2.658 s']
  }
  for(const [airframe,values] of Object.entries(expected)){
   const opt=optionsFrom({airframe,startHeight:600})

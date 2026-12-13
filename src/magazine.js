@@ -3,8 +3,8 @@ export const heat=(burst,coolTime)=>({mode:'heat',burst,coolTime,heat:0,hot:fals
 const ammo=(capacity,reloadTime)=>({mode:'ammo',capacity,reloadTime,rounds:capacity,reload:0})
 const profiles={
  mg762:heat(34,2.6),cannon20:heat(20,2.8),cannon25:heat(26,2.7),cannon30:heat(16,3.1),
- infantry:ammo(10,1),vehicle:ammo(16,1),rocket70:ammo(12,1.5),
- ground:ammo(2,30),wire:ammo(3,30),airMissile:ammo(3,30),jetRadar:ammo(2,30)
+ infantry:ammo(10,1),vehicle:ammo(10,1),rocket70:ammo(16,1.5),
+ ground:ammo(2,30),wire:ammo(2,30),airMissile:ammo(2,30),jetRadar:ammo(2,30)
 }
 const epsilon=1e-9
 

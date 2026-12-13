@@ -11,18 +11,20 @@ export function flightEffect(style){
 }
 const arrivals=new Set(Object.values(incomingModels))
 
-// One tiny, depth-tested point. The alpha falls off before the edge so it
-// stays gold on bright clouds as well as on dark terrain.
+// The pale centre and saturated amber edge stay distinct against both
+// clouds and dark rock. Use normal alpha so the halo survives a bright sky.
 function glint(){
- const n=64,pixels=new Uint8Array(n*n*4)
+ const n=96,pixels=new Uint8Array(n*n*4)
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
   const x=(i+.5)*2/n-1,y=(j+.5)*2/n-1,r=Math.hypot(x,y)
-  const cross=Math.exp(-Math.min(x*x,y*y)*610)*Math.max(0,1-r)**1.65
-  const core=Math.exp(-r*r*55),haze=.43*Math.exp(-r*r*7)
+  const streak=Math.exp(-Math.min(x*x*1.9,y*y)*620)*Math.max(0,1-r)**1.5
+  const core=1-T.MathUtils.smoothstep(r,.058,.16)
+  const gold=1-T.MathUtils.smoothstep(r,.16,.31)
   const at=(j*n+i)*4
-  pixels[at]=255;pixels[at+1]=Math.floor(147+108*Math.exp(-r*r*9))
-  pixels[at+2]=Math.floor(171*core)
-  pixels[at+3]=255*Math.min(1,haze+core*1.4+cross)
+  pixels[at]=255
+  pixels[at+1]=Math.round(121+96*gold+38*core)
+  pixels[at+2]=Math.round(24*gold+218*core)
+  pixels[at+3]=Math.round(255*Math.min(1,gold+.69*Math.exp(-r*r*6.6)+streak*1.18))
  }
  const map=new T.DataTexture(pixels,n,n)
  map.colorSpace=T.SRGBColorSpace;map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
@@ -72,8 +74,8 @@ export function flightEffects(scene){
     count++
     const distance=toward.subVectors(cam,model.position).length()
     // A small offset avoids burying the marker inside the curved front.
-    mark.position.copy(model.position).addScaledVector(toward.normalize(),size*.031)
-    mark.scale.setScalar(Math.min(size*.94,distance*.049)*(1+.055*Math.sin(time*23)))
+    mark.position.copy(model.position).addScaledVector(toward.normalize(),size*.068)
+    mark.scale.setScalar(distance*(.064+.009*Math.sin(time*15)))
     mark.visible=true
    }else if(kind==='fire'){
     const obj=flames[hot]||add((flame??=makeFlame()).clone(),flames,'AIRSHIFT • flame')

@@ -21,14 +21,17 @@ function verify(bindings){
 }
 test('all default actions have distinct physical codes and their own copies',()=>{
  const b=makeBindings()
- assert.equal(actions.length,24)
+ assert.equal(actions.length,25)
  verify(b)
- assert.deepEqual(b.KeyV,['KeyC','KeyV'])
+ assert.deepEqual(b.KeyV,['KeyC',''])
  assert.deepEqual(b.Balance,['AltLeft','AltRight'])
- assert.deepEqual(b.Rear,['KeyB',''])
+ assert.deepEqual(b.Rear,['KeyV','KeyB'])
  assert.deepEqual(b.KeyQ,['KeyQ','ArrowLeft'])
  assert.deepEqual(b.KeyE,['KeyE','ArrowRight'])
  assert.equal(lookup(b,'Mouse0'),'Fire')
+ assert.equal(lookup(b,'Mouse1'),'Spot')
+ assert.equal(lookup(b,'KeyT'),'Spot')
+ assert.equal(lookup(b,'KeyL'),'Zoom')
  assert.equal(lookup(b,'Mouse2'),'Zoom')
  assert.equal(lookup(b,'ShiftRight'),'ShiftLeft')
  assert.equal(lookup(b,'Backspace'),'KeyR')
@@ -38,6 +41,26 @@ test('all default actions have distinct physical codes and their own copies',()=
  assert.equal(lookup(b,'KeyF'),'')
  b.KeyW[0]='KeyI'
  assert.equal(makeBindings().KeyW[0],'KeyW')
+})
+test('V becomes observation without stealing a user binding',()=>{
+ const old={...makeBindings(),KeyV:['KeyC','KeyV'],Rear:['KeyB','']}
+ assert.deepEqual(makeBindings(old),makeBindings())
+ const custom={...old,KeyV:['KeyC',''],Spot:['Mouse1','KeyV']}
+ assert.deepEqual(makeBindings(custom),custom)
+})
+test('upgrading preserves custom middle clicks, T and custom zoom slots',()=>{
+ for(const slot of [0,1])for(const busy of [false,true]){
+  const old=makeBindings()
+  delete old.Spot
+  old.Zoom[1]=''
+  old.KeyV[slot]='Mouse1'
+  if(busy)old.Fire[1]='KeyT'
+  const b=makeBindings(old)
+  verify(b)
+  for(const [id,pair] of Object.entries(old))assert.deepEqual(b[id],pair)
+  if(!busy)assert.equal(b.Spot[0],'KeyT')
+  assert.deepEqual(makeBindings(b),b)
+ }
 })
 test('ordinary keyboard and mouse codes are safe to display, reserved keys are rejected',()=>{
  for(const code of ['KeyB','AltLeft','AltRight','Digit7','ControlLeft','ShiftRight','Comma','ArrowUp','Backspace',
@@ -61,9 +84,9 @@ test('primary, alternate and same-action swaps are reversible',()=>{
  }
  assert.equal(b.KeyS[0],'KeyW')
  assert.equal(b.KeyA[0],'ArrowLeft')
- assert.deepEqual(b.KeyV,['KeyV','KeyC'])
+ assert.deepEqual(b.KeyV,['KeyV',''])
  assert.deepEqual(b.Zoom,['Mouse0','Mouse4'])
- assert.deepEqual(b.KeyH,['KeyH',''])
+ assert.deepEqual(b.KeyH,['KeyH','KeyL'])
  assert.deepEqual(makeBindings(JSON.parse(JSON.stringify(b))),b)
 })
 test('failed changes preserve every slot, clearing an alternate survives reload',()=>{

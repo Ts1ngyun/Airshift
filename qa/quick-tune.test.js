@@ -53,9 +53,9 @@ test('changing one item in a running round preserves elapsed reload and prior sh
  assert.deepEqual([s.profile.speed,s.profile.drop],[600,0])
  assert.equal(old.p.speed,500)
  near(mag.reload,.375)
- assert.equal(mag.rounds,15)
+ assert.equal(mag.rounds,9)
  advanceMagazine(mag,.375)
- assert.equal(mag.rounds,16)
+ assert.equal(mag.rounds,10)
  assert.equal(s.magazines[1].reloadTime,30)
 })
 test('the fastest allowed rate works across the old 90 ms input gate and cooling has its own control',()=>{

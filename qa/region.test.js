@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Scene,Vector3} from 'three'
-import {region,river,roadX,roadZ,ground,floorAt,island,runway} from '../src/region.js'
+import {region,river,roadX,roadZ,ground,floorAt,island,runway,crossing,conveyor,yards} from '../src/region.js'
 import {Flight,defaults} from '../src/flight.js'
 import {valley} from '../src/valley.js'
 
@@ -109,4 +109,44 @@ test('fixed actor clearings stay free of trees in high detail and the sun covers
   }
  })
  assert(checked>1000)
+})
+
+
+test('new benches are level, roads stay exposed and the western gorge is continuous',()=>{
+ for(const [x,z,w,d,y] of yards){
+  for(const u of [-w,0,w])for(const v of [-d,0,d]){
+   assert.ok(Math.abs(ground(x+u,z+v)-y)<.01,'yard at '+x+','+z)
+  }
+ }
+ for(const offset of [-10,0,10]){
+  for(const x of roadX)for(let z=-775;z<=775;z+=5)assert.equal(ground(x+offset,z),4)
+  for(const z of roadZ)for(let x=-570;x<=570;x+=5)assert.ok(ground(x,z+offset)<=4)
+ }
+ assert.ok(ground(155,-450)-ground(0,-450)>130)
+ assert.ok(ground(640,-450)-ground(runway.x,-450)>250)
+ for(let z=-750;z<=750;z+=10)assert.ok(ground(-878+95*Math.sin(z*.0044),z)<56)
+})
+
+test('the north bridge blocks contact at deck height but has a flyable opening beneath it',()=>{
+ const {z,y,towers}=crossing
+ const towardBay=new Vector3(0,0,-1)
+ for(const level of tiers){
+  map.setQuality(level)
+  for(const x of towers)assert(map.collide(new Vector3(x,y-30,z)))
+  for(const h of [58,y-3,180]){
+   const start=new Vector3(-173,h,z+115)
+   assert.equal(map.blocked(start,towardBay,230),h===y-3)
+   assert.equal(map.collide(new Vector3(-173,h,z)),h===y-3)
+  }
+ }
+})
+
+test('the high conveyor passes above the road and clears the adjacent ridge',()=>{
+ const {x,z0,z1,y0,y1}=conveyor
+ for(let z=z0;z<=z1;z++){
+  const y=y0+(z-z0)/(z1-z0)*(y1-y0)
+  for(const dx of [-6,0,6])assert.ok(ground(x+dx,z)<y-1)
+  assert.ok(map.collide(new Vector3(x,y,z)))
+ }
+ assert(!map.collide(new Vector3(x,35,-300)))
 })

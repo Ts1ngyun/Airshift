@@ -1,4 +1,4 @@
-import {ground,roadX,roadZ,runway} from './region.js'
+import {floorAt,ground,roadX,roadZ,runway} from './region.js'
 
 // Original scene pacing. A run eases to a full stop before the next leg.
 const pace={standard:19,runner:26,tank:11,lightTank:16,hauler:13}
@@ -81,4 +81,22 @@ export function movePatrol(s,t,dt){
   plan(s,t,p,false)
  }
  return true
+}
+
+// Start each road actor somewhere on its own drivable route. Exclude
+// the fixed calibration pass and never rotate a parked model in place.
+export function distribute(s){
+ if(s.duel||!s.armed)return
+ for(const t of s.targets){
+  if(t.airframe){
+   const agl=t.pos.y-floorAt(t.pos.x,t.pos.z)
+   t.phase=(Math.random()||0)*Math.PI*2
+   const f=Math.sin(t.phase)
+   t.pos.x=t.x+t.dx*f;t.pos.z=t.z+t.dz*f;t.pos.y=floorAt(t.pos.x,t.pos.z)+agl
+   continue
+  }
+  if(t.i===0||!Object.hasOwn(pace,t.kind))continue
+  const leg=route(t)
+  t.pos[leg.axis]=leg.min+(leg.max-leg.min)*(.08+.84*(Math.random()||0))
+ }
 }

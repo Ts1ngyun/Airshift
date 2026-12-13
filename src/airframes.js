@@ -26,7 +26,7 @@ function navigation(group,x,y,z){
  for(const d of sides)box(group,solid(d<0?0xff3b2f:0x4effce),x*d,y,z,.135,.11,.32)
 }
 
-function rotor(radius,direction,tipColor,quality){
+function rotor(radius,direction,tipColor,quality,blade=false){
  const group=airPart(quality)
  const steel=paint(0x748696),rubber=paint(0x1e262b)
  for(let j=0;j<3;j++){
@@ -34,6 +34,13 @@ function rotor(radius,direction,tipColor,quality){
   rod(group,steel,[x*.16,0,z*.16],[x*.98,0,z*.98],.09)
   box(group,rubber,x*.9,0,z*.9,.27,.1,.65).rotation.y=a
   if(quality==='high')box(group,steel,x*.87,.064,z*.87,.11,.035,.52).rotation.y=a
+  if(blade){
+   // A transparent sweep alone disappears when seen nearly edge-on from
+   // the transport's chase camera. Batch solid, slightly pitched vanes too.
+   const mid=(radius+.91)*.5
+   box(group,rubber,x*mid,0,z*mid,.33,.062,radius-.91).rotation.set(0,a,.17*direction,'YXZ')
+   box(group,paint(tipColor),x*(radius-.14),0,z*(radius-.14),.337,.07,.18).rotation.set(0,a,.17*direction,'YXZ')
+  }
  }
  batch(group)
  rotorSweep(group,radius,3,tipColor,direction)
@@ -126,7 +133,7 @@ function heavy(quality){
  }}
 }
 
-function swivel(d,alloy,graphite,quality){
+export function swivel(d,alloy,graphite,quality){
  const group=airPart(quality),casing=airPart(quality)
  group.position.set(d*1.03,.03,4.37)
  rod(casing,graphite,[0,0,-.34],[0,0,.4],.66)
@@ -244,6 +251,29 @@ function jet(quality){
  }}
 }
 
+export function tiltPod(quality,d,viewer=false){
+  const body=paint(0x697885),edge=paint(0xb5c5c8),dusk=paint(viewer?0x515956:0x263945),rubber=paint(0x101a22)
+  const yellow=paint(viewer?0x626b66:0xffc81f),lemon=solid(viewer?0x25292a:0xffdc47)
+  // Pivot the complete assembly, with independent counter-rotation around its local shaft.
+  const pivot=airPart(quality),pod=airPart(quality),hub=airPart(quality),prop=rotor(4.97,d,viewer?0xdcb46e:0xffde49,quality,true)
+  pivot.position.set(d*6.57,1.37,-.21)
+  shell(pod,dusk,0,[[-1.79,0,.37,.37],[-1.29,0,.72,.74],[.83,0,.81,.78],[1.64,0,.53,.5]])
+  shell(pod,yellow,0,[[-1.18,0,.77,.79],[-.57,0,.79,.8]])
+  if(quality!=='low')for(let j=0;j<4;j++)box(pod,edge,d*.791,0,-.27+j*.235,.077,.72,.078,0,-.27)
+  box(pod,edge,0,.74,-.03,.85,.095,1.39)
+  for(let j=0;j<3;j++)box(pod,dusk,0,.8,-.37+.32*j,.72,.07,.138)
+  box(pod,yellow,0,.69,.78,.72,.11,.21)
+  rod(pod,edge,[0,0,1.54],[0,0,1.8],.5)
+  rod(pod,rubber,[0,0,1.8],[0,0,1.83],.41)
+  rod(pod,lemon,[0,0,1.83],[0,0,1.84],.17)
+  rod(pod,body,[0,0,-1.66],[0,0,-2.13],.27)
+  shell(pod,yellow,0,[[-2.54,0,.11,.11],[-2.21,0,.43,.43],[-2.04,0,.45,.45]])
+  box(pod,solid(d<0?0xff4a31:0x56fede),d*.815,.095,.78,.114,.124,.26)
+  hub.position.z=-2.045;hub.rotation.x=-PI/2
+  hub.add(prop);pivot.add(batch(pod),hub)
+  return {pivot,prop}
+}
+
 function transport(quality){
  const group=airPart(quality),frame=airPart(quality),pods=[]
  const body=paint(0x697885),edge=paint(0xb5c5c8),dusk=paint(0x263945),rubber=paint(0x101a22)
@@ -312,23 +342,8 @@ function transport(quality){
   rail(frame,edge,[1.75*d,1.57,1.54],[4.39*d,1.45,1.19],.137)
   if(quality!=='low')for(const x of [2.11,3.52])box(frame,dusk,x*d,1.44,1.28,.18,.28,1.22,0,-.12)
   rod(frame,dusk,[d*5.67,1.37,-.21],[d*6.38,1.37,-.21],.61)
-  // Pivot the complete assembly, with independent counter-rotation around its local shaft.
-  const pivot=airPart(quality),pod=airPart(quality),hub=airPart(quality),prop=rotor(3.86,d,0xffde49,quality)
-  pivot.position.set(d*6.57,1.37,-.21)
-  shell(pod,dusk,0,[[-1.79,0,.37,.37],[-1.29,0,.72,.74],[.83,0,.81,.78],[1.64,0,.53,.5]])
-  shell(pod,yellow,0,[[-1.18,0,.77,.79],[-.57,0,.79,.8]])
-  if(quality!=='low')for(let j=0;j<4;j++)box(pod,edge,d*.791,0,-.27+j*.235,.077,.72,.078,0,-.27)
-  box(pod,edge,0,.74,-.03,.85,.095,1.39)
-  for(let j=0;j<3;j++)box(pod,dusk,0,.8,-.37+.32*j,.72,.07,.138)
-  box(pod,yellow,0,.69,.78,.72,.11,.21)
-  rod(pod,edge,[0,0,1.54],[0,0,1.8],.5)
-  rod(pod,rubber,[0,0,1.8],[0,0,1.83],.41)
-  rod(pod,lemon,[0,0,1.83],[0,0,1.84],.17)
-  rod(pod,body,[0,0,-1.66],[0,0,-2.13],.27)
-  shell(pod,yellow,0,[[-2.54,0,.11,.11],[-2.21,0,.43,.43],[-2.04,0,.45,.45]])
-  box(pod,solid(d<0?0xff4a31:0x56fede),d*.815,.095,.78,.114,.124,.26)
-  hub.position.z=-2.045;hub.rotation.x=-PI/2
-  hub.add(prop);pivot.add(batch(pod),hub);group.add(pivot)
+  const {pivot,prop}=tiltPod(quality,d)
+  group.add(pivot)
   pods.push({pivot,prop,d})
  }
  const beacon=box(group,solid(0xff5b37),0,3.33,8,.16,.132,.23)
@@ -346,8 +361,13 @@ function transport(quality){
 export function makeAirframe(id,quality='auto'){
  if(id==='heavy')return heavy(quality)
  if(id==='jet')return jet(quality)
- if(id==='transport')return transport(quality)
+ if(id==='transport'){
+  const model=transport(quality)
+  model.group.scale.setScalar(1.5)
+  return model
+ }
  const {group,rotor,tail,beacon}=aircraft(quality)
+ group.scale.setScalar(.76)
  return {group,animate(s){
   rotor.rotation.y=s.time*28;tail.rotation.x=s.time*41
   beacon.visible=s.time%1<.28

@@ -1,13 +1,13 @@
-import {supplySites,supplyDelay} from './supply.js'
+import {supplySites,supplyDelay,supplyCooldown} from './supply.js'
 import {concealed} from './stage.js'
-import {unitName} from './units.js'
+import {drawVehicleTags} from './vehicle-tags.js'
 import {drawCockpit} from './cockpit.js'
 import {alertList,danger,yellow} from './alert-state.js'
 import {drawAlerts} from './alert-hud.js'
 import {concise} from './scoring.js'
 import {region,runway,island} from './region.js'
-import {openingSeconds,equipment,supports,selectable,craft} from './tuning.js'
-import {cameraView,arcTarget,prediction,targetAt,clamp,levels,floorAt,jetBoost} from './flight.js'
+import {openingSeconds,equipment,selectable,craft,lockSlope} from './tuning.js'
+import {cameraView,arcTarget,prediction,targetAt,clamp,levels,floorAt,jetBoost,markedDuration} from './flight.js'
 import {keyName} from './bindings.js'
 const lime='#c4ff43',white='#f4fcff',red='#ff7047',cyan='#7ffaff',ink='rgba(5,23,32,.73)',thin='#e9fcffa1'
 const marker={tank:'#ffc769',lightTank:'#7bfcd0',laser:'#ffe167',aa:'#ffa544',runner:'#70eaff',hauler:'#ffaf43',standard:red,air:'#20f2c2',dummy:'#ffdc29'}
@@ -48,7 +48,6 @@ export class Hud{
    const a=p.clone().project(camera)
    return {x:x+a.x*x,y:h*(1-a.y)/2,inside:a.z<1&&a.z>0}
   }
-  const bearing=p=>Math.atan2(p.x-s.pos.x,s.pos.z-p.z)-s.yaw
   ctx.clearRect(0,0,w,h)
   ctx.save();ctx.textBaseline='middle';ctx.lineJoin='round'
   const gradient=ctx.createLinearGradient(0,0,0,h)
@@ -67,37 +66,26 @@ export class Hud{
   const time=clock(s.duration?Math.ceil(s.duration-s.time):s.time)
   const cues=alertList(s)
   const alerts=()=>drawAlerts(s,{alerts:cues,ctx,w,h,compact,touch,cx:sx,cy:y,rect,text,line,circle})
-  // Hollow cyan diamonds belong to aircraft, independently of the red ring.
-  // Clamp off-screen actors to a safe frame, also in the rear view.
-  const occupied=[]
-  const locator=(t,showTag,offscreenOnly=false)=>{
-   const p=pt(t.pos),d=s.pos.distanceTo(t.pos)
-   let a=p.x,b=p.y
-   const marginX=compact?52:75,top=compact?110:136,base=h-(compact?108:148)
-   const inside=p.inside&&a>marginX&&a<w-marginX&&b>65&&b<h-82
-   if(offscreenOnly&&inside)return
-   if(!inside){
-    const ang=bearing(t.pos)-(s.rear?pi:0)
-    let dx=p.inside?a-sx:Math.sin(ang),dy=p.inside?b-y:-Math.cos(ang)
-    if(!p.inside&&dy<.25)dy=.25
-    const scale=Math.min((dx>0?w-marginX-sx:sx-marginX)/Math.max(.0001,Math.abs(dx)),
-     (dy>0?base-y:y-top)/Math.max(.0001,Math.abs(dy)))
-    a=clamp(sx+scale*dx,marginX,w-marginX);b=clamp(y+scale*dy,top,base)
-   }
-   if(occupied.some(q=>Math.abs(q.x-a)<100&&Math.abs(q.y-b)<40))b+=b>y?-43:43
-   occupied.push({x:a,y:b})
-   const r=inside?13:8
-   for(const u of [-1,1])for(const v of [-1,1]){
-    line(a+u*r,b,a+u*r*.54,b+v*r*.46,cyan,2)
-    if(!inside)line(a+u*r*.54,b+v*r*.46,a,b+v*r,cyan,2)
-   }
-   if(!showTag)return
-   const label=(t.kind==='jet'?'F-45A':'武直')+'  '+Math.round(d)+' M'
-   const row=b+(b>y?-1:1)*(r+13)
-   rect(a-48,row-10,96,20,ink)
-   text(label,a,row,12,cyan,'center',600,90)
+  // No passive labels, bounding boxes or off-screen pointers.
+  if(!s.rear&&!s.freeLook)drawVehicleTags(s,{camera,pt,ctx,w,h,compact,sx,y,text,rect,line})
+  if(s.markedLeft>0){
+   const remaining=Math.ceil(s.markedLeft-1e-8)
+   const intro=s.markedLeft>markedDuration-3.9
+   const narrow=w<600
+   const width=narrow?138:compact?174:213
+   const left=w-width-(compact?12:31)
+   const top=narrow?90:compact?56:86
+   const height=compact?29:35
+   const mid=top+height/2
+   const accent='#ff6747'
+   rect(left,top,width,height,'#301418e8')
+   rect(left,top,3,height,accent)
+   const label=intro&&!narrow?'已被标记为高威胁目标':'高威胁目标'
+   text(label,left+10,mid,compact?12:14,'#ffb397','left',700,width-63)
+   text(clock(remaining),left+width-9,mid,compact?14:17,white,'right',700,46)
+   rect(left,top+height-2,width,2,'#ff9b6433')
+   rect(left,top+height-2,width*s.markedLeft/markedDuration,2,accent)
   }
-  for(const aircraft of s.airPatrol)locator(aircraft,true)
   const defense=s.opt.defense
   const statusWidth=compact?176:236
   const health=()=>{
@@ -124,6 +112,22 @@ export class Hud{
    }
    action(1,'Repair','快修',s.repairCool,s.repairLeft)
   }
+  if(s.freeLook){
+   alerts()
+   health()
+   const label='自由观察   /   松开 '+key('Rear')+' 回正'
+   const top=compact?64:40
+   rect(x-112,top-16,224,32,ink)
+   rect(x-112,top-16,3,32,cyan)
+   text(label,x,top+1,15,white)
+   const gaze=Math.round((s.lookYaw||0)*180/pi)
+   line(x-82,top+25,x+82,top+25,thin,1)
+   line(x,top+21,x,top+29,thin,1)
+   const marker=x+clamp(gaze/125,-1,1)*82
+   rect(marker-3,top+22,6,6,cyan)
+   ctx.restore()
+   return
+  }
   if(s.rear){
    const top=compact?32:52
    const returnKey=key('Rear')
@@ -146,98 +150,24 @@ export class Hud{
   const candidate=profile&&targetAt(s,look,!!profile.lock,profile)
   const best=!profile?null:profile.lock?(candidate&&s.pos.distanceTo(candidate.pos)<=profile.lock?candidate:null):arcTarget(s,look)
   const dialOffset=compact?Math.min(x*.71,150):Math.min(x*.55,Math.max(248,h*.25))
-  const airframe=pt(s.pos)
   const size=h/Math.tan(camera.fov*Math.PI/360)
   const mint='#69ffcb'
-  // Only the nearest visible station gets a text plate. All five remain on the map.
-  let beacon=null,nearStation=1200
-  for(const site of supplySites){
-   const distance=s.pos.distanceTo(site)
-   if(distance>=nearStation||s.supplySite)continue
-   const pixel=pt(s.pos.clone().copy(site))
-   if(!pixel.inside||pixel.x<92||pixel.x>w-92||pixel.y<114||pixel.y>h-140)continue
-   beacon={...pixel,site}
-   nearStation=distance
-  }
-  if(beacon){
-   const {x:a,y:b,site}=beacon
-   const row=b+(Math.abs(a-sx)<105&&Math.abs(b-y)<88?97:32)
-   if(row<h-120&&row>105&&!(Math.abs(Math.abs(a-x)-dialOffset)<115&&Math.abs(row-y)<85)){
-    rect(a-74,row-12,148,24,ink)
-    rect(a-64,row-1,10,2,mint);rect(a-60,row-5,2,10,mint)
-    text(site.name+'补给  '+Math.round(nearStation)+' M',a+10,row+1,13,mint,'center',600,119)
-   }
-  }
-  // Keep distance tags off the instruments and skip duplicate labels in
-  // a crowded part of the view. A selected target gets first priority.
-  const tags=[]
-  const distanceTag=(dist,a,b,align='center',priority=false)=>{
-   const cx=a+(align==='left'?25:align==='right'?-25:0)
-   if(!priority&&(Math.abs(Math.abs(cx-x)-dialOffset)<82&&Math.abs(b-y)<85||
-     Math.abs(cx-sx)<57&&Math.abs(b-y)<48||
-     tags.some(t=>Math.abs(t.x-cx)<58&&Math.abs(t.y-b)<20)))return
-   tags.push({x:cx,y:b})
-   text(Math.floor(dist)+' M',a,b,13,white,align)
-  }
-  let nearest=null,nearDist=Infinity,shown=0
-  for(const t of s.targets){
-   if(t.respawn>0)continue
-   if(t.kind==='laser'&&s.pos.distanceTo(t.pos)>100&&candidate!==t)continue
-   const point=pt(t.pos),dist=s.pos.distanceTo(t.pos)
-   const valid=selectable(profile,t)
-   if(valid&&dist<nearDist){nearest=t;nearDist=dist}
-   if(!point.inside||point.x<52||point.x>w-52||point.y<91||point.y>h-54||dist>Math.max(1100,profile.range+80))continue
-   const a=point.x,b=point.y
-   const side=s.duel?clamp(size*4.3/dist,20,90):clamp(5000/dist,11,62),focus=best===t,c=focus?(profile.lock?lockColor:lime):valid?marker[t.kind]:'#b0bcc6'
-   const d=t.pos.clone().sub(look.cam)
-   const covered=s.blocked?.(look.cam,d.normalize(),look.cam.distanceTo(t.pos))
-   ctx.globalAlpha=covered?.4:valid?1:.55
-   // Omit markers hidden by the aircraft or an instrument.
-   const overShip=!s.pilot&&s.zoom<.16&&Math.abs(a-airframe.x)<size*(s.frame.vtol?.145:.09)&&Math.abs(b-airframe.y)<size*.085
-   const overDial=Math.abs(Math.abs(a-x)-dialOffset)<50+side&&Math.abs(b-y)<54+side
-   if(!focus&&(overShip||overDial)){
-    ctx.globalAlpha=1
-    continue
-   }
-   if(!covered&&(valid||s.duel))shown++
-   for(const i of [-1,1])for(const j of [-1,1]){
-    line(a+i*side,b+j*side,a+i*side*.49,b+j*side,c,2)
-    line(a+i*side,b+j*side,a+i*side,b+j*side*.49,c,2)
-   }
-   const offsetTag=Math.abs(a-sx)<42&&Math.abs(b-y)<60
-   if(focus||(!covered&&valid&&(!compact||dist<500))){
-    if(offsetTag)distanceTag(dist,a-side-21,b-12,'right',focus)
-    else if(!(this.until>s.time&&Math.abs(b+side+14-y+90)<22&&Math.abs(a-x)<135))distanceTag(dist,a,b+side+14,'center',focus)
-   }
-   if(!covered&&(focus||t.hp<t.full)){
-    const width=44
-    rect(a-width/2-1,b-side-11,width+2,6,ink)
-    rect(a-width/2,b-side-10,width*t.hp/t.full,4,c)
-   }
-   const cycle=t.sceneTurn?.mag
-   if(t.kind==='aa'&&!covered&&cycle?.heat>0){
-    rect(a-20,b-side-19,40,5,ink)
-    rect(a-19,b-side-18,38*cycle.heat,3,cycle.hot?red:yellow)
-    if(cycle.hot&&focus&&!compact)text('机炮过热',a,b-side-29,12,red)
-   }
-   if(!covered&&(focus||offsetTag)&&!compact){
-    const label=(s.duel?craft[t.airframe].alias:unitName(t))+'  '+(valid?concise(t.hp)+(profile.viewer?'%':' HP'):supports(profile,t)?'仅碰撞':'无伤害')
-    const px=offsetTag?Math.max(a+side+14,sx+50):a+side+14
-    text(label,px,b-12,13,c,'left')
-   }
-   ctx.globalAlpha=1
+  const cooling=s.supplyCool>0
+  const cooldownLabel=cooling?'补给冷却  '+Math.ceil(s.supplyCool-1e-8)+' s':''
+  if(cooling&&!s.supplySite){
+   const a=compact?w-80:112,b=compact?(s.markedLeft>0?(w<600?135:100):98):h-222
+   rect(a-57,b-11,114,23,ink)
+   text(cooldownLabel,a,b+1,13,'#b0dfdc')
   }
   if(s.duel){
    const t=s.targets[0],hidden=t.respawn>0
    const diff=Math.round(t.pos.y-s.pos.y)
    const altitude=Math.abs(diff)<5?'同高':(diff>0?'高 ':'低 ')+Math.abs(diff)+' M'
    const label=hidden?'下一架入场  '+Math.ceil(t.respawn)+' s':'对手  '+(t.airframe==='jet'?'F-45A':craft[t.airframe].alias)+'  '+Math.round(s.pos.distanceTo(t.pos))+' M  ·  '+altitude
-   if(!hidden&&!shown)locator(t,false)
    const a=compact?15:31,b=compact?82:118,bw=compact?165:215
    rect(a,b,bw,29,ink);text(label,a+bw/2,b+14,14,cyan,'center',600,bw-16)
    if(!hidden)rect(a,b+27,bw*t.hp/t.full,2,cyan)
   }
-  if(!s.duel&&!shown&&nearest)locator(nearest,false,true)
   const alertsBottom=alerts()
   // The pitch scale is fixed to the horizon. Account for the downward
   // camera trim, and keep the scale outside the central flight marker.
@@ -295,6 +225,15 @@ export class Hud{
     }
    }
    if(info.lock){
+    // The corner marks are the selected angular limit projected through
+    // the current FOV. The small central ring shows progress only.
+    const radius=size*.5*lockSlope(info)
+    if(radius>40){
+     for(let j=0;j<4;j++){
+      const centre=pi*(.25+j*.5),span=Math.min(.21,23/radius)
+      circle(sx,y,radius,thin,1.5,centre-span,centre+span)
+     }
+    }
     circle(sx,y,32,far?thin:lockColor,1.4)
     if(s.lockTime>0)circle(sx,y,32,lockColor,3,-pi/2,-pi/2+tau*s.lockTime)
    }
@@ -447,13 +386,15 @@ export class Hud{
   const limitY=Math.max(alertsBottom+21,compact?103:144)
   if(s.supplySite){
    const ready=s.supplyReady,paused=ready&&s.supplyPause>0
-   const note=!ready?'正在补给':paused?'回血暂停 '+(Math.ceil(s.supplyPause*10)/10).toFixed(1)+' s':s.energy<100?'持续修复中':'耐久已满'
-   const color=paused?'#ffb374':mint
+   const waiting=cooling&&!ready
+   const note=waiting?cooldownLabel:!ready?'正在补给':paused?'回血暂停 '+(Math.ceil(s.supplyPause*10)/10).toFixed(1)+' s':s.energy<100?'持续修复中':'耐久已满'
+   const color=waiting?'#b0c4cc':paused?'#ffb374':mint
    const row=y+(compact?57:71)
-   const progress=ready?s.energy/100:s.supplyTime/supplyDelay
+   const progress=waiting?1-s.supplyCool/supplyCooldown:ready?s.energy/100:s.supplyTime/supplyDelay
    rect(x-106,row-15,212,32,ink)
    rect(x-94,row-3,10,3,color);rect(x-90.5,row-6.5,3,10,color)
-   text(s.supplySite.name+'补给  /  '+note,x+8,row-1,14,color,'center',600,170)
+   text(waiting?note:s.supplySite.name+'补给  /  '+note,x+8,row-1,14,color,'center',600,170)
+   if(ready&&cooling)text(cooldownLabel,x,row+29,12,white)
    rect(x-100,row+11,200,2,thin);rect(x-100,row+11,200*progress,2,color)
   }
   if(concealed(s)){
@@ -490,15 +431,12 @@ export class Hud{
    circle((island.x-s.pos.x)*.108,(island.z-s.pos.z)*.108,4,'#ffd967',2)
    for(const site of supplySites){
     const [i,j]=map(site)
-    circle(i,j,6,'#073632',1,0,tau,true)
-    circle(i,j,6,mint,1)
-    line(i-3.5,j,i+3.5,j,mint,2);line(i,j-3.5,i,j+3.5,mint,2)
+    const tint=cooling&&s.supplySite!==site?'#8b9da6':mint
+    line(i-4,j,i+4,j,tint,2);line(i,j-4,i,j+4,tint,2)
    }
    for(const t of s.targets)if(t.respawn<=0&&t.kind!=='laser'){
     const [i,j]=map(t.pos)
-    if(t.kind==='aa'){
-     rect(i-4,j-4,8,8,marker.aa);rect(i-2,j-2,4,4,ink)
-    }else rect(i-3,j-3,6,6,selectable(profile,t)?marker[t.kind]:thin)
+    circle(i,j,t.kind==='aa'?3.8:2.8,selectable(profile,t)?marker[t.kind]:thin,1,0,tau,true)
    }
    for(const t of s.airPatrol){
     const [i,j]=map(t.pos)
@@ -526,7 +464,7 @@ export class Hud{
   if(s.time<12&&!touch&&!compact){
    const pair=(a,b)=>key(a)+' / '+key(b)
    const helper=s.vertical?key('Space')+' 悬停':s.airframe==='transport'?key('KeyZ')+' 垂直模式':key('ShiftLeft')+' 加力'
-   const hint=pair('KeyW','KeyS')+(s.vertical?' 升降    ':' 变速    ')+pair('KeyA','KeyD')+' 转向    '+(!s.armed?pair('KeyQ','KeyE')+' 横滚':key('Fire')+' 开火    '+key('Zoom')+' 放大')+'    '+helper+'    '+key('KeyV')+' 视角'+(s.pilot?'':'    '+key('Rear')+' 后视')
+   const hint=pair('KeyW','KeyS')+(s.vertical?' 升降    ':' 变速    ')+pair('KeyA','KeyD')+' 转向    '+(!s.armed?pair('KeyQ','KeyE')+' 横滚':key('Fire')+' 开火    '+key('Zoom')+' 放大')+'    '+key('Spot')+' 标记    '+helper+'    '+key('KeyV')+' 视角'+'    '+key('Rear')+(s.frame.vtol&&s.pilot?' 观察':' 后视')
    ctx.font='600 15px "Bahnschrift","Arial","Microsoft YaHei",sans-serif'
    const width=Math.min(w-520,ctx.measureText(hint).width+48)
    rect(x-width/2,h-64,width,36,ink)

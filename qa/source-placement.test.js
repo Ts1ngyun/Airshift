@@ -10,13 +10,17 @@ import {valley} from '../src/valley.js'
 const state=(startHeight=70,variant=0)=>Object.assign(new Flight(1,1,variant,{...defaults,startHeight}),{time:5})
 const map=valley(new Scene(),'low')
 
-test('the opening ground props face the player from dry land on the front left',()=>{
+test('the opening ground props face the player from dry land, including shuffled parking sites',()=>{
  for(const height of [70,260,320])for(let type=1;type<=7;type++){
   const s=state(height,type)
   s.collide=map.collide
   assert(queueWave(s,type,0),`type ${type} at ${height}`)
   const {pos,kind,yaw}=s.threats[0].source
-  assert.equal(alertBearing(s,pos).label,'左前')
+  if(kind==='aa')assert(s.aa.some(t=>t.pos===pos))
+  else {
+   const {a}=alertBearing(s,pos)
+   assert(Math.abs(a-Math.atan2(pos.x-s.pos.x,s.pos.z-pos.z))<1e-8)
+  }
   assert.equal(pos.y,floorAt(pos.x,pos.z)+4)
   assert(Math.abs(yaw-Math.atan2(s.pos.x-pos.x,pos.z-s.pos.z))<1e-8)
   const r=kind==='aa'?5.4:.6

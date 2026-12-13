@@ -64,7 +64,7 @@ test('the standard single-ring flight gives a distinct boost escape with no prot
   const s=new Flight(1,1,1,{...defaults,airframe:'jet',startHeight:150,wavePace:50,defense:false})
   s.time=5
   const cruise=controls(),accelerate=controls('ShiftLeft')
-  for(let frame=0;frame<840;frame++)s.step(dt,boost&&frame>=384?accelerate:cruise)
+  for(let frame=0;frame<1260;frame++)s.step(dt,boost&&frame>=384?accelerate:cruise)
   assert.equal(s.shields,0)
   assert.equal(s.damage,boost?0:1)
   assert.equal(s.dodges,boost?1:0)
@@ -76,10 +76,10 @@ test('the updated heavy preset is independent of the scout and custom settings',
  const heavy=new Flight(0,1,0,{...defaults,airframe:'heavy'})
  const scout=new Flight(0,1,0,{...defaults,airframe:'scout'})
  scout.setSlot(1)
- assert.deepEqual([heavy.profile.speed,heavy.profile.drop],[500,16])
+ assert.deepEqual([heavy.profile.speed,heavy.profile.drop],[500,20])
  assert.deepEqual([scout.profile.speed,scout.profile.drop],[255,26])
  heavy.opt.feel={heavy:{vehicle:{speed:75,drop:125}}}
- assert.deepEqual([heavy.profile.speed,heavy.profile.drop],[375,20])
+ assert.deepEqual([heavy.profile.speed,heavy.profile.drop],[375,25])
  heavy.setSlot(1)
  assert.deepEqual([heavy.profile.speed,heavy.profile.drop],[165,0])
 })

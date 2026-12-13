@@ -6,7 +6,7 @@ import {makeMagazine,takeRound,advanceMagazine} from '../src/magazine.js'
 
 const almost=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`)
 const heat=['mg762','cannon20','cannon25','cannon30']
-const ammo={infantry:[10,1],vehicle:[16,1],rocket70:[12,1.5],ground:[2,30],wire:[3,30],airMissile:[3,30],jetRadar:[2,30]}
+const ammo={infantry:[10,1],vehicle:[10,1],rocket70:[16,1.5],ground:[2,30],wire:[2,30],airMissile:[2,30],jetRadar:[2,30]}
 
 test('each slot uses exactly one resource and instances do not share state',()=>{
  assert.deepEqual([...heat,...Object.keys(ammo)].sort(),Object.keys(equipment).sort())

@@ -30,7 +30,7 @@ function flight(airframe,quality){
  return s
 }
 window.panorama=()=>{
- // An independent camera frames the ring, the river and the surrounding valley.
+ // An independent camera frames the centre beacon, the river and the surrounding valley.
  const s=flight('transport','high')
  s.pilot=true
  s.time=2.15
@@ -41,6 +41,7 @@ window.panorama=()=>{
  hud.hidden=true
  view.draw(s,0)
  view.map.tick(camera,s)
+ view.supplies.tick(s,camera)
  view.renderer.render(view.scene,camera)
 }
 let s,mag
@@ -91,7 +92,7 @@ window.fly=phase=>{
   await shot('supply')
   const start=await page.evaluate(()=>window.approach())
   assert(start.distance>start.radius&&!start.inside)
-  assert(start.width<viewport.width&&start.rounds<start.capacity)
+  assert(start.width===viewport.width&&start.rounds===11&&start.capacity===16)
   const fly=phase=>page.evaluate(phase=>window.fly(phase),phase)
   const entering=await fly('entered')
   assert(entering.inside&&!entering.ready&&entering.dwell<entering.delay)
@@ -102,7 +103,7 @@ window.fly=phase=>{
   assert(active.inside&&active.ready&&active.distance<active.radius)
   assert.equal(active.dwell,.5)
   assert.equal(active.rounds,active.capacity)
-  assert(active.labels.some(t=>t.includes('中央补给')&&t.includes('持续修复')))
+  assert(active.labels.some(t=>t.includes('北湾补给')&&t.includes('持续修复')))
   assert(active.labels.includes(active.capacity+' / '+active.capacity))
   assert.equal(active.reload,0)
   assert(Math.abs(active.energy-start.energy-42/120*active.heal)<1e-6)
@@ -111,6 +112,8 @@ window.fly=phase=>{
   assert(left.distance>left.radius&&!left.inside&&!left.ready&&!left.dwell)
   assert(left.energy>active.energy)
   assert(!left.labels.some(t=>t.includes('持续修复')))
+  assert(left.labels.some(t=>t.includes('补给冷却')))
+  await shot('supply-cooldown')
   const away=await fly('left')
   assert.equal(away.energy,left.energy)
   assert.deepEqual(errors,[])

@@ -12,7 +12,7 @@ for(const holdout of [false,true])test('left roll camera observation '+(holdout?
 })
 test('90 px flick reaches its requested angle earlier without changing final travel',()=>{
  for(const horizontal of [true,false]){
-  const key=horizontal?'bank':'pitch'
+  const key=horizontal?'yaw':'pitch'
   const data=[0,65].map(mouseResponse=>{
    const s=fresh({mouseResponse,level:0})
    step(s,[],horizontal?90:0,horizontal?0:90)
@@ -22,7 +22,7 @@ test('90 px flick reaches its requested angle earlier without changing final tra
    return {early,late:s[key]}
   })
   assert(data[1].early>data[0].early*1.2)
-  for(const d of data)assert(Math.abs(d.late-90*.00185)<.0002)
+  for(const d of data)assert(Math.abs(d.late-90*.00074)<.0002)
  }
 })
 test('per-airframe settings switch independently of practice and display choices',()=>{

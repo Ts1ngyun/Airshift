@@ -80,7 +80,7 @@ export class World{
   this.cars=[]
   this.prototypes=new Map()
   this.overrides=new Map()
-  this.fx=[];this.streaks=[];this.sparks=[];this.star=starTexture()
+  this.fx=[];this.streaks=[];this.sparks=[];this.star=starTexture();this.glints=[]
   this.projectiles=projectilePool(this.scene)
   this.lightPosition=vec();this.lightDirection=vec()
   this.chunk=new T.BoxGeometry(1,1,1)
@@ -88,6 +88,17 @@ export class World{
  }
  actor(id,opt,role){
   const key=role+':'+id
+  if(opt.modelDetail==='viewer'&&id!=='dummy'){
+   const k='viewer:'+key
+   if(!this.fleet.has(k)){
+    const model=instanceFor(id,opt)
+    if(model){
+     this.scene.add(model.group)
+     this.fleet.set(k,model)
+    }
+   }
+   if(this.fleet.get(k))return this.fleet.get(k)
+  }
   if(opt.modelDetail==='local'){
    if(!this.overrides.has(key)){
     const skin=instanceFor(id,opt)
@@ -128,7 +139,10 @@ export class World{
   for(const actor of this.overrides.values())if(actor)actor.group.visible=false
   this.heli=this.actor(s.airframe,s.opt,'player')
   this.cars=s.duel?[]:s.targets.map(t=>t.stationary?null:this.actor(t.airframe||t.kind,s.opt,'patrol'+t.i))
-  const ratio=q==='low'?.76:q==='high'?Math.min(devicePixelRatio,1.6):Math.min(devicePixelRatio,1.25)
+  // Keep fine geometry legible on normal screens. Bound the low setting
+  // on large displays independently of macOS/Windows display scaling.
+  const ratio=q==='low'?Math.min(1,Math.sqrt(1640000/(innerWidth*innerHeight))):
+   q==='high'?Math.min(Math.max(1.22,devicePixelRatio),1.65):Math.min(Math.max(1.05,devicePixelRatio),1.25)
   this.renderer.setPixelRatio(ratio)
   this.renderer.setSize(innerWidth,innerHeight,false)
   const shadows=q!=='low'
@@ -242,18 +256,22 @@ export class World{
   heli.group.visible=s.rear||(!s.pilot&&s.zoom<.16)
   heli.animate(s)
   this.sources.draw(s)
-  this.supplies.tick(s)
-  if(!this.glint){
-   this.glint=new T.Sprite(new T.SpriteMaterial({map:this.star,color:0xffe47e,depthWrite:false,blending:T.AdditiveBlending}))
-   this.scene.add(this.glint)
-  }
-  this.glint.visible=s.laser?.respawn===0
-  if(this.glint.visible){
-   const spot=s.laser.pos
-   this.glint.position.copy(spot)
-   const pulse=Math.max(0,Math.cos(s.time*3.6))**8
-   this.glint.scale.setScalar(T.MathUtils.clamp(cam.distanceTo(spot)*.055,1.5,44)*(.58+pulse))
-   this.glint.material.opacity=.68+.32*pulse
+  this.supplies.tick(s,camera)
+  const markers=s.lasers??(s.laser?[s.laser]:[])
+  for(let i=0;i<Math.max(markers.length,this.glints.length);i++){
+   if(!this.glints[i]){
+    const sprite=new T.Sprite(new T.SpriteMaterial({map:this.star,color:0xffe47e,depthWrite:false,blending:T.AdditiveBlending}))
+    this.scene.add(sprite)
+    this.glints.push(sprite)
+    if(i===0)this.glint=sprite
+   }
+   const glint=this.glints[i],marker=markers[i]
+   glint.visible=marker?.respawn===0
+   if(!glint.visible)continue
+   glint.position.copy(marker.pos)
+   const pulse=Math.max(0,Math.cos(s.time*3.6+i*2.4))**8
+   glint.scale.setScalar(T.MathUtils.clamp(cam.distanceTo(marker.pos)*.055,1.5,44)*(.58+pulse))
+   glint.material.opacity=.68+.32*pulse
   }
   const head=this.lightPosition,tangent=this.lightDirection
   for(const effect of s.effects){
@@ -288,7 +306,8 @@ export class World{
    if(!m.visible)continue
    m.position.copy(t.pos);m.rotation.y=t.angle+(actor.road?0:Math.PI)
    actor.animate?.({time:s.time,throttle:.45,vtolBlend:t.airframe==='jet'?0:1})
-   m.scale.setScalar(t.flash>0?1.055:1)
+   m.userData.restScale??=m.scale.clone()
+   m.scale.copy(m.userData.restScale).multiplyScalar(t.flash>0?1.055:1)
   }
   for(let i=this.fx.length-1;i>=0;i--){
    const f=this.fx[i]

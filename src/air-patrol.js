@@ -18,7 +18,7 @@ function move(s,a,dt){
  const sin=a.path===widePass?.25:.4,cos=Math.sqrt(1-sin*sin)
  const {x,y,z}=a.pos
  a.age+=dt
- const phase=.32+a.age*rate
+ const phase=a.startPhase+a.age*rate
  const forward=radius*Math.cos(phase),right=side*width*Math.sin(phase)
  const ease=dt?1-Math.exp(-dt/.7):1
  for(const axis of ['x','z']){
@@ -57,7 +57,8 @@ export function initAirPatrol(s){
   // Keep an explicitly low start playable in the isolated helicopter
   // exercise. The patrol never changes altitude when a warning begins.
   if(kind==='heavy'&&s.variant===9)height=Math.min(height,s.pos.y-floorAt(s.pos.x,s.pos.z)+220)
-  const a={kind,airframe:kind,pos:new Vector3(),yaw:0,pitch:0,bank:0,age:0,center:s.pos.clone(),height,path}
+  const startPhase=.24+Math.random()*.16
+  const a={kind,startPhase,airframe:kind,pos:new Vector3(),hp:100,full:100,yaw:0,pitch:0,bank:0,age:0,center:s.pos.clone(),height,path}
   move(s,a,0)
   s.airPatrol.push(a)
  }

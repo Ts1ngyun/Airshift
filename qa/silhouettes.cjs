@@ -62,6 +62,11 @@ for(const [y,distance,side] of rows){
 game.drawStreaks({threats},{cam:camera.position,dir:camera.getWorldDirection(vec())})
 game.projectiles.finish()
 const painted=frame()
+window.withLights=()=>{
+ game.drawStreaks({threats,time:1.4},{cam:camera.position,dir:camera.getWorldDirection(vec())})
+ game.projectiles.finish()
+ frame()
+}
 window.count=samples.map(([x,y])=>{
  let pixels=0
  for(let dy=-40;dy<=40;dy++)for(let dx=-58;dx<=58;dx++){
@@ -91,7 +96,7 @@ window.count=samples.map(([x,y])=>{
   </style>
   <canvas id="viewport"></canvas><canvas id="over"></canvas>
   <header>AIRSHIFT　/　来袭模型<em>云脊峡谷　　低画质　　1440 × 900</em></header>
-  <footer>同款模型在天空与地景前的显示效果。为方便对照，本图将九种模型并排放置，隐藏仪表、其他载具和补给环。<em>视野 65°</em></footer></html>`)
+  <footer>同款模型在天空与地景前的显示效果。为方便对照，本图将九种模型并排放置，隐藏仪表、其他载具和补给点。<em>视野 65°</em></footer></html>`)
   await p.addScriptTag({content:script})
   const pixels=await p.evaluate(()=>window.count)
   assert.deepEqual(errors,[])
@@ -99,5 +104,7 @@ window.count=samples.map(([x,y])=>{
   console.log('Visible pixels per sample against the same background',pixels)
   await p.screenshot({path:'.work/'+channel+'-silhouettes.jpg',quality:97})
   assert(pixels.every(n=>n>=60))
+  await p.evaluate(()=>window.withLights())
+  await p.screenshot({path:'.work/'+channel+'-gold-points.jpg',quality:97})
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

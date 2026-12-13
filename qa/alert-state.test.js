@@ -48,6 +48,8 @@ test('standalone laser stays yellow between waves, ends on removal or exit, and 
   assert.equal(primaryAlert(s),null)
   step(s,599);assert.equal(primaryAlert(s),null)
   step(s,1);assert.equal(primaryAlert(s).stage,'laser')
+  // Isolate one boundary from the other five independent districts.
+  for(const t of s.lasers.slice(1))t.respawn=Infinity
   s.pos.copy(s.laser.pos).add(vec(400,300,0))
   assert.equal(primaryAlert(s).stage,'laser')
   s.pos.y+=.001
@@ -98,7 +100,9 @@ test('the last ready member of a pair never hides a member already in flight',()
  assert.deepEqual(p.arcs.map(x=>x.width),[7,4])
  assert.notEqual(p.arcs[0].r,p.arcs[1].r)
  assert(s.special())
- assert.deepEqual(alertList(s),[])
+ assert.deepEqual(alertList(s).map(c=>c.stage),['incoming'])
+ assert.equal(primaryAlert(s).object,a)
+ assert(a.diverted&&s.threats.length===1)
 })
 test('a launched linked animation survives marker loss and never reverts to a pending cue',()=>{
  const s=fresh(2)
@@ -113,5 +117,8 @@ test('a launched linked animation survives marker loss and never reverts to a pe
  assert.deepEqual(alertList(s).map(a=>a.stage),['incoming'])
  assert.equal(primaryAlert(s).object,o)
  o.passed=true
+ assert.equal(primaryAlert(s).stage,'incoming')
+ o.traveled=999.9
+ advanceWave(s,dt,floorAt)
  assert.equal(primaryAlert(s),null)
 })

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const channel=process.env.CHANNEL||'chrome'
-const app=pathToFileURL(path.resolve('Airshift.html')).href
+const app=pathToFileURL(path.resolve(process.argv[2]||'Airshift.html')).href
 async function check(){
  const b=await chromium.launch({channel,headless:true,args:['--enable-unsafe-swiftshader']})
  const errors=[]
@@ -32,6 +32,19 @@ async function check(){
   const hud=text=>p.waitForFunction(value=>window.hudFrame.some(label=>label.includes(value)),text)
   const absent=async text=>assert(!(await p.evaluate(value=>window.hudFrame.some(label=>label.includes(value)),text)),text)
   const hangar=async()=>{await press('KeyP');await click('[data-action=lobby]')}
+  const glance=async(id,from,to)=>{
+   // Establish a known mouse origin before taking a measured side view.
+   await down('KeyV');await hud('自由观察')
+   await p.mouse.move(from,384)
+   await up('KeyV');await hud('地速')
+   await down('KeyV');await hud('自由观察')
+   await absent('后视   /');await absent('地速')
+   await p.mouse.move(to,450,{steps:8})
+   await p.waitForTimeout(160)
+   await shot(id+'-glance')
+   await up('KeyV');await hud('地速');await hud('PITCH')
+   await absent('自由观察')
+  }
   await p.goto(app);await settings()
   await p.selectOption('#preset','tutorial')
   assert.equal(await p.inputValue('#axis'),'yaw')
@@ -55,16 +68,17 @@ async function check(){
    hudFrame.some(v=>/^↑ [\d.]+ M\/S$/.test(v)))
   await shot('balance');await up('KeyW');await up('AltLeft')
   await press('KeyC');await hud('PITCH');await absent('平衡辅助')
-  await down('KeyB');await hud('松开 B 返回');await absent('高度');await absent('PITCH');await absent('射程')
-  await shot('rear');await up('KeyB');await hud('PITCH')
-  await down('KeyB');await hud('后视');await press('KeyP');await up('KeyB')
-  await click('[data-action=resume]');await hud('PITCH');await absent('后视')
+  await down('KeyV');await hud('松开 V 返回');await absent('高度');await absent('PITCH');await absent('射程')
+  await shot('rear');await up('KeyV');await hud('PITCH')
+  await down('KeyV');await hud('后视   /');await press('KeyP');await up('KeyV')
+  await click('[data-action=resume]');await hud('PITCH');await absent('后视   /')
   await hangar()
   await click('[data-airframe=jet]');await settings()
   await click('[data-tab=flight]');assert.equal(await p.locator('#scoutKeyRoll').count(),0)
   await click('[data-tab=sensitivity]');assert.equal(await p.inputValue('#yawCockpitSens'),'100')
   await done();await click('#launch');await hud('平飞');await shot('jet-cruise')
   await press('KeyC');await hud('PITCH');await hud('-15');await shot('jet-panel')
+  await glance('jet',670,1160)
   await hangar()
   await click('[data-airframe=transport]')
   assert.match(await p.innerText('.model'),/CSV-35/)
@@ -73,6 +87,7 @@ async function check(){
   await hud('/   平飞');await absent('加力');await hud('垂直模式')
   await shot('transport-cruise')
   await up('Space');await up('ShiftLeft');await up('KeyW')
+  await press('KeyC');await hud('PITCH');await glance('transport',720,180)
   await hangar()
   assert.deepEqual(errors,[])
   console.log(channel,'tutorial preset, view sensitivity, Option+W, cockpit + rear, pause, jet and CSV-35 HUD OK')

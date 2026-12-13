@@ -12,12 +12,19 @@ const state=()=>({
 })
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' vs '+b)
 
-test('central and edge supply rings share map coordinates and use one instanced mesh',()=>{
- assert.equal(supplySites.length,5)
+test('only four perimeter supply beacons share map coordinates and use one instanced mesh',()=>{
+ assert.equal(supplySites.length,4)
+ const origin=state()
+ origin.pos.set(0,350,0)
+ updateSupply(origin,1)
+ assert.equal(origin.supplySite,null)
+ assert.equal(origin.energy,50)
  const scene=new Scene(),model=makeSupplyModels(scene),s=state()
  assert.equal(scene.children.length,1)
  const rings=scene.children[0]
  assert(rings.isInstancedMesh)
+ rings.geometry.computeBoundingSphere()
+ assert(rings.geometry.boundingSphere.radius<1)
  assert.equal(rings.count,supplySites.length)
  for(const [i,site] of supplySites.entries()){
   near(site.y-floorAt(site.x,site.z),350)
@@ -57,6 +64,11 @@ test('a half-second stay fills all ammo slots once and leaves heat and ability c
  updateSupply(s,.01)
  assert.deepEqual([s.supplySite,s.supplyTime,s.supplyReady],[null,0,false])
  s.pos.y-=.01
+ updateSupply(s,.5)
+ assert.equal(b.rounds,b.capacity-1)
+ assert(!s.supplyReady&&s.supplyCool>28)
+ updateSupply(s,s.supplyCool)
+ assert.equal(s.supplyTime,0)
  updateSupply(s,.5)
  assert.equal(b.rounds,b.capacity)
 })
@@ -134,4 +146,19 @@ test('the flight loop connects entry, damage interruption and reset to the same 
  near(s.energy,25+supplyHeal*1.5)
  s.reset()
  assert.deepEqual([s.supplySite,s.supplyReady,s.supplyTime,s.supplyPause],[null,false,0,0])
+})
+
+test('staying in range continues healing and cannot refill again until the next 30 s boundary',()=>{
+ const s=state(),m=s.magazines[1]
+ takeRound(m)
+ updateSupply(s,.5)
+ assert.equal(m.rounds,m.capacity)
+ takeRound(m)
+ updateSupply(s,29.99)
+ near(s.supplyCool,.01)
+ assert.equal(m.rounds,m.capacity-1)
+ assert.equal(s.energy,100)
+ updateSupply(s,.01)
+ assert.equal(m.rounds,m.capacity)
+ near(s.supplyCool,30)
 })

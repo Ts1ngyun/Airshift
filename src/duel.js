@@ -20,7 +20,7 @@ function anchor(s,t,dt){
 function place(t,dt=0){
  const phase=t.age*t.rate,c=Math.cos(phase),v=Math.sin(phase)
  const turn=smoothstep(t.age,t.intro,6.3)
- const forward=300*c-80*v
+ const forward=t.lead*c-80*v
  const side=t.width*v*turn*(1+.08*Math.sin(1.3*phase))
  const x=t.center.x+forward*t.fx-side*t.fz
  const z=t.center.z+forward*t.fz+side*t.fx
@@ -38,7 +38,7 @@ function enter(s,index){
   i:0,category:'air',kind:'air',airframe:fleet[index%fleet.length],
   hp:100,full:100,respawn:0,flash:0,
   pos:new Vector3(),center:s.pos.clone(),yaw:Math.atan2(vx,-vz),pitch:0,bank:0,
-  age:0,index,rate,fx,fz,intro:level===0?3.25:1.5,width:(index%2?-1:1)*(192+level*12)
+  age:0,index,rate,fx,fz,lead:290+Math.random()*20,intro:level===0?3.25:1.5,width:(Math.random()<.5?-1:1)*(188+level*12+8*Math.random())
  }
  anchor(s,t,0)
  place(t)

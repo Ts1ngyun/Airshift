@@ -548,3 +548,50 @@ kbd{border:1px solid #91abb570;background:#243440;padding:3px 7px;margin:0 2px;d
  .quickNote{flex-wrap:wrap}
  .quickTitle{position:sticky;top:0;background:#10202d;z-index:1;padding:9px 0}
 }
+
+/* The fleet switch changes the vehicle art independently of scene quality. */
+#viewerToggle{order:1;display:flex;align-items:center;gap:.5em;font-size:max(12px,.82em);font-weight:600;letter-spacing:.03em;background:#081b29df;color:#f3f7fa;border:1px solid #b8d7e577;padding:.42em .75em;white-space:nowrap}
+#viewerToggle i{display:block;width:1.77em;height:.92em;padding:.15em;background:#5c7483;border-radius:1em}
+#viewerToggle i::after{content:"";display:block;width:.62em;height:.62em;border-radius:50%;background:white;transition:transform .15s}
+#viewerToggle[aria-checked=true]{color:var(--acid);border-color:#c0fe50bf}
+#viewerToggle[aria-checked=true] i{background:var(--acid)}
+#viewerToggle[aria-checked=true] i::after{background:#102431;transform:translateX(.85em)}
+#viewerToggle:hover{border-color:var(--acid)}
+@media(max-height:560px),(max-width:880px){
+ #viewerToggle{font-size:10px;padding:.37em .44em;gap:.35em}
+}
+@media(max-width:360px),(orientation:landscape) and (max-width:700px){
+ .aircraft .model span{display:none}
+}
+
+/* Incident report shares the pause layer but only an explicit button resumes play. */
+#panel[data-page=death]{width:min(570px,94vw);max-height:95dvh;overscroll-behavior:contain}
+#panel[data-page=death] .box{padding:clamp(15px,3.3vmin,27px)}
+#panel[data-page=death] #dismiss{display:none}
+#panel[data-page=death] h2{border-color:#ff7857}
+.lossReport{font-variant-numeric:tabular-nums}
+.lossCause{padding:14px 16px;background:linear-gradient(95deg,#6c302cd6,#301e2394);border-left:3px solid #ff805e}
+.lossCause small,.lossCause span{font-size:13px;color:#ffd6c7}
+.lossCause h3{font-size:23px;margin:6px 0;color:white}
+.lossSummary{display:flex;justify-content:space-between;font-size:13px;padding:18px 2px;color:#b4c8d0}
+.lossSummary b{font-size:17px;color:white;margin-left:5px}
+.lossHead,.lossRows li{display:grid;grid-template-columns:14% minmax(0,1fr) 20% 18%;align-items:center}
+.lossHead{color:#aac3cf;font-size:12px;background:#6d989c1c;padding:8px 10px}
+.lossRows{padding:0;margin:0;max-height:clamp(108px,28dvh,286px);overflow:auto;scrollbar-width:thin}
+.lossRows li{padding:9px 10px;border-bottom:1px solid #819ead30;font-size:14px}
+.lossRows time{color:#adbecb;font-size:12px}
+.lossRows b,.lossRows small{display:block;overflow-wrap:anywhere}
+.lossRows small{font-size:12px;color:#98b5c6;margin-top:2px}
+.lossRows strong,.lossRows>li>span,.lossHead span:nth-last-child(-n+2){text-align:right}
+.lossRows strong{color:#ffaf8f}
+.lossRows>li>span{color:#c8dce5}
+.lossRows>li:first-child>span{color:#ff856b;font-weight:bold}
+.lossActions{display:flex;gap:10px;padding-top:6px}
+.lossActions .action:first-child{width:68%}
+.pastLoss summary{cursor:pointer;color:#badddf;padding:12px 0}
+@media(max-width:520px){
+ .lossHead,.lossRows li{grid-template-columns:15% minmax(0,1fr) 22% 17%;padding-inline:4px;font-size:12px}
+ .lossRows small,.lossRows time{font-size:10px}
+ .lossSummary b{font-size:14px}
+ .lossActions .action{font-size:13px;letter-spacing:0}
+}

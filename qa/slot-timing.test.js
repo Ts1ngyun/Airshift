@@ -32,7 +32,9 @@ test('one completed ring covers both releases exactly a second apart',()=>{
   assert.equal(s.shots,1)
   run(s,1)
   assert.equal(s.shots,2)
-  assert.equal(s.pulses.length,2)
+  // The faster air card has already touched its marker by release two.
+  assert.equal(s.hits,id==='airMissile'?1:0)
+  assert.equal(s.pulses.length+s.hits,2)
   assert(s.pulses.every(o=>o.target===t))
   assert.equal(events.filter(e=>e==='acquired').length,1)
   assert(Math.abs(s.magazines[1].reload-29)<1e-8)

@@ -12,15 +12,16 @@ const layout=[
  ['ShiftLeft','加力','飞行','ShiftLeft','ShiftRight'],
  ['KeyZ','切换飞行模式','飞行'],
  ['Balance','按住平衡','飞行','AltLeft','AltRight'],
- ['Rear','按住观察后方','飞行','KeyB'],
+ ['Rear','后视 / 座舱自由观察','飞行','KeyV','KeyB'],
  ['Digit1','主炮','功能'],
  ['Digit2','副炮','功能'],
  ['Digit3','切换主副炮','功能'],
  ['Fire','开火','功能','Mouse0'],
- ['Zoom','放大瞄准','功能','Mouse2'],
+ ['Zoom','放大瞄准','功能','Mouse2','KeyL'],
+ ['Spot','标记载具 / 取消','功能','Mouse1','KeyT'],
  ['Flare','热诱','功能','KeyX'],
  ['Repair','快速修理','功能','KeyG'],
- ['KeyV','切换视角','功能','KeyC','KeyV'],
+ ['KeyV','切换座舱','功能','KeyC'],
  ['KeyR','返回起点','系统','Backspace'],
  ['KeyP','暂停训练','系统'],
  ['KeyH','操作指南','系统']
@@ -75,6 +76,12 @@ export function rebind(bindings,id,index,code){
 export function makeBindings(saved){
  const bindings=Object.fromEntries(layout.map(([id,,,primary=id,alt=''])=>[id,[primary,alt]]))
  if(!saved||typeof saved!=='object')return bindings
+ // The old C/V pair and B rear key were shipped together. Do not
+ // reclaim V from a user who has already put it on another action.
+ if(saved.KeyV?.[0]==='KeyC'&&saved.KeyV[1]==='KeyV'&&
+    saved.Rear?.[0]==='KeyB'&&!saved.Rear[1]){
+  saved={...saved,KeyV:['KeyC',''],Rear:['KeyV','KeyB']}
+ }
  // Migrate only legacy defaults. Once the new actions exist, R and F are
  // ordinary user choices and must survive later saves.
  if(!Array.isArray(saved.Flare)&&!Array.isArray(saved.Repair)){
@@ -87,9 +94,11 @@ export function makeBindings(saved){
  }
  // New actions must not displace older primary or secondary assignments.
  const reserved=new Set(actions.flatMap(({id})=>Array.isArray(saved[id])?saved[id].slice(0,2):[]))
- for(const id of ['Rear','Flare','Repair']){
+ for(const id of ['Rear','Flare','Repair','Spot']){
   if(isBindable(saved[id]?.[0])||!reserved.has(bindings[id][0]))continue
-  const fallback=Object.keys(names).find(code=>/^Key[A-Z]$/.test(code)&&code!=='KeyR'&&!reserved.has(code)&&!lookup(bindings,code))
+  const secondary=bindings[id][1]
+  const fallback=(secondary&&!reserved.has(secondary)?secondary:null)
+   ??Object.keys(names).find(code=>/^Key[A-Z]$/.test(code)&&code!=='KeyR'&&!reserved.has(code)&&!lookup(bindings,code))
    ??Object.keys(names).find(code=>code!=='KeyR'&&!reserved.has(code)&&!lookup(bindings,code))
   if(fallback)bindings[id][0]=fallback
  }
@@ -104,7 +113,7 @@ export function makeBindings(saved){
  }
  const used=new Set(actions.map(({id})=>bindings[id][0]))
  for(const [id,,,,alt=''] of layout){
-  const candidate=Array.isArray(saved[id])?saved[id][1]:undefined
+  const candidate=Array.isArray(saved[id])?saved[id][1]:reserved.has(alt)?'':undefined
   const code=candidate===''||isBindable(candidate)?candidate:alt
   bindings[id][1]=used.has(code)?'':code
   if(code)used.add(code)

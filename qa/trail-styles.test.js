@@ -145,7 +145,9 @@ test('side profiles stay slender and a distant end view gains only uniform scale
   assert(radius<.25,style.shape)
   assert.equal(draw(20,0),draw(0,20))
   const side=draw(540,0),end=draw(0,540)
-  assert(end>side&&end<side*1.6)
+  const narrow=style===incomingModels.drop||style===incomingModels.float
+  assert(end>side&&end<side*(narrow?2.3:1.6))
+  if(narrow)assert(end>side*2)
   assert.equal(end,draw(0,2000))
   assert.equal(side,draw(0,-540))
  }

@@ -64,10 +64,10 @@ test('both radar cues are blocked during the opening and during X, including the
   s.special();atBoundary();assert(!o.radarCue&&!showsAlert(o))
   s.phase=0;atBoundary();assert(o.radarCue&&showsAlert(o))
   s.cool=0;s.special()
-  assert(o.diverted&&!showsAlert(o))
-  const dir=o.dir.clone()
+  assert(o.diverted&&showsAlert(o)&&!o.radarCue)
+  const dir=o.bend.exit.clone()
   advanceWave(s,.12,floorAt)
-  assert(o.dir.distanceTo(dir)<1e-8)
+  assert(!o.bend&&o.dir.distanceTo(dir)<1e-8)
  }
 })
 test('X interrupts pending locks, prevents their reappearance for 5 s, and leaves no phantom score',()=>{
@@ -96,7 +96,7 @@ test('a flare releases every attached member once, leaves other objects alone an
  advanceWave(s,dt,floorAt)
  const old=s.threats.map(a=>a.dir.clone())
  s.special()
- const after=s.threats.map(a=>a.dir.clone())
+ const after=s.threats.map(a=>(a.bend?.exit||a.dir).clone())
  assert(s.threats[0]===o)
  for(const [i,a] of s.threats.entries()){
   const released=i<3
@@ -104,12 +104,18 @@ test('a flare releases every attached member once, leaves other objects alone an
   if(released){
    const delta=after[i].angleTo(old[i])
    assert(delta>.1&&delta<.3)
-   assert(!showsAlert(a))
+   assert(showsAlert(a)&&a.bend)
+   assert.deepEqual(a.dir,old[i])
   }else assert.deepEqual(after[i],old[i])
  }
  s.phase=0
  s.pos.x+=20
- for(let i=0;i<24;i++)advanceWave(s,dt,floorAt)
+ for(let i=0;i<5;i++)advanceWave(s,dt,floorAt)
+ for(let i=0;i<3;i++){
+  const angle=s.threats[i].dir.angleTo(old[i])
+  assert(angle>0&&angle<after[i].angleTo(old[i]))
+ }
+ for(let i=0;i<19;i++)advanceWave(s,dt,floorAt)
  for(let i=0;i<3;i++)assert(s.threats[i].dir.distanceTo(after[i])<1e-8)
 })
 test('an actual model overlap still causes damage while X is active',()=>{
@@ -140,7 +146,7 @@ test('the high arc holds through ordinary bank, later marker loss and a subseque
  s.vel.x=o.speed+.1;s.pos.x+=1
  advanceWave(s,dt,floorAt)
  assert(o.outrun&&o.cursor.equals(old))
- assert(!showsAlert(o))
+ assert(showsAlert(o))
  assert(showsAlert(s.threats[1]))
 })
 test('player lock changes and slot changes never reassign a released marker, including after respawn',()=>{
