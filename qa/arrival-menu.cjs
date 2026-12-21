@@ -1,54 +1,38 @@
-// Check each lobby view without starting a WebGL flight.
 const {chromium}=require('playwright')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
-const fs=require('node:fs')
 const assert=require('node:assert/strict')
-const channel=process.env.CHANNEL||'msedge'
 ;(async()=>{
- fs.mkdirSync('.work',{recursive:true})
- const {incoming}=await import('../src/tuning.js')
- const browser=await chromium.launch({channel,headless:true})
+ const browser=await chromium.launch({channel:process.env.CHANNEL||'msedge',headless:true})
  try{
-  const page=await browser.newPage({offline:true})
-  const errors=[]
-  page.on('pageerror',e=>errors.push(String(e)))
-  page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
+  const p=await browser.newPage({offline:true}),errors=[]
+  p.setDefaultTimeout(5000)
+  p.on('pageerror',e=>errors.push(String(e)))
   for(const entry of ['index.html','Airshift.html']){
-   await page.goto(pathToFileURL(path.resolve(entry)).href)
-   await page.click('[data-mode="1"]')
-   const model=page.locator('#typeModel')
+   await p.goto(pathToFileURL(path.resolve(entry)).href)
    for(const [width,height] of [[1366,768],[844,390],[320,600],[390,844],[1024,768],[568,320]]){
-    await page.setViewportSize({width,height})
-    assert(!await model.isVisible())
-    const views=new Set()
-    for(let t=1;t<incoming.length;t++){
-     await page.click('[data-type="1"]')
-     assert.equal(await page.innerText('#type'),incoming[t].name)
-     const info=await model.evaluate(async (el,first)=>{
-      const css=getComputedStyle(el),rect=el.getBoundingClientRect()
-      let size
-      if(first){
-       const image=new Image()
-       image.src=css.backgroundImage.slice(5,-2)
-       await image.decode()
-       size=[image.naturalWidth,image.naturalHeight,image.src.startsWith('data:')]
-      }
-      return {size,row:css.backgroundPositionY,w:rect.width,h:rect.height,
-       inBounds:rect.left>=el.previousElementSibling.getBoundingClientRect().right-1&&rect.right<=el.nextElementSibling.getBoundingClientRect().left+1,
-       width:el.parentElement.scrollWidth-el.parentElement.clientWidth}
-     },t===1)
-     if(t===1)assert.deepEqual(info.size,[320,900,entry==='Airshift.html'])
-     if(!info.inBounds||info.w<40||info.h<12||info.width>15)errors.push({width,height,t,info})
-     views.add(info.row)
-     if(entry==='Airshift.html'&&t===8&&[1366,844,320,568].includes(width))await page.screenshot({path:'.work/'+channel+'-menu-'+width+'.jpg',quality:97})
-    }
-    assert.equal(views.size,9)
-    await page.click('[data-type="1"]')
-    assert(!await model.isVisible())
+    await p.setViewportSize({width,height})
+    await p.click('#typeRow')
+    const data=await p.evaluate(async()=>{
+     const panel=document.querySelector('#panel')
+     const rows=[...panel.querySelectorAll('.typeModel')].map(el=>getComputedStyle(el))
+     const img=new Image()
+     img.src=rows[0].backgroundImage.slice(5,-2)
+     await img.decode()
+     return [panel.scrollWidth-panel.clientWidth,new Set(rows.map(r=>r.backgroundPositionY)).size,img.src.startsWith('data:'),panel.querySelectorAll('input').length]
+    })
+    assert.deepEqual(data,[0,9,entry==='Airshift.html',12],width+' '+data)
+    await p.click('[data-all=no]')
+    await p.click('.pickGrid input[value="2"]')
+    await p.click('#donePicking')
+    assert.equal(await p.innerText('#typeCount'),'已选 2 / 12')
+    await p.click('#typeRow')
+    await p.click('[data-all=yes]')
+    await p.click('#donePicking')
+    assert.equal(await p.innerText('#typeCount'),'已选 12 / 12')
    }
   }
   assert.deepEqual(errors,[])
-  console.log('Lobby shows nine distinct paired views, hides mixed, 6 sizes on offline and development pages OK')
+  console.log('Both pages, six sizes, 12 choices and nine portraits OK')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -90,7 +90,7 @@ test('marked interval creates extra waves without shortening cues or changing th
  assert(rounds[1].releases.length>rounds[0].releases.length)
  assert.deepEqual(rounds[1].speeds,rounds[0].speeds)
 })
-test('a missed cue remains visible and audible up to its last partial step, then scores exactly once',()=>{
+test('a missed object outlives its alert and scores exactly once',()=>{
  const flat=()=>0
  for(const type of [1,2,3,4,5,6,7,8,9]){
   const {s}=exercise(1,0,type)
@@ -110,10 +110,12 @@ test('a missed cue remains visible and audible up to its last partial step, then
   o.traveled=42
   const expected=o.pos.x+range-o.traveled
   const duration=(range-o.traveled)/o.speed
-  advanceWave(s,duration-.0005,flat)
+  advanceWave(s,.34,flat)
+  assert.equal(alertList(s).some(a=>a.object===o),!incoming[type].silent)
+  advanceWave(s,duration-.3405,flat)
   assert.equal(s.dodges,0)
   assert(s.threats.includes(o))
-  assert.equal(alertList(s).some(a=>a.object===o),!incoming[type].silent)
+  assert.equal(alertList(s).some(a=>a.object===o),false)
   advanceWave(s,.01,flat)
   assert.equal(o.traveled,range)
   assert(Math.abs(o.pos.x-expected)<.00001)

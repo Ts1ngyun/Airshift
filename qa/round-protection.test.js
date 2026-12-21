@@ -64,7 +64,7 @@ test('both radar cues are blocked during the opening and during X, including the
   s.special();atBoundary();assert(!o.radarCue&&!showsAlert(o))
   s.phase=0;atBoundary();assert(o.radarCue&&showsAlert(o))
   s.cool=0;s.special()
-  assert(o.diverted&&showsAlert(o)&&!o.radarCue)
+  assert(o.diverted&&!showsAlert(o)&&!o.radarCue)
   const dir=o.bend.exit.clone()
   advanceWave(s,.12,floorAt)
   assert(!o.bend&&o.dir.distanceTo(dir)<1e-8)
@@ -104,7 +104,7 @@ test('a flare releases every attached member once, leaves other objects alone an
   if(released){
    const delta=after[i].angleTo(old[i])
    assert(delta>.1&&delta<.3)
-   assert(showsAlert(a)&&a.bend)
+   assert(!showsAlert(a)&&a.bend)
    assert.deepEqual(a.dir,old[i])
   }else assert.deepEqual(after[i],old[i])
  }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <title>掠空 AIRSHIFT 6.3 · 低空训练场</title>
+  <title>掠空 AIRSHIFT 2.1.1 · 低空训练场</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="calibrate.css">
   <link rel="stylesheet" href="fit.css">
@@ -30,7 +30,7 @@
   <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16m8-16v16"/></symbol>
 </svg>
 <div id="arena" hidden>
-  <canvas id="view"></canvas><canvas id="hud"></canvas>
+  <canvas id="view"></canvas><canvas id="hud"></canvas><div class="inputDisplay" id="liveKeys" hidden></div>
   <button id="hold" class="icon" aria-label="暂停"><svg><use href="#pauseIcon"/></svg></button>
   <div id="touch">
     <div class="stick" id="collective"><i></i><span>升降 / 转向</span></div>
@@ -41,12 +41,12 @@
     <button data-key="Cycle" hidden>切弹</button><button data-key="Fire">开火</button>
   </div>
 </div>
-<main id="lobby">
+<main id="lobby" inert>
   <div class="art"></div>
   <header>
     <div class="brand"><img src="assets/mark.svg" alt="">AIRSHIFT</div>
     <nav>
-      <button class="current" id="home">训练大厅</button><button data-show="history">飞行记录</button><button data-show="capture">录屏清单</button>
+      <button class="current" id="home">训练大厅</button><button data-show="history">飞行记录</button><button id="compareMotion" type="button" aria-haspopup="dialog">录屏对照</button><button data-show="capture">录屏清单</button>
     </nav>
     <div class="utility">
       <button data-show="guide" title="操作指南" aria-label="操作指南"><svg><use href="#keyboard"/></svg><span>操作指南</span></button>
@@ -56,20 +56,30 @@
       <button id="fullscreen" class="icon" title="全屏" aria-label="全屏"><svg><use href="#expand"/></svg></button>
     </div>
   </header>
+  <section class="showroom" aria-label="机型预览">
+    <canvas aria-label="拖动旋转机型，滚轮缩放"></canvas>
+    <div class="airFrameLabel"><small>机库　/　<span id="airIndex"></span></small><b id="airCode"></b><strong id="airTitle"></strong></div>
+    <button type="button" id="resetPreview" title="恢复机型视角"><svg viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1 7M4 4v6h6"/></svg>视角复位</button>
+    <div class="orbitHint">拖动旋转　·　滚轮缩放</div>
+  </section>
   <section id="selection">
-    <div class="eyebrow"><b></b> FLIGHT TRAINING</div>
+    <div class="eyebrow"><b></b> AIRSHIFT　/　训练中心</div>
     <h1>低空训练场</h1>
     <div id="modes" role="group" aria-label="选择训练模式">
-      <button data-mode="0" aria-pressed="true"><svg><use href="#ground"/></svg><span><strong>靶场训练</strong><small>空中靶、靶车与步兵靶牌</small></span></button>
-      <button data-mode="1" aria-pressed="false"><svg><use href="#dodge"/></svg><span><strong>导弹规避</strong><small>九种来袭类型，练习机动飞行</small></span></button>
-      <button data-mode="2" aria-pressed="false"><svg><use href="#mixed"/></svg><span><strong>综合训练</strong><small>在追击中完成打靶练习</small></span></button>
-      <button data-mode="3" aria-pressed="false"><svg><use href="#duel"/></svg><span><strong>狗斗模式</strong><small>一对一空战，对手轮流入场</small></span></button>
+      <button data-mode="2" aria-pressed="true"><svg><use href="#mixed"/></svg><span><strong>自定义训练</strong><small>自由打靶，按需选择来袭</small></span></button>
+      <button data-mode="3" aria-pressed="false"><svg><use href="#duel"/></svg><span><strong>狗斗模式</strong><small>从地图两端相向入场</small></span></button>
+      <button data-mode="4" aria-pressed="false"><svg><use href="#dodge"/></svg><span><strong>飞行教学</strong><small>按机型选课，查看原理和双机航迹</small></span></button>
     </div>
     <div class="options">
       <div class="cycle"><span>训练难度</span><button aria-label="降低难度" data-change="-1"><svg><use href="#right"/></svg></button>
       <strong id="difficultyLabel"></strong><button aria-label="提高难度" data-change="1"><svg><use href="#right"/></svg></button></div>
-      <div id="typeRow" class="cycle" hidden><span>来袭类型 <small id="typeCount"></small></span><i id="typeModel" hidden aria-hidden="true"></i><button aria-label="上一弹型" data-type="-1"><svg><use href="#right"/></svg></button><strong id="type" aria-live="polite"></strong><button aria-label="下一弹型" data-type="1"><svg><use href="#right"/></svg></button></div>
+      <button id="typeRow" class="cycle" data-show="arrivals"><span>来袭设置</span><strong id="typeCount"></strong><svg><use href="#right"/></svg></button>
+      <div id="duelOptions" hidden>
+      <label class="cycle" id="opponentRow"  hidden><span>对手机型</span><select id="opponent"></select></label>
+      <div class="cycle"><label>飞行风格　<select id="rivalStyle"><option value="cruise">巡航</option><option value="active" selected>机动</option><option value="expert">进阶</option></select></label><label class="fireChoice"><input id="enemyFire" type="checkbox" checked> 对手开火</label></div>
+      </div>
     </div>
+    <div id="learnSummary" hidden><div><span>飞行教学进度</span><b></b></div><meter min="0" max="1" value="0"></meter><small>原理图解　/　分步实操　/　模拟对练</small></div>
     <button id="launch"><span>开始训练</span><svg><use href="#go"/></svg></button>
   </section>
   <aside class="aircraft" aria-label="机型选择">
@@ -78,10 +88,26 @@
     <button id="loadout" data-show="loadout" aria-haspopup="dialog"></button>
   </aside>
   <footer>
-    <svg><use href="#pin"/></svg><strong>云脊峡谷</strong><i></i><svg><use href="#sun"/></svg>晴朗
-    <div class="ready"><b></b> 系统就绪</div><i></i><span>V 6.3.0</span>
+    <label id="terrainChooser"><svg><use href="#pin"/></svg><select id="terrain" aria-label="选择训练地图"><option value="coast">海崖矿区</option><option value="valley">云脊峡谷</option></select></label><i></i><svg><use href="#sun"/></svg><b id="rangeWeather">多云</b>
+    <div class="ready"><b></b> 系统就绪</div><i></i><button id="reviewNotice" type="button" aria-haspopup="dialog">游玩须知</button><i></i><span>V 2.1.1</span>
   </footer>
 </main>
+<dialog id="pilotNotice" aria-labelledby="noticeTitle">
+  <div class="noticeHeading">
+    <div><div class="brand"><img src="assets/mark.svg" alt="">AIRSHIFT</div>
+    <h2 id="noticeTitle">游玩须知与免责声明</h2></div>
+    <span id="noticeAuthor"></span>
+  </div>
+  <div id="noticeBody" role="region" aria-label="须知正文" tabindex="0" autofocus>
+    <div id="noticeSections"></div>
+    <details><summary>查看 MIT 许可原文</summary><pre id="noticeMIT" lang="en"></pre></details>
+    <details><summary>查看素材来源与第三方声明</summary><pre id="noticeSources"></pre></details>
+  </div>
+  <div class="noticeActions">
+    <label><input id="readNotice" type="checkbox" autocomplete="off"><span id="readLabel" aria-live="polite">我已阅读并知悉以上内容</span></label>
+    <button type="button" id="enterLobby" disabled>进入大厅</button>
+  </div>
+</dialog>
 <dialog id="panel"><div class="box">
   <div class="panelHead"><h2></h2><button class="icon" id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
   <div id="content"></div>

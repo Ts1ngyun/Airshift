@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // A sample is a position left behind by a rendered model, in scene coordinates.
 // Keep an extra point either side of the interval for high refresh rates.
-const lifetime=.34,step=1/90,rows=Math.ceil(lifetime/step)+3
+const lifetime=.48,step=1/90,rows=Math.ceil(lifetime/step)+3
 const offsets=[-1,-.44,0,.44,1],opacity=[0,.48,1,.48,0],cols=offsets.length
 const indices=[]
 for(let r=1;r<rows;r++)for(let j=0;j<cols-1;j++){
@@ -50,13 +50,13 @@ export function vapourPool(scene){
  })
  const side=new T.Vector3(),previous=new T.Vector3(),view=new T.Vector3()
  let used=0
- function draw(mesh,{points,count},now,cam,white){
+ function draw(mesh,{points,count},now,cam,white,profile){
   const g=mesh.geometry,{position,color}=g.attributes
   g.setDrawRange(0,(count-1)*(cols-1)*6)
   mesh.visible=false
   previous.set(0,0,0)
   for(let i=0;i<count;i++){
-   const {pos,time}=points[i],age=Math.min(1,(now-time)/lifetime)
+   const {pos,time}=points[i],age=Math.min(1,(now-time)/(lifetime*(profile?.[1]??1)))
    view.subVectors(cam,pos)
    const distance=view.length()
    // Along the path the strip is edge-on. Fade rather than piling
@@ -67,8 +67,8 @@ export function vapourPool(scene){
    if(previous.dot(side)<0)side.negate()
    side.normalize()
    previous.copy(side)
-   const width=(white?1.6:1)*(.00235*distance+Math.min(.055,.002*distance))*(1+.72*age)
-   const alpha=(white?.87:.42)*angleFade*(1-age)**1.5*Math.min(1,(count-1-i)*.72)
+   const width=(white?1.55:profile?.[2]??1)*(.0029*distance+Math.min(.055,.002*distance))*(1+.72*age)
+   const alpha=(white?.9:.58)*angleFade*(1-age)**1.26*Math.min(1,(count-1-i)*.72)
    if(alpha>.001)mesh.visible=true
    for(let j=0;j<cols;j++){
     const k=i*cols+j,d=width*offsets[j]
@@ -79,7 +79,7 @@ export function vapourPool(scene){
   position.needsUpdate=color.needsUpdate=true
  }
  return {
-  paint(object,model,time,cam,white=false){
+  paint(object,model,time,cam,white=false,profile=null){
    if(!model)return
    let h=active.get(object)
    if(!h){
@@ -90,7 +90,7 @@ export function vapourPool(scene){
    record(h,model,time)
    if(h.count<2)return
    if(used===strips.length)strips.push(strip(scene,material))
-   draw(strips[used++],h,time,cam,white)
+   draw(strips[used++],h,time,cam,white,profile)
   },
   finish(){
    for(const [object,h] of active){

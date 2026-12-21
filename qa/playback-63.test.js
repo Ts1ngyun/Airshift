@@ -55,12 +55,12 @@ test('the flare bend plays once and then coasts even after the pilot and the ori
  }
  assert(previous>.1&&!o.bend)
  assert(o.dir.distanceTo(exit)<1e-8)
- assert(showsAlert(o))
+ assert(!showsAlert(o))
  s.phase=0
  const start=o.pos.clone()
  for(let i=0;i<60;i++)advanceWave(s,dt,floor)
  assert(start.addScaledVector(exit,.5*o.speed).distanceTo(o.pos)<1e-7)
- assert(o.diverted&&showsAlert(o))
+ assert(o.diverted&&!showsAlert(o))
 })
 test('a gentle hover tilt still carries the large transport marker, a steep tilt only releases the animation',()=>{
  for(const angle of [.86,1.45]){

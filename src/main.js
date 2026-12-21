@@ -1,3 +1,14 @@
+import {skillsFor} from './client210.js'
+import {isWindows} from './flight04.js'
+import {FlightPad,readPad} from './flight-pad.js'
+import {monitorPad} from './pad-panel.js'
+import {MotionKeys,stepFlight} from './motion-keys.js'
+import {openFollow} from './follow-view.js'
+import {showroom} from './showroom.js'
+import {courses} from './syllabus.js'
+import {installInputDisplay} from './key-display.js'
+import {openLesson} from './lesson.js'
+import {presets as arrivalPresets,choices,opponents,selection,exercise,menu} from './exercise.js'
 import {supplyHeight,supplyRadius,supplyDelay,supplyHeal,supplyHitPause} from './supply.js'
 import {initHangar} from './hangar.js'
 import {hangarSummary,loadoutPanel,comparison} from './loadout.js'
@@ -5,8 +16,8 @@ import {capturePanel} from './capture.js'
 import {craft,shotProfile,loadoutFor,slotsFor,equipment,lockSeconds,radarCue} from './tuning.js'
 import {Flight,levels,modeName,variants,clamp,aim} from './flight.js'
 import {spotDuration,hitDuration} from './vehicle-tags.js'
-import {Settings,optionsFrom,profileOf,selectFrame,quickPanel} from './settings.js'
-import {makeBindings,keyName,lookup} from './bindings.js'
+import {Settings,pilotOptions,profileOf,selectFrame,quickPanel} from './settings.js'
+import {initialKeys,applyKeys,frameBindings,keyScheme,makeBindings,flightAction,keyName,lookup} from './bindings.js'
 import {World} from './world.js'
 import {Sounds} from './audio.js'
 import {mountAlertClips} from './alert-clips.js'
@@ -24,18 +35,44 @@ if(!config?.flightLayout){
   if(item?.axis==='roll'&&item.inertia===52&&item.level===8&&item.reverse===true)item.axis='yaw'
  }
 }
-const profiles=Object.fromEntries(Object.keys(craft).filter(id=>config?.profiles?.[id]).map(id=>[id,profileOf(optionsFrom({...config.profiles[id],airframe:id}))]))
-const opt=optionsFrom(config?.options),bindings=makeBindings(config?.keys),records=read('history.v5',[])
+const profiles=Object.fromEntries(Object.keys(craft).filter(id=>config?.profiles?.[id]).map(id=>[id,profileOf(pilotOptions({...config.profiles[id],airframe:id}))]))
+const savedKeys={...config?.keys}
+if(!config?.layout203){
+ const prior={KeyQ:'ArrowLeft',KeyE:'ArrowRight',Rear:'KeyB'}
+ for(const [id,alt] of Object.entries(prior))if(savedKeys[id]?.[1]===alt&&savedKeys[id][0]===(id==='Rear'?'KeyV':id))savedKeys[id]=[savedKeys[id][0],'']
+ if(savedKeys.KeyS?.[0]==='KeyS'&&!savedKeys.KeyS[1]&&!Object.values(savedKeys).some(pair=>Array.isArray(pair)&&pair.includes('ControlLeft')))savedKeys.KeyS=['KeyS','ControlLeft']
+}
+const opt=pilotOptions(config?.options),bindings=initialKeys(savedKeys,config?.keyset),records=read('history.v5',[])
 // Upgrade the old implicit default only. Keep explicit low, high or
 // imported skins, and respect a later switch back to follow-quality.
 if(config?.options?.modelDetail==='follow'&&!config?.fleetVersion)opt.modelDetail='viewer'
 const key=id=>keyName(bindings[id][0])
 const audio=new Sounds()
 audio.enabled=read('enabled',true)
-let scene,s,mode=0,difficulty=1,variant=0,status='lobby',current='',last=0,frameId=0,toastId=0,stored=false
+let picked=selection(read('arrivals',null))
+const terrainPicker=$('#terrain')
+terrainPicker.value=opt.terrain
+terrainPicker.onchange=()=>{
+ opt.terrain=terrainPicker.value
+ if(!storeControls())toast('本次场景选择仅在当前窗口生效')
+ update()
+}
+const opponent=$('#opponent')
+for(const [id,name] of Object.entries(opponents))opponent.add(new Option(name,id))
+const styleChoice=$('#rivalStyle'),enemyFire=$('#enemyFire')
+styleChoice.value=['cruise','active','expert'].includes(read('duelStyle','active'))?read('duelStyle','active'):'active'
+enemyFire.checked=read('duelFire',true)!==false
+styleChoice.onchange=()=>save('duelStyle',styleChoice.value)
+enemyFire.onchange=()=>save('duelFire',enemyFire.checked)
+const savedRival=read('opponent','cycle')
+opponent.value=Object.hasOwn(opponents,savedRival)?savedRival:'cycle'
+opponent.onchange=()=>save('opponent',opponent.value)
+let scene,s,mode=2,difficulty=1,variant=0,status='lobby',current='',last=0,frameId=0,toastId=0,stored=false
+const updatePreview=showroom($('.showroom'),lobby,opt)
 const viewerToggle=$('#viewerToggle')
 let previousModel='follow'
 function syncViewer(){
+ updatePreview()
  viewerToggle.setAttribute('aria-checked',opt.modelDetail==='viewer')
 }
 syncViewer()
@@ -44,19 +81,53 @@ viewerToggle.onclick=()=>{
  else{previousModel=opt.modelDetail;opt.modelDetail='viewer'}
  if(!storeControls())toast('设置仅在本次打开期间有效')
 }
+// Keep the most recent custom set available across preset switches.
+let personalKeys=keyScheme(bindings)==='custom'?makeBindings(bindings):config?.personalKeys?makeBindings(config.personalKeys):null
 function storeControls(){
+ if(keyScheme(bindings)==='custom')personalKeys=makeBindings(bindings)
  syncViewer()
  profiles[opt.airframe]=profileOf(opt)
- return save('controls.v5',{options:opt,profiles,keys:bindings,fleetVersion:1,flightLayout:2})
+ return save('controls.v5',{options:opt,profiles,keys:bindings,keyset:keyScheme(bindings),personalKeys,savedAxes:preferences.savedAxes,fleetVersion:1,flightLayout:2,layout203:true,layout206:true})
 }
 initHangar(opt.airframe,id=>{
- selectFrame(opt,profiles,id);storeControls();update()
+ selectFrame(opt,profiles,id)
+ applyKeys(bindings,frameBindings(bindings,id))
+ storeControls();update()
 })
 const preferences=new Settings(content,opt,bindings,()=>{
  audio.volume(opt);return storeControls()
+},touch?null:(track,review)=>{
+ if(status!=='lobby'||current!=='settings')return
+ const restore=result=>{
+  status='lobby';arena.hidden=true;lobby.hidden=false
+  update()
+  if(!panel.open)panel.showModal()
+  review(result)
+ }
+ try{
+  panel.close();lobby.hidden=true;arena.hidden=false;status='lesson'
+  if(!scene)scene=new World(view,$('#hud'),opt.quality,opt.terrain)
+  openFollow({track,opt,bindings,scene,view,audio,exit:restore})
+ }catch(error){
+  console.error(error)
+  document.body.classList.remove('inLesson')
+  $('.followFlight')?.remove()
+  restore(null);toast('无法打开座舱，请检查浏览器图形加速')
+ }
 })
-const physical=new Map(),keys=new Set()
-const input={key:code=>Number(keys.has(code)),dx:0,dy:0,yaw:0,pitch:0,lift:0,roll:0}
+preferences.personal=()=>personalKeys
+preferences.profiles=profiles
+preferences.savedAxes=isWindows(keyScheme(bindings))?config?.savedAxes:undefined
+const physical=new Map(),keys=new Set(),liveKeys=$('#liveKeys'),livePressed=new Set(),none=new Set()
+let paintLive=null
+function enableLive(){
+ liveKeys.hidden=touch||!opt.keyOverlay
+ liveKeys.classList.toggle('beside',opt.alertLayout==='wide')
+ paintLive=liveKeys.hidden?null:installInputDisplay(liveKeys,bindings)
+}
+const pilotPad=new FlightPad()
+const motion=new MotionKeys(id=>keys.has(id))
+const input={key:motion.key,dx:0,dy:0,yaw:0,pitch:0,lift:0,roll:0}
 const soundSetup=()=>{audio.init();audio.volume(opt)}
 function toast(msg){
  $('#toast').textContent=msg;$('#toast').hidden=false;clearTimeout(toastId)
@@ -64,23 +135,36 @@ function toast(msg){
 }
 function update(){
  hangarSummary(opt)
+ updatePreview()
+ const frame=craft[opt.airframe]
+ $('#airCode').textContent=frame.model||frame.name
+ $('#rangeWeather').textContent=opt.terrain==='coast'?'多云':'晴朗'
+ lobby.dataset.field=opt.terrain
+ $('#airTitle').textContent=frame.model?frame.name:'固定翼战斗机'
+ $('#airIndex').textContent='0'+(all('[data-airframe]').findIndex(b=>b.dataset.airframe===opt.airframe)+1)+'  /  04'
+ $('#learnSummary').hidden=mode!==4
+ if(mode===4){
+  let passed=[]
+  try{passed=JSON.parse(localStorage.getItem('airshift.practice203')||'[]')}catch{}
+  const count=courses.filter(c=>Array.isArray(passed)&&passed.includes(c.id)).length
+  $('#learnSummary b').textContent=count+' / '+courses.length+' 课'
+  $('#learnSummary meter').value=count/courses.length
+ }
  const transport=opt.airframe==='transport'
- if(transport&&mode>=2)mode=1
- const first=$('[data-mode="0"]'),mixed=$('[data-mode="2"]')
- first.querySelector('strong').textContent=modeName(opt.airframe,0)
- first.querySelector('small').textContent=transport?'无干扰飞行，练习升降和转弯':'空中靶、靶车与步兵靶牌'
+ $('#compareMotion').textContent=transport?'飞行校准':'录屏对照'
+ if(transport&&mode===3)mode=2
  const duel=$('[data-mode="3"]')
- duel.disabled=mixed.disabled=transport
- duel.querySelector('small').textContent=transport?'运直无武器，无法参加狗斗':'一对一空战，对手轮流入场'
- mixed.querySelector('small').textContent=transport?'运直无武器，无法参加综合训练':'在追击中完成打靶练习'
+ duel.disabled=transport
+ duel.querySelector('small').textContent=transport?'运直无武器，无法参加狗斗':'从地图两端相向入场'
+ $('[data-mode="2"] small').textContent=transport?'运直自由飞行，按需选择来袭':'自由打靶，按需选择来袭'
  for(const b of all('[data-mode]'))b.setAttribute('aria-pressed',Number(b.dataset.mode)===mode)
  $('#difficultyLabel').innerHTML='<i class="bars">'+levels.map((l,i)=>'<b class="'+(i<=difficulty?'on':'')+'"></b>').join('')+'</i>'+levels[difficulty]
- $('#typeRow').hidden=mode===0||mode===3
- $('#type').textContent=variants[variant]
- $('#typeCount').textContent=variant?variant+'/'+(variants.length-1):''
- const model=$('#typeModel')
- model.hidden=variant===0
- if(variant)model.style.setProperty('--row',100*(variant-1)/(variants.length-2)+'%')
+ $('.options').hidden=mode===4
+ $('#typeRow').hidden=mode!==2
+ $('#duelOptions').hidden=mode!==3
+ $('#opponentRow').hidden=mode!==3
+ $('#typeCount').textContent=picked.length?'已选 '+picked.length+' / '+choices.length:'无来袭'
+ $('#launch span').textContent=mode===4?'选择教学机型':mode===3?'开始狗斗':'开始训练'
  $('#audio use').setAttribute('href',audio.enabled?'#sound':'#silent')
  $('#audio').title=audio.enabled?'关闭音效':'打开音效'
  $('#audio').setAttribute('aria-pressed',audio.enabled)
@@ -88,7 +172,6 @@ function update(){
 function select(b){
  if(b.dataset.mode)mode=Number(b.dataset.mode)
  if(b.dataset.change)difficulty=(difficulty+Number(b.dataset.change)+3)%3
- if(b.dataset.type)variant=(variant+Number(b.dataset.type)+variants.length)%variants.length
  update()
 }
 function triggerFire(){
@@ -107,45 +190,50 @@ $('#fullscreen').onclick=async()=>{
  }catch{toast('当前浏览器无法切换全屏')}
 }
 document.onfullscreenchange=()=>$('#fullscreen use').setAttribute('href',document.fullscreenElement?'#collapse':'#expand')
-$('#home').onclick=()=>{mode=0;update()}
+$('#home').onclick=()=>{mode=2;update()}
 function button(action,txt,primary=false){return '<button data-action="'+action+'" class="action '+(primary?'primary':'')+'">'+txt+'</button>'}
 const line=(a,b)=>'<div class="line"><span>'+a+'</span><strong>'+b+'</strong></div>'
 const keyLine=(text,...keys)=>line(text,keys.map(k=>'<kbd>'+k+'</kbd>').join(' '))
 function settings(){return preferences.html(status==='lobby')}
 function guide(){
  const hint=opt.reverse?'前推压头':'后拉压头'
+ const horizontal=opt.axis==='roll'?'横滚':opt.axis==='mixed'?'偏航和横滚':'偏航'
+ const fine=opt.aimControl==='body'?'按住俯仰键时，反向鼠标修正只保留四分之一力度。':''
+ const warnings=opt.alertLayout==='wide'?'屏幕中央外圈的短弧和图标显示方位。黄色「即将锁定」完成后变为红色「锁定警告」。':'准星周围内圈的短弧显示方位。黄色「导弹锁定中」完成后变为红色「导弹锁定」。'
  const air=craft[opt.airframe],wing=air.vtol
- const intro=wing?'按 '+key('KeyZ')+' 在平飞与垂直模式之间切换。平飞时用 '+key('KeyW')+' / '+key('KeyS')+' 加减速。'+(opt.airframe==='transport'?'运直巡航没有加力。':'按住 '+key('ShiftLeft')+' 加力，达到热限后需等待冷却。')+'切换时保留原来的速度。':'前推或后拉鼠标控制俯仰，压低机头会向前加速。'
+ const intro=wing?'按 '+key('KeyZ')+' 在平飞与垂直模式之间切换。平飞时用 '+key('KeyW')+' / '+key('KeyS')+' 加减速。'+(opt.airframe==='transport'?'运直巡航没有加力。':'按住 '+key('Space')+' 或 '+key('ShiftLeft')+' 加力，达到热限后需等待冷却。')+'切换时保留原来的速度。':'前推或后拉鼠标微调俯仰，压低机头会向前加速。'
+ const {flare:heat,repair:fix}=skillsFor(opt)
  const ids=loadoutFor(opt),sub=shotProfile(1,opt,ids)
  const active=ids.length&&mode!==1
- const help=sub?.lock?sub.name+'锁定'+(sub.lockTargets.includes('air')?'空中目标':'地面载具')+'需要 '+lockSeconds+' 秒。准星外的四段弧线标出锁定范围，可在暂停面板调节半角与距离。'+
+ const help=sub?.lock?sub.name+'锁定'+(sub.lockTargets.includes('air')?'空中目标':'地面载具')+'需要 '+(sub.lockTime||lockSeconds)+' 秒。准星外的四段弧线标出锁定范围，可在暂停面板调节半角与距离。'+
   (sub.keepLock?'同一目标保持锁定时，按住开火可每 '+sub.interval+' 秒发射一发。':''):
   sub?.terminal?'雷达导弹可直接发射，距有效空中目标 '+sub.terminal+' 米内才开始跟随，未找到目标时直飞。':sub?.wire?'线控选中时持续跟随准星，切走后沿切换时的方向直飞。只要还在飞行，切回后就能继续控制。':'蓝圈显示预计落点。'
  return '<p><strong>'+air.name+' · 限高 '+air.ceiling+' m</strong>　'+intro+' 垂直飞行松开升力键会逐渐下沉，按住 '+key('Space')+' 可刹停并回正。</p>'+
  (touch?'<p>横屏操作。左摇杆控制升降和转向，右摇杆控制俯仰和横滚。</p>':'')+
- keyLine(wing?'升降 / 平飞变速':'升力增加 / 减小',key('KeyW'),key('KeyS'))+keyLine('左偏航 / 右偏航',key('KeyA'),key('KeyD'))+
+ keyLine(wing?'升降 / 平飞变速':'升力增加 / 减小',...bindings.KeyW.filter(Boolean).map(keyName),...bindings.KeyS.filter(Boolean).map(keyName))+keyLine('左偏航 / 右偏航',key('KeyA'),key('KeyD'))+
  keyLine('俯仰 · '+hint,'鼠标上下',key('ArrowUp'),key('ArrowDown'))+
  keyLine(opt.axis==='roll'?'翻滚鸟 · 横滚':opt.axis==='mixed'?'偏滚鸟 · 偏航与横滚':'偏航鸟 · 偏航','鼠标左右')+keyLine('左横滚 / 右横滚',key('KeyQ'),key('KeyE'))+
  (opt.airframe==='transport'?keyLine('辅助悬停',key('Space')):keyLine('加力 / 辅助悬停',key('ShiftLeft'),key('Space')))+
  keyLine('按住平衡 / 按住观察',key('Balance'),key('Rear'))+
- '<p>鼠标用于小幅调整。大幅俯仰用 '+key('ArrowUp')+' / '+key('ArrowDown')+'，转向用 '+key('KeyA')+' / '+key('KeyD')+'。按 '+key('KeyV')+' 切换座舱。按住 '+key('Rear')+' 看后方，固定翼和运直座舱内则可用鼠标转头观察，松开回正。</p>'+
- '<p>平衡辅助只调平机身，仍可升降。Mac 键盘上的 Option 对应 Alt。选择「教学 · 鼠标偏航」预设可用鼠标左右转向、前推抬头。'+(opt.airframe==='scout'?'此预设还会把小鸟的键盘横滚调至 145%，可单独切回经典。':'')+'</p>'+
+ '<p>鼠标上下连续微调俯仰，左右微调'+horizontal+'。'+fine+'快速压头用 '+bindings.ArrowUp.filter(Boolean).map(keyName).join(' 或 ')+'，抬头用 '+bindings.ArrowDown.filter(Boolean).map(keyName).join(' 或 ')+'，转向用 '+key('KeyA')+' / '+key('KeyD')+'。按 '+key('KeyV')+' 切换座舱。按住 '+key('Rear')+' 看后方，固定翼和运直座舱内则可用鼠标转头观察，松开回正。垂直飞行时，机尾视角翻过竖直方向会自动回正。可在暂停面板切换，机身调平单独设置。</p>'+
+ '<p>平衡辅助只调平机身，仍可升降。Mac 键盘上的 Option 对应 Alt。「Kiana · 座舱微调」预设保留松键惯性，左右连续偏航，前推压头。'+(opt.airframe==='scout'?'小鸟横滚可选录屏校准、教学估算和经典三档。':'')+'</p>'+
  (active?keyLine('开火 / 放大',key('Fire'),key('Zoom'))+
  ids.map((id,i)=>keyLine((i?'副炮 · ':'主炮 · ')+equipment[id].name,key('Digit'+(i+1)))).join('')+
  keyLine('切换主副炮',key('Digit3')):keyLine('放大',key('Zoom')))+
  keyLine('标记载具 / 取消',...bindings.Spot.filter(Boolean).map(keyName))+
- '<p>对准载具按标记键，显示血条 '+spotDuration+' 秒。再标同一辆可取消，标记其他载具会切换。命中后自动显示 '+hitDuration+' 秒，连续命中会刷新。'+(bindings.Zoom[1]?'也可以按住 '+keyName(bindings.Zoom[1])+' 放大。':'')+'</p>'+
+ keyLine('按住查看全图',key('Map'))+
+ '<p>对准载具按标记键，显示血条 '+spotDuration+' 秒。再标同一辆可取消，标记其他载具会切换。命中后自动显示 '+hitDuration+' 秒，连续命中会刷新。'+(opt.airframe==='jet'?'机尾视角'+(opt.zoomMode==='tap'?'点按':'按住')+key('Zoom')+' 切换越肩，按 '+key('KeyV')+' 进入座舱后可放大。':opt.zoomMode==='tap'?'按 '+key('Zoom')+' 进入座舱，再按切换放大。':bindings.Zoom[1]?'也可以按住 '+keyName(bindings.Zoom[1])+' 放大。':'')+'</p>'+
  keyLine('热诱 / 快速修理',key('Flare'),key('Repair'))+
  keyLine('切换视角 / 返回起点',key('KeyV'),key('KeyR'))+keyLine('暂停和调参',key('KeyP'),'Esc')+
  (bindings.KeyR.includes('Backspace')?'<p>Mac 键盘上的 delete 对应退格键（Backspace）。</p>':'')+
  (active?'<p>小地图上青绿色为空中靶，黄色为步兵靶。配装页列出每类靶命中后扣除的耐久。'+help+' 清除一个靶标得 500 分。</p>':'<p>'+(ids.length?'规避模式停用开火。':'运直无武器，可自由飞行或练习规避。')+'</p>')+
  '<p>狗斗模式为一对一空战，击落后 3 秒换机。武直和固定翼可以选择空空副炮，固定翼还可选择雷达副炮。飞机只能向机头前方发射。发出后保留原目标，换锁不会改变在途效果。运直仅开放自由飞行和规避。</p>'+
  (active?'<p>机枪和机炮弹药无限，过热后需等热量降至零。火箭弹和导弹有弹仓，备弹无限，打出第一发就开始逐发装填。连续发射不重置装填进度。切换栏位后，散热和装填照常进行。</p>':'')+
- '<p>规避与综合训练可选混合或单项练习，包括'+variants.slice(1).join('、')+'。镭射挂锁时内圈持续亮黄弧。状态框从黄色「镭射锁定」或「导弹锁定中」切换到红色「导弹锁定」，飞来后显示红色「导弹来袭」。只显示最紧急的状态。准星圆环哪边亮起，来袭就在哪边，后视时方向同步翻转。同向来袭显示多道弧。小地图方框代表来源，圆点代表来袭，青色菱形代表空中单位。可在「操控设置 → 导弹」查看外观图鉴和代号、开启名称并单独调整速度。雷达来袭在 '+radarCue+' 米内锁定时才会报警。非引导来袭没有警报。标枪持续跟随，超过它的速度、超出射程或热诱脱锁才有机会甩开。已经响起的来袭警报会持续到对应物体碰撞或飞完射程。高威胁标记持续 30 秒，期间来袭更密集，触发时间可在「练习」调整。每次成功规避得 250 分，坠毁最多扣 200 分。</p>'+
+ '<p>自定义训练可多选或关闭所有来袭，包括'+variants.slice(1).join('、')+'。只有镭射时持续显示黄色「镭射锁定」。'+warnings+'飞来后显示红色「导弹来袭」。状态框优先显示最紧急的一项，多个方向可同时亮起，后视时方向同步翻转。小地图上，方框表示告警来源，彩色圆点表示来袭，尖角表示空中单位。可在「操控设置 → 导弹」查看外观图鉴和代号、开启名称并单独调整速度。雷达来袭在 '+radarCue+' 米内锁定时才会报警。非引导来袭没有警报。标枪持续跟随，超过它的速度、超出射程或热诱脱锁才有机会甩开。热诱立即清除锁定和警报，保护持续 '+heat.seconds+' 秒。已飞过的来袭约 0.35 秒后解除警报，仍可能发生碰撞。高威胁标记持续 30 秒，期间来袭更密集，触发时间可在「练习」调整。每次成功规避得 250 分，坠毁最多扣 200 分。</p>'+
  '<p>运直以外的机型在离地 30 米及以下显示「近地隐匿」，暂停新增锁定，已有读条和在途来袭继续。地面车仍可造成伤害。</p>'+
- '<p>综合训练中，道路车辆随机走停，普通车只在 400 米内参与对空计分。两辆 LAV-AA 原地停靠，都配备 30 mm 机炮。机炮独立开火，不触发锁定警报。混合模式每次入场独立抽取副炮，双发占 75%，雷达占 25%。可在「练习」中调整 AA 准度和移动靶速度。多处镭射反光各自独立，清除一处后其余位置仍可能挂锁。</p>'+
- '<p>地图四边各有一个青绿色空中补给标记，中心离地 '+supplyHeight+' 米。进入 '+supplyRadius+' 米范围停留 '+supplyDelay+' 秒，补满弹仓并每秒回复 '+supplyHeal+' 点耐久。受击后暂停回血 '+supplyHitPause+' 秒。所有补给点共享 30 秒冷却。首次补给后的持续回血会保留到离开。</p>'+
- '<p>每局前 5 秒无法被锁定。热诱打断读条，让已锁定的来袭略微偏转后直飞，5 秒内无法新增锁定，冷却 30 秒。碰到机体仍会受伤。'+(opt.defense?'选择「仅靠机动」可关闭热诱。':'当前已关闭热诱，可在「练习」中开启。')+'快修在 2 秒内持续恢复最多 35 点，冷却 20 秒。满耐久时不消耗快修。</p>'+
+ '<p>自定义训练中，道路车辆随机走停，普通车只在 400 米内参与对空计分。两辆 LAV-AA 原地停靠，都配备 30 mm 机炮。机炮独立开火，不触发锁定警报。同时勾选两种 AA 导弹时每次入场独立抽取副炮，双发占 75%，雷达占 25%。可在「练习」中调整 AA 准度和移动靶速度。镭射仅在锁定时出现反光，解除锁定后立即熄灭。每处反光独立显示。</p>'+
+ '<p>地图四边各有一处空中补给站。按住 '+key('Map')+' 查全图。机头用三角标记，黄线显示实际移动方向，绿线保留最近 6 秒航迹。靠近补给站可看距离。补给站中心离地 '+supplyHeight+' 米。进入 '+supplyRadius+' 米范围停留 '+supplyDelay+' 秒，补满弹仓并每秒回复 '+supplyHeal+' 点耐久。受击后暂停回血 '+supplyHitPause+' 秒。所有补给点共享 30 秒冷却。首次补给后的持续回血会保留到离开。</p>'+
+ '<p>每局前 5 秒无法被锁定。热诱打断读条，让已锁定的来袭略微偏转后直飞，'+heat.seconds+' 秒内无法新增锁定，冷却 '+heat.cooldown+' 秒。碰到机体仍会受伤。'+(opt.defense?'选择「仅靠机动」可关闭热诱。':'当前已关闭热诱，可在「练习」中开启。')+'快修在 '+fix.seconds+' 秒内持续恢复最多 35 点，冷却 '+fix.cooldown+' 秒。满耐久时不消耗快修。</p>'+
  '<p>「飞行手感」可分别调整升力、主动下降率和松键下坠。手感和灵敏度按机型保存。可在「飞行校准」输入实测升降、横滚数据，或在「鼠标校准」拖动测量。</p>'+
  button('settings','调整键位和灵敏度')+button('close','知道了',true)
 }
@@ -156,10 +244,10 @@ function history(){
  return '<div class="label">最近 '+records.length+' 轮最高分　'+peak+'</div>'+records.map(r=>{
   const names=r.variantSet===3?variants:r.variantSet===2?['混合','毒刺','镭射 AT4','防空导弹','标枪','雷达制导导弹','AT4','步兵线控']:previousVariants
   const info=r.airframe==='transport'&&r.mode===0?'最高离地 '+Number(r.peak)+' m':(r.mode===1?'':(r.mode===3?'击落 ':'清靶 ')+r.kills+' · 命中 '+r.accuracy+'%')+(r.mode>=2?' · ':'')+(r.mode===0?'':'规避 '+r.dodges+' · 无辅助 '+(r.dodges-r.shields)+' · 受击 '+r.damage)
-  return '<div class="record"><div>'+(craft[r.airframe]?.name||'')+' · '+modeName(r.airframe,r.mode)+'　'+levels[r.difficulty]+(r.mode===0||r.mode===3?'':' · '+names[r.variant])+'<small>'+new Date(r.date).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'　'+clock(r.elapsed)+'　'+(r.scoring==='viewer'?'Viewer 对照':'经典 5.2')+'</small><small>'+info+'</small></div><strong class="label">'+Number(r.score)+' 分</strong></div>'
+  return '<div class="record"><div>'+(craft[r.airframe]?.name||'')+' · '+modeName(r.airframe,r.mode)+'　'+levels[r.difficulty]+(r.mode===0||r.mode===3?'':Array.isArray(r.arrivals)?' · '+r.arrivals.length+' 项来袭':' · '+names[r.variant])+'<small>'+new Date(r.date).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'　'+clock(r.elapsed)+'　'+(r.scoring==='viewer'?'Viewer 对照':'经典 5.2')+'</small><small>'+info+'</small></div><strong class="label">'+Number(r.score)+' 分</strong></div>'
  }).join('')
 }
-const pausePanel=()=>'<div class="quickTitle"><div><b>'+s.frame.name+'　'+(s.frame.model||s.frame.alias)+'</b><small>'+s.modeName+'　/　'+levels[difficulty]+'　/　已飞行 '+clock(s.time)+'</small></div>'+
+const pausePanel=()=>'<div class="quickTitle"><div><b>'+s.frame.name+'　'+(s.frame.model||s.frame.alias)+'</b><small>'+s.field.name+'　/　'+s.modeName+'　/　'+levels[difficulty]+'　/　已飞行 '+clock(s.time)+'</small></div>'+
  button('resume','继续训练',true)+'</div><div id="quickControls">'+quickPanel(opt,s.armed)+'</div>'+
  '<div class="quickActions">'+button('settings','操控设置')+button('guide','操作指南')+button('start','重新开始')+button('finish','结束并结算')+button('lobby','放弃本轮并返回大厅')+'</div>'
 function debrief(){
@@ -174,8 +262,9 @@ function results(){
  s.reports.map(r=>'<details class="pastLoss"><summary>第 '+r.index+' 次死亡记录　·　存活 '+clock(r.life)+'</summary>'+reportHTML(r)+'</details>').join('')+
  button('start','再来一轮',true)+button('lobby','返回大厅')
 }
-const pages={death:['死亡记录',debrief],capture:['实测录屏清单',()=>capturePanel(opt)],loadout:['飞行配装',()=>loadoutPanel(opt,key,mode===3)],history:['飞行记录',history],settings:['操控设置',settings],guide:['操作指南',guide],paused:['训练暂停',pausePanel],results:['训练结算',results]}
-function mountSounds(){
+const pages={arrivals:['来袭设置',()=>menu(picked)],death:['死亡记录',debrief],capture:['实测录屏清单',()=>capturePanel(opt)],loadout:['飞行配装',()=>loadoutPanel(opt,key,mode===3)],history:['飞行记录',history],settings:['操控设置',settings],guide:['操作指南',guide],paused:['训练暂停',pausePanel],results:['训练结算',results]}
+function mountSettingsPreviews(){
+ monitorPad(content,opt)
  const container=content.querySelector('#alertClips')
  if(container){
   audio.volume(opt)
@@ -189,13 +278,35 @@ function show(id){
  panel.dataset.page=id
  const [title,html]=pages[id]
  $('#panel h2').textContent=title;content.innerHTML=html()
- if(id==='settings')mountSounds()
+ if(id==='settings')mountSettingsPreviews()
+ if(id==='arrivals')reflectSelection()
  if(!panel.open)panel.showModal()
  if(id==='death')content.querySelector('[data-action=rejoin]').focus({preventScroll:true})
  panel.scrollTop=0
 }
 content.oninput=e=>{if(current==='settings'||current==='paused')preferences.change(e.target,false,current==='paused')}
-content.onchange=e=>{if((current==='settings'||current==='paused')&&e.target.type==='number')preferences.change(e.target,true,current==='paused')}
+function reflectSelection(){
+ const boxes=content.querySelectorAll('.pickGrid input')
+ choices.forEach((k,i)=>boxes[i].checked=picked.includes(k))
+ for(const el of content.querySelectorAll('[data-preset]')){
+  const keys=arrivalPresets[el.dataset.preset][1]
+  el.setAttribute('aria-pressed',picked.length===keys.length&&keys.every(k=>picked.includes(k)))
+ }
+}
+function setPicked(next){
+ picked=selection(next)
+ reflectSelection()
+ save('arrivals',picked)
+ $('#picked').textContent='已选 '+picked.length+' / '+choices.length
+ update()
+}
+content.onchange=e=>{
+ if(current==='arrivals'){
+  const off=e.target.value==='laser'&&!e.target.checked
+  setPicked(choices.filter((k,i)=>!(off&&(k===2||k===4))&&content.querySelectorAll('.pickGrid input')[i].checked))
+  return
+ }
+ if((current==='settings'||current==='paused')&&e.target.type==='number')preferences.change(e.target,true,current==='paused')}
 function closePanel(){
  if(current==='death')return
  audio.stopPreview()
@@ -208,7 +319,23 @@ function closePanel(){
 $('#dismiss').onclick=closePanel
 panel.oncancel=e=>{e.preventDefault();closePanel()}
 for(const b of all('[data-show]'))b.onclick=()=>show(b.dataset.show)
+$('#compareMotion').onclick=()=>{
+ preferences.tab='flight'
+ show('settings')
+ content.querySelector(opt.airframe==='transport'?'[data-tune=calibrate]':'[data-tune=comparison]').click()
+}
 content.onclick=e=>{
+ if(current==='arrivals'){
+  const preset=e.target.closest('[data-preset]')
+  if(preset)return setPicked(arrivalPresets[preset.dataset.preset][1])
+  if(e.target.id==='donePicking')closePanel()
+  if(e.target.dataset.all){
+   const allOn=e.target.dataset.all==='yes'
+   for(const el of content.querySelectorAll('input'))el.checked=allOn
+   setPicked(allOn?choices:[])
+  }
+  return
+ }
  if(current==='paused'&&e.target.dataset.quickReset)return preferences.resetQuick(e.target.dataset.quickReset,s.armed)
  const choice=e.target.closest('[data-pick]')
  if(current==='loadout'&&choice){
@@ -227,7 +354,7 @@ content.onclick=e=>{
   const redraw=e.target.closest('[data-tab],[data-tune="reset"]')
   if(redraw)audio.stopPreview()
   preferences.click(e.target)
-  if(redraw)mountSounds()
+  if(redraw)mountSettingsPreviews()
  }
  const a=e.target.closest('[data-action]')?.dataset.action
  if(!a)return
@@ -247,30 +374,34 @@ content.onclick=e=>{
  else if(a==='feel'){preferences.tab='ballistics';show('settings')}
  else show(a)
 }
+const touches=new Map()
 function clearInput(){
- physical.clear();keys.clear();Object.assign(input,{dx:0,dy:0,yaw:0,lift:0,pitch:0,roll:0})
+ pilotPad.reset()
+ for(const [id,el] of touches)if(el.hasPointerCapture(id))el.releasePointerCapture(id)
+ touches.clear()
+ livePressed.clear();physical.clear();keys.clear();motion.clear();Object.assign(input,{dx:0,dy:0,yaw:0,lift:0,pitch:0,roll:0})
  for(const el of all('.stick i'))el.style.transform=''
 }
 // Pointer lock changes arrive asynchronously. A pause can be followed by
 // resume before the browser reports the old, intentional unlock.
 let pointerOwned=false
 function release(){
- pointerOwned=false
+ pointerOwned=false;liveKeys.hidden=true;paintLive=null
  clearInput();cancelAnimationFrame(frameId)
- if(s){s.clearPointer();s.observe(false);s.balancing=false}
+ if(s){s.clearPointer();s.observe(false,true);s.balancing=false;s.mapOpen=false}
  if(document.pointerLockElement)document.exitPointerLock()
  audio.stop()
 }
 function back(){
  status='lobby';current='';release();panel.close()
- arena.hidden=true;lobby.hidden=false
+ arena.hidden=true;lobby.hidden=false;update()
  $('#launch').blur()
 }
 function finish(){
  status='results';release()
  if(!stored){
   const {score,kills,accuracy,damage,dodges,shields}=s
-  records.unshift({airframe:s.airframe,scoring:opt.scoring,peak:Math.round(s.peak),shields,score,kills,accuracy,damage,dodges,mode,difficulty,variant,variantSet:3,elapsed:Math.floor(s.time),date:Date.now()})
+  records.unshift({airframe:s.airframe,scoring:opt.scoring,peak:Math.round(s.peak),shields,score,kills,accuracy,damage,dodges,mode,difficulty,variant,arrivals:mode===2?picked:null,variantSet:3,elapsed:Math.floor(s.time),date:Date.now()})
   records.length=Math.min(30,records.length);save('history.v5',records);stored=true
  }
  show('results')
@@ -286,14 +417,28 @@ function lock(){
 }
 function resume(){
  panel.close();current='';status='play'
- clearInput();s.applyTuning();scene.resize(s);soundSetup();lock()
+ clearInput();enableLive();s.applyTuning();scene.resize(s);soundSetup();lock()
  last=performance.now();cancelAnimationFrame(frameId)
  frameId=requestAnimationFrame(loop)
 }
 function start(){
  try{
-  panel.close();lobby.hidden=true;arena.hidden=false
-  if(!scene)scene=new World(view,$('#hud'),opt.quality)
+  panel.close();lobby.hidden=true
+  if(mode===4){
+   status='lesson'
+   arena.hidden=false
+   if(!scene)scene=new World(view,$('#hud'),opt.quality,opt.terrain)
+   return openLesson({opt,profiles,bindings,scene,view,audio,onExit:back,onDuel:({frame,fire,style,opponent:other})=>{
+    if(frame==='transport')frame='jet'
+    document.querySelector('[data-airframe="'+frame+'"]').click()
+    mode=3;opponent.value=other;enemyFire.checked=fire;styleChoice.value=style
+    update();start()
+   },duel:{opponent:opponent.value,fire:enemyFire.checked,style:styleChoice.value}})
+  }
+  opt.exercise=mode===2?exercise(picked):null
+  opt.opponent=opponent.value;opt.enemyFire=enemyFire.checked;opt.rivalStyle=styleChoice.value
+  arena.hidden=false
+  if(!scene)scene=new World(view,$('#hud'),opt.quality,opt.terrain)
   s=new Flight(mode,difficulty,variant,opt,(name,p)=>{scene.event(name,p,s);audio.event(name,p,s)})
   s.bindings=bindings
   stored=false;scene.attach(s)
@@ -323,30 +468,42 @@ function updateTouch(){
  $('#touch [data-key=Space]').textContent=s.vertical?'悬停':'加力'
  $('#touch [data-key=Cycle]').textContent=s.slot?'切主炮':'切副炮'
 }
+function changeView(action=()=>{}){
+ const seat=s.pilot,free=s.freeLook
+ action()
+ s.observe(keys.has('Rear'))
+ if(opt.keyMouse&&(s.pilot!==seat||s.freeLook!==free)){
+  input.dx=input.dy=0
+  motion.pointer.length=0
+ }
+}
 function loop(now){
  if(status!=='play')return
  const dt=clamp((now-last)*.001,0,.1);last=now
  if(!dt){frameId=requestAnimationFrame(loop);return}
- const steps=Math.ceil(dt*120)||1
- input.dx/=steps;input.dy/=steps
- for(let j=0;j<steps;j++){
-  s.step(dt/steps,input)
-  if(s.death){
-   status='death'
-   release()
-   show('death')
-   return
-  }
-  if(s.ended){s.time=s.duration;finish();return}
+ const pad=opt.padLayout==='off'?null:pilotPad.sample(readPad(),opt,s.airframe)
+ if(pad?.seat)changeView(()=>s.setPilot(!s.pilot))
+ if(pad?.mode)s.toggleMode()
+ const {dx,dy}=input
+ stepFlight(s,motion,input,now,dt,pad)
+ if(s.death){
+  status='death'
+  release()
+  show('death')
+  return
  }
- input.dx=input.dy=0
+ if(s.ended){s.time=s.duration;finish();return}
+ if(paintLive){
+  if(liveKeys.hidden!==s.mapOpen)liveKeys.hidden=s.mapOpen
+  if(!s.mapOpen)paintLive(livePressed,none,none,dx,dy)
+ }
  audio.play(s);scene.draw(s,dt)
  if(touch)updateTouch()
  frameId=requestAnimationFrame(loop)
 }
 $('#launch').onclick=start
 $('#hold').onclick=()=>pause()
-window.addEventListener('resize',()=>{if(scene&&status!=='lobby'){scene.resize(s);scene.draw(s,0)}})
+window.addEventListener('resize',()=>{if(scene&&s&&status!=='lobby'&&status!=='lesson'){scene.resize(s);scene.draw(s,0)}})
 window.addEventListener('airshift:model',()=>{if(status==='play')scene.resize(s)})
 window.addEventListener('blur',()=>pause())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
@@ -354,6 +511,7 @@ document.addEventListener('pointerlockerror',()=>{
  if(status==='play'&&!document.pointerLockElement)toast('点击飞行画面可重新捕获鼠标')
 })
 document.addEventListener('pointerlockchange',()=>{
+ if(status==='lesson')return
  if(document.pointerLockElement===view){
   if(status==='play')pointerOwned=true
   else document.exitPointerLock()
@@ -362,17 +520,19 @@ document.addEventListener('pointerlockchange',()=>{
   pause()
  }
 })
-function pressPhysical(code){
- const action=lookup(bindings,code)
+function pressPhysical(code,time){
+ livePressed.add(code)
+ const action=flightAction(bindings,code,s.airframe)
  if(!action||physical.has(code))return
  physical.set(code,action)
  if(keys.has(action))return
- keys.add(action)
- if(action==='Rear')s.observe(true)
+ keys.add(action);motion.changed(action,time)
+ if(action==='Rear')changeView()
+ if(action==='Zoom')changeView(()=>s.tapZoom())
  if(action==='KeyZ')s.toggleMode()
  if(action==='Digit1'||action==='Digit2')s.setSlot(action==='Digit1'?0:1)
  if(action==='Digit3')s.cycleSlot()
- if(action==='KeyV'){s.pilot=!s.pilot;s.observe(keys.has('Rear'))}
+ if(action==='KeyV')changeView(()=>s.setPilot(!s.pilot))
  if(action==='KeyP')pause()
  if(action==='KeyH')pause('guide')
  if(action==='Flare')s.special()
@@ -384,15 +544,17 @@ function pressPhysical(code){
   if(result==='empty')s.event('message','准星未对准载具')
  }
 }
-function releasePhysical(code){
+function releasePhysical(code,time){
+ livePressed.delete(code)
  const action=physical.get(code)
  physical.delete(code)
- if(action&&![...physical.values()].includes(action)){
-  keys.delete(action)
-  if(action==='Rear')s.observe(false)
+ if(action&&![...physical.values()].includes(action)&&![...touches.values()].some(el=>el.dataset.key===action)){
+  keys.delete(action);motion.changed(action,time)
+  if(action==='Rear')changeView()
  }
 }
 document.addEventListener('keydown',e=>{
+ if(status==='lesson'||(status==='lobby'&&[opponent,enemyFire,styleChoice,terrainPicker].includes(e.target)))return
  const code=e.code
  if(preferences.pending){
   e.preventDefault();e.stopPropagation()
@@ -409,8 +571,8 @@ document.addEventListener('keydown',e=>{
   if(code==='Enter'&&document.activeElement===document.body)start()
   else if(lookup(bindings,code)==='KeyH')show('guide')
   else if(code==='ArrowUp'||code==='ArrowDown'){
-   const count=opt.airframe==='transport'?2:4
-   mode=(mode+(code==='ArrowUp'?count-1:1))%count;update()
+   const list=opt.airframe==='transport'?[2,4]:[2,3,4]
+   mode=list[(list.indexOf(mode)+(code==='ArrowUp'?list.length-1:1))%list.length];update()
   }else if(code==='ArrowLeft'||code==='ArrowRight'){
    difficulty=(difficulty+(code==='ArrowLeft'?2:1))%3;update()
   }
@@ -421,12 +583,13 @@ document.addEventListener('keydown',e=>{
  if(code==='Escape'){e.preventDefault();pause();return}
  if(e.ctrlKey&&!code.startsWith('Control')&&!lookup(bindings,'ControlLeft')&&!lookup(bindings,'ControlRight'))return
  if(lookup(bindings,code)||code==='Tab')e.preventDefault()
- if(!e.repeat)pressPhysical(code)
+ if(!e.repeat)pressPhysical(code,e.timeStamp)
 })
-document.addEventListener('keyup',e=>releasePhysical(e.code))
+document.addEventListener('keyup',e=>releasePhysical(e.code,e.timeStamp))
 document.addEventListener('mousemove',e=>{
  if(status!=='play'||touch)return
  if(!document.pointerLockElement&&e.target!==view)return
+ if(opt.keyMouse)motion.move(e.movementX,e.movementY,e.timeStamp)
  input.dx+=e.movementX;input.dy+=e.movementY
 })
 document.addEventListener('mousedown',e=>{
@@ -437,23 +600,33 @@ document.addEventListener('mousedown',e=>{
   return
  }
  if(status!=='play'||touch||e.target!==view)return
- e.preventDefault();lock();pressPhysical('Mouse'+e.button)
+ e.preventDefault();lock();pressPhysical('Mouse'+e.button,e.timeStamp)
 },true)
-document.addEventListener('mouseup',e=>releasePhysical('Mouse'+e.button))
-document.addEventListener('auxclick',e=>{if(current==='settings'||status==='play')e.preventDefault()})
+document.addEventListener('mouseup',e=>{
+ if(e.button>2&&status==='play')e.preventDefault()
+ releasePhysical('Mouse'+e.button,e.timeStamp)
+})
+document.addEventListener('auxclick',e=>{if(current==='settings'||status==='play'||status==='lesson')e.preventDefault()})
 panel.oncontextmenu=e=>{if(current==='settings')e.preventDefault()}
 arena.oncontextmenu=e=>e.preventDefault()
 for(const b of all('#touch button')){
  const key=b.dataset.key
  b.onpointerdown=e=>{
-  b.setPointerCapture(e.pointerId);keys.add(key)
+  if(status!=='play')return
+  e.preventDefault();b.setPointerCapture(e.pointerId);touches.set(e.pointerId,b);keys.add(key);motion.changed(key,e.timeStamp)
   if(key==='KeyZ')s.toggleMode()
   if(key==='Cycle')s.cycleSlot()
   if(key==='Flare')s.special()
   if(key==='Repair')s.repair()
   if(key==='Fire')triggerFire()
  }
- b.onlostpointercapture=()=>keys.delete(key)
+ b.onlostpointercapture=e=>{
+  if(touches.get(e.pointerId)!==b)return
+  touches.delete(e.pointerId)
+  if(![...touches.values()].includes(b)&&![...physical.values()].includes(key)){
+   keys.delete(key);motion.changed(key,e.timeStamp)
+  }
+ }
 }
 for(const el of all('.stick')){
  const a=el.id==='collective'?['yaw','lift']:['roll','pitch']
@@ -463,8 +636,14 @@ for(const el of all('.stick')){
   el.firstElementChild.style.transform='translate('+d*x+'px,'+d*y+'px)'
   input[a[0]]=x;input[a[1]]=-y
  }
- el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);move(e)}
- el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))move(e)}
- el.onlostpointercapture=()=>{el.firstElementChild.style.transform='';input[a[0]]=input[a[1]]=0}
+ el.onpointerdown=e=>{
+  if(status!=='play'||[...touches.values()].includes(el))return
+  e.preventDefault();el.setPointerCapture(e.pointerId);touches.set(e.pointerId,el);move(e)
+ }
+ el.onpointermove=e=>{if(touches.get(e.pointerId)===el&&el.hasPointerCapture(e.pointerId))move(e)}
+ el.onlostpointercapture=e=>{
+  if(touches.get(e.pointerId)!==el)return
+  touches.delete(e.pointerId);el.firstElementChild.style.transform='';input[a[0]]=input[a[1]]=0
+ }
 }
 update()

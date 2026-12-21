@@ -1,7 +1,7 @@
 import {durationOf} from './recordings.js'
 
 const labels={
- laser:'镭射锁定中',laserHeld:'镭射锁定完成',pending:'导弹锁定中',locked:'导弹锁定完成',incoming:'导弹来袭',
+ laser:'镭射锁定中',laserHeld:'镭射锁定完成',pending:'即将锁定 · 导弹锁定中',locked:'锁定警告 · 导弹锁定完成',incoming:'导弹来袭',
  seek:'导弹 · 锁定中',ready:'导弹 · 锁定完成',laserSeek:'镭射 · 锁定中',laserReady:'镭射 · 锁定完成',
  rocket70:'70 mm 火箭弹',marked:'我方被标记为高威胁',highThreat:'敌方高威胁已清除'
 }

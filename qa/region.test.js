@@ -150,3 +150,24 @@ test('the high conveyor passes above the road and clears the adjacent ridge',()=
  }
  assert(!map.collide(new Vector3(x,35,-300)))
 })
+
+test('a narrow crest blocks sight in either direction, even between coarse samples',()=>{
+ const cam=new Vector3(-1160,332,-729),dir=new Vector3(1,0,0)
+ for(const x of [-1160,-1148,-1132,-1120])assert(ground(x,cam.z)<cam.y)
+ assert(ground(-1140,cam.z)>cam.y)
+ assert(map.blocked(cam,dir,40))
+ assert(map.blocked(cam.clone().addScaledVector(dir,40),dir.clone().negate(),40))
+ assert(!map.blocked(cam,dir,12))
+ cam.y=350
+ assert(!map.blocked(cam,dir,40))
+})
+
+test('the diagonal inside one terrain cell can obscure two otherwise visible endpoints',()=>{
+ const from=new Vector3(-1139,367,-875),to=new Vector3(-1129,367,-865)
+ const dir=to.clone().sub(from).normalize(),d=from.distanceTo(to)
+ assert(ground(from.x,from.z)<367&&ground(to.x,to.z)<367)
+ assert(ground(-1134,-870)>367)
+ assert(map.blocked(from,dir,d,0))
+ assert(map.blocked(to,dir.clone().negate(),d,0))
+ assert(!map.blocked(from,dir,d,10))
+})

@@ -1,3 +1,5 @@
+import {skillsFor} from './client210.js'
+import {pictogram} from './pictograms.js'
 import {makeMagazine} from './magazine.js'
 import {concise} from './scoring.js'
 import {craft,slotsFor,slotNames,equipment,loadoutFor,shotProfile,pointsFor,selectable,lockSeconds} from './tuning.js'
@@ -11,7 +13,7 @@ export function hangarSummary(opt){
  limit.textContent='限高  '+frame.ceiling+' m'
  const rack=document.querySelector('#loadout')
  rack.disabled=!ids.length
- rack.innerHTML=ids.length?ids.map((id,i)=>'<span><small>'+slotNames[i]+'</small>'+equipment[id].name+'</span>').join('')+
+ rack.innerHTML=ids.length?ids.map((id,i)=>'<span><small>'+slotNames[i]+'</small>'+pictogram(id)+equipment[id].name+'</span>').join('')+
   '<strong>配装'+arrow+'</strong>':'<span>无武器</span><small>自由飞行 · 导弹规避</small>'
 }
 
@@ -50,16 +52,24 @@ export function loadoutPanel(opt,keys,duel=false){
    const supply=heat?'弹药无限　过热冷却 <b>'+rounded(mag.coolTime)+' s</b>':
     '弹仓 <b>'+mag.capacity+' 发</b>　装填 <b>'+rounded(mag.reloadTime)+' s / 发</b>'
    const note=heat?'连续 '+mag.burst+' 发过热':p.terminal?'无需锁定':''
-   const timing=(p.lock?'锁定 <b>'+lockSeconds+' s</b>　':'')+(p.keepLock?'同目标连发间隔':'发射间隔')+
+   const timing=(p.lock?'锁定 <b>'+(p.lockTime||lockSeconds)+' s</b>　':'')+(p.keepLock?'同目标连发间隔':'发射间隔')+
     ' <b>'+rounded(p.interval)+' s</b>'+(note?'　'+note:'')
    return '<button type="button" class="choice" data-pick="'+id+'" data-index="'+i+'" aria-pressed="'+active+'"'+attr+'>'+
-    '<strong>'+p.name+'<svg aria-hidden="true"><use href="#check"/></svg></strong>'+
+    '<strong>'+p.name+'</strong>'+pictogram(id)+
     '<div>'+style+((p.lock||p.terminal)?' '+(p.lock||p.terminal)+' m':'')+(p.lock?' · ±'+p.lockAngle+'°':'')+'　射程 <b>'+range+'</b></div>'+
     '<div>'+supply+'</div><div>'+timing+'</div></button>'
   }).join('')
   return '<section><h3><kbd>'+keys('Digit'+(i+1))+'</kbd>'+slotNames[i]+'<small>'+(options.length===1?'固定':options.length===3?'三选一':'二选一')+'</small></h3><div class="choices">'+cards+'</div></section>'
  }).join('')
- return '<div class="rackInfo"><b>'+frame.alias+'　'+frame.name+'</b><span>限高 '+frame.ceiling+' m</span></div>'+
-  groups+'<section id="comparison" aria-live="polite">'+comparison(opt,duel)+'</section>'+
+ const {flare,repair}=skillsFor(opt)
+ const tools=(opt.defense!==false?[['Flare','热诱弹','持续 '+flare.seconds+' s　冷却 '+flare.cooldown+' s']]:[]).concat([
+  ['Repair','快速修理',repair.seconds+' s 恢复 35　冷却 '+repair.cooldown+' s'],
+  ['Rear',frame.vtol?'后视 / 座舱自由观察':'后视','按住观察，松开回正']
+ ])
+ const utilities=tools.map(([id,label,hint])=>'<div class="rackTool">'+pictogram(id)+
+   '<div><strong>'+label+'</strong><small>'+hint+'</small></div><kbd>'+keys(id)+'</kbd></div>').join('')
+ return '<div class="rackInfo"><b>'+(opt.data210?'2.1.0　':'')+(frame.model||frame.alias)+'　'+frame.name+'</b><span>驾驶位　 /　 限高 '+frame.ceiling+' m</span></div>'+
+  '<div class="rackColumns"><div class="rackSlots">'+groups+'</div><section class="rackTools"><h3>机载设备</h3>'+utilities+'</section></div>'+
+  '<section id="comparison" aria-live="polite">'+comparison(opt,duel)+'</section>'+
   '<div class="tuneBar"><button data-action="feel">调整弹道</button><small role="status" id="loadoutState">按机型保存</small><button class="primary" data-action="close">完成</button></div>'
 }

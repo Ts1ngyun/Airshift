@@ -11,6 +11,15 @@ export function flightEffect(style){
 }
 const arrivals=new Set(Object.values(incomingModels))
 
+// These scale factors only change the artwork. The white smoke cards
+// and the wire flame never pick up a shared amber sprite.
+const silhouette=new Map([
+ [incomingModels.drift,[.92,.74,.77]],[incomingModels.pair,[.84,1,.98]],
+ [incomingModels.rush,[1.06,.46,.62]],[incomingModels.loft,[.81,.67,.92]],
+ [incomingModels.chase,[.78,.76,.8]],[incomingModels.drop,[.72,.35,.46]]
+])
+export function trailProfile(style){return silhouette.get(style)??[1,1,1]}
+
 // The pale centre and saturated amber edge stay distinct against both
 // clouds and dark rock. Use normal alpha so the halo survives a bright sky.
 function glint(){
@@ -58,16 +67,58 @@ function makeFlame(){
  const material=new T.MeshBasicMaterial({transparent:true,vertexColors:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
  return new T.Mesh(geo,material)
 }
+// Animated ribbon for the player's cursor-following visual. Its position
+// is the model's actual tail and it uses the scene depth buffer.
+function makePlume(){
+ const material=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+  uniforms:{clock:{value:0}},
+  vertexShader:`
+   varying vec2 tex;
+   void main(){
+    tex=uv;
+    vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);
+    vec2 scale=vec2(length(modelViewMatrix[0].xyz),length(modelViewMatrix[1].xyz));
+    vec2 xy=position.xy*scale;
+    xy.y-=.12*xy.x;
+    p.xy+=xy;
+    gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`
+   uniform float clock;
+   varying vec2 tex;
+   void main(){
+    float x=tex.x*2.-1.,t=clock*23.;
+    float u=abs(x),side=sign(x),phase=t+side*2.1;
+    float z=tex.y-.5+.045*sin(phase*.63+x*8.)+.021*cos(t+x*18.);
+    float wake=sin((u-.05)*3.3);
+    float grain=sin(43.*z+phase+u*13.)*.55+sin(102.*z-24.*u+phase*1.52)*.26;
+    float tail=u+grain*.122*u;
+    float taper=smoothstep(.0,.55,u)*(1.-smoothstep(.54,1.,tail));
+    float width=.057+.243*taper+.032*wake+.025*u*sin(u*23.-phase);
+    float band=abs(z)+.055*u*grain;
+    float inner=(1.-smoothstep(width*.38,width*.89,band))*(1.-smoothstep(.35,.83,tail));
+    float body=(1.-smoothstep(width*.72,width+.024,band))*(1.-smoothstep(.66,1.,tail));
+    vec3 col=mix(vec3(1.,.28,.055),vec3(1.,.65,.14),body);
+    col=mix(col,vec3(1.,.998,.872),inner);
+    float opacity=clamp(body*1.4+.2*inner,.0,1.)*(1.-smoothstep(.83,1.,u));
+    gl_FragColor=vec4(col,opacity);
+   }`
+ })
+ const plume=new T.Mesh(new T.PlaneGeometry(),material)
+ plume.frustumCulled=false
+ return plume
+}
 export function flightEffects(scene){
- const points=[],flames=[],toward=new T.Vector3()
- let count=0,hot=0,pointMat,flame
+ const points=[],flames=[],plumes=[],toward=new T.Vector3()
+ let count=0,hot=0,lit=0,pointMat,flame
  function add(o,group,name){
   o.name=name
   group.push(o);scene.add(o)
   return o
  }
  return {
-  paint(kind,model,cam,time){
+  paint(kind,model,cam,time,localWire=false,style){
    const size=model.scale.y
    if(kind==='point'){
     const mark=points[count]||add(new T.Sprite(pointMat??=glint()),points,'AIRSHIFT • gold')
@@ -75,8 +126,21 @@ export function flightEffects(scene){
     const distance=toward.subVectors(cam,model.position).length()
     // A small offset avoids burying the marker inside the curved front.
     mark.position.copy(model.position).addScaledVector(toward.normalize(),size*.068)
-    mark.scale.setScalar(distance*(.064+.009*Math.sin(time*15)))
+    // A head-on speck grows in the last part of a fly-by, then dims
+    // against the tail. Never move a camera-facing sprite through terrain.
+    const near=1-T.MathUtils.smoothstep(distance,32,186)
+    const factor=trailProfile(style)[0]*(.9+.36*near)
+    mark.scale.setScalar(distance*(.070+.003*Math.sin(time*15))*factor)
     mark.visible=true
+   }else if(localWire){
+    const obj=plumes[lit]||add(makePlume(),plumes,'AIRSHIFT • wire flame')
+    const distance=cam.distanceTo(model.position)
+    const width=distance*(.113+.009*Math.sin(time*38))
+    obj.position.set(0,-size,0).applyQuaternion(model.quaternion).add(model.position)
+    obj.scale.set(width,width*.32,1)
+    obj.material.uniforms.clock.value=time+lit*.31
+    obj.visible=distance>2.5
+    lit++
    }else if(kind==='fire'){
     const obj=flames[hot]||add((flame??=makeFlame()).clone(),flames,'AIRSHIFT • flame')
     hot++
@@ -91,7 +155,8 @@ export function flightEffects(scene){
   finish(){
    for(let i=count;i<points.length;i++)points[i].visible=false
    for(let i=hot;i<flames.length;i++)flames[i].visible=false
-   count=hot=0
+   for(let i=lit;i<plumes.length;i++)plumes[i].visible=false
+   count=hot=lit=0
   }
  }
 }

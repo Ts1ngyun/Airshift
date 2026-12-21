@@ -1,10 +1,18 @@
 {
-  "name":"airshift",
-  "version":"6.3.0",
-  "private":true,
-  "license":"MIT",
-  "type":"module",
-  "scripts":{"build":"esbuild src/main.js --bundle --loader:.md=text --minify --legal-comments=inline --outfile=airshift.js && node pack.mjs","measure":"node qa/motion-reference.mjs && node qa/motion-reference.mjs --holdout && node qa/scout-reference.mjs && node qa/measure.mjs","test":"node --test \"qa/*.test.js\""},
-  "dependencies":{"three":"0.180.0"},
-  "devDependencies":{"esbuild":"0.25.11"}
+  "name": "airshift",
+  "version": "2.1.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/entry.js --bundle --loader:=text --loader:.md=text --minify --legal-comments=inline --outfile=airshift.js && node pack.mjs",
+    "measure": "node qa/motion-reference.mjs && node qa/motion-reference.mjs --holdout && node qa/scout-reference.mjs && node qa/measure.mjs && node qa/capture-reference.mjs && node qa/input-timing.mjs && node qa/jet-reference.mjs && node qa/hover-reference.mjs && node qa/coordination.mjs",
+    "test": "node --test \"qa/*.test.js\""
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.11"
+  }
 }

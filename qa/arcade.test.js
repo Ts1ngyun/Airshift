@@ -118,6 +118,8 @@ test('direct animation curves down, ground and high arcs are distinct, loft hold
 })
 test('switching view flips warning bearings and stereo position and stops a cleared cue',()=>{
  const audio=new Sounds(),s=fresh(1),notes=[]
+ // Keep this stereo fixture away from the sector boundary.
+ s.castAngle=0
  audio.ctx={currentTime:0}
  audio.signal=(stage,pan)=>{
   notes.push({stage,pan})
@@ -135,8 +137,8 @@ test('switching view flips warning bearings and stereo position and stops a clea
  run(s,.4,'Space')
  audio.alerts(s);assert.equal(notes.length,4)
  o.passed=true;run(s,.5,'Space')
- audio.alerts(s);assert.equal(notes.length,5)
- assert.equal(audio.alertStage,'incoming')
+ audio.alerts(s);assert.equal(notes.length,4)
+ assert.equal(audio.alertStage,null)
  run(s,(incoming[1].range-o.traveled)/o.speed+dt,'Space')
- audio.alerts(s);assert.equal(audio.alertStage,null);assert.equal(notes.length,5)
+ audio.alerts(s);assert.equal(audio.alertStage,null);assert.equal(notes.length,4)
 })

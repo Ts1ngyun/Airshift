@@ -1,4 +1,5 @@
 import {floorAt,ground,roadX,roadZ,runway} from './region.js'
+import {roadAt,roads,roadSurface,coastFloor} from './coast.js'
 
 // Original scene pacing. A run eases to a full stop before the next leg.
 const pace={standard:19,runner:26,tank:11,lightTank:16,hauler:13}
@@ -32,8 +33,28 @@ function route(t){
  return {axis,heading,min:boundary(-1),max:boundary(1),dir:Math.cos(t.angle-heading)<0?-1:1}
 }
 
+function setRoadPosition(t){
+ const {distance:d,road:id}=t.patrol
+ const point=roadAt(id,d)
+ const before=roadAt(id,d-5),after=roadAt(id,d+5)
+ const heading=Math.atan2(after.x-before.x,after.z-before.z)
+ const slope=(after.y-before.y)/Math.max(.1,Math.hypot(after.z-before.z,after.x-before.x))
+ t.angle=heading+(t.patrol.dir<0?Math.PI:0)
+ t.grade=Math.atan(slope)*t.patrol.dir
+ t.pos.set(point.x,point.y+2.45,point.z)
+}
+const assignments=[1,6,0,4,3,9,2,8,7,0,11,12,null,null,null,null,null,null,null,null,5,1,10]
+function onCoast(t){
+ const id=assignments[t.i]??0
+ const p=t.patrol={min:14,max:roads[id].length-14,dir:1,heading:0,road:id}
+ const base=t.i===0?roadSurface(0,55).along:p.min+(p.max-p.min)*(.08+.84*Math.random())
+ p.distance=base
+ setRoadPosition(t)
+ if(!t.i)t.pos.set(0,coastFloor(0,55)+2.45,55)
+}
+
 function plan(s,t,p,first){
- p.from=t.pos[p.axis]
+ p.from=p.road!=null?p.distance:t.pos[p.axis]
  if(p.dir>0?p.from>=p.max:p.from<=p.min)p.dir*=-1
  else if(!first&&Math.min(p.from-p.min,p.max-p.from)>20&&Math.random()<.2)p.dir*=-1
  const speed=pace[t.kind]*[.8,1,1.2][s.difficulty]*(.82+.36*Math.random())
@@ -42,7 +63,8 @@ function plan(s,t,p,first){
  // The derivative of the cubic easing curve peaks at 1.5.
  p.duration=1.5*Math.abs(p.to-p.from)/speed
  p.startAngle=t.angle
- const delta=p.heading+(p.dir<0?Math.PI:0)-t.angle
+ const heading=p.road!=null?roadAt(p.road,p.from).angle:p.heading
+ const delta=heading+(p.dir<0?Math.PI:0)-t.angle
  p.turn=Math.atan2(Math.sin(delta),Math.cos(delta))
  // The lead car sets out at once. Some of the others are already parked
  // when the scene opens, with independent waits of up to two seconds.
@@ -63,6 +85,7 @@ export function movePatrol(s,t,dt){
  }
  const elapsed=dt*s.opt.groundPace/100
  if(t.stationary||t.respawn>0||!(elapsed>0)||!Number.isFinite(elapsed))return true
+ if(!t.patrol&&s.field?.id==='coast')onCoast(t)
  const p=t.patrol??=route(t)
  if(p.max-p.min<1e-6)return true
  if(p.elapsed===undefined)plan(s,t,p,true)
@@ -74,10 +97,13 @@ export function movePatrol(s,t,dt){
   if(p.pause)t.angle=p.startAngle+p.turn*ease(Math.min(1,p.elapsed/p.pause))
   if(p.elapsed>=p.pause){
    const u=Math.min(1,(p.elapsed-p.pause)/p.duration)
-   t.pos[p.axis]=p.from+(p.to-p.from)*ease(u)
+   const at=p.from+(p.to-p.from)*ease(u)
+   if(p.road!=null){p.distance=at;setRoadPosition(t)}
+   else t.pos[p.axis]=at
   }
   if(p.elapsed<total)break
-  t.pos[p.axis]=p.to
+  if(p.road!=null)p.distance=p.to
+  else t.pos[p.axis]=p.to
   plan(s,t,p,false)
  }
  return true
@@ -86,16 +112,19 @@ export function movePatrol(s,t,dt){
 // Start each road actor somewhere on its own drivable route. Exclude
 // the fixed calibration pass and never rotate a parked model in place.
 export function distribute(s){
- if(s.duel||!s.armed)return
+ if(s.duel||(!s.armed&&!s.exercise))return
  for(const t of s.targets){
+  if(t.patrol)continue
   if(t.airframe){
-   const agl=t.pos.y-floorAt(t.pos.x,t.pos.z)
+   const agl=t.pos.y-(s.floor??floorAt)(t.pos.x,t.pos.z)
    t.phase=(Math.random()||0)*Math.PI*2
    const f=Math.sin(t.phase)
-   t.pos.x=t.x+t.dx*f;t.pos.z=t.z+t.dz*f;t.pos.y=floorAt(t.pos.x,t.pos.z)+agl
+   t.pos.x=t.x+t.dx*f;t.pos.z=t.z+t.dz*f;t.pos.y=(s.floor??floorAt)(t.pos.x,t.pos.z)+agl
    continue
   }
-  if(t.i===0||!Object.hasOwn(pace,t.kind))continue
+  if(!Object.hasOwn(pace,t.kind))continue
+  if(s.field?.id==='coast'){onCoast(t);continue}
+  if(t.i===0)continue
   const leg=route(t)
   t.pos[leg.axis]=leg.min+(leg.max-leg.min)*(.08+.84*(Math.random()||0))
  }

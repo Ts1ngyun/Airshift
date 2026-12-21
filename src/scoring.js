@@ -2,6 +2,7 @@
 // public viewer. See 数据与靶标.md for the exact snapshot and assumptions.
 // Columns: Default, LightMiddle, Middle, LittleBird, Light, CSV35. The
 // last column is a separate, fictional cardboard target in AIRSHIFT.
+export const clearScore=500
 const columns=['light','runner','armor','air','heavy','transport','dummy']
 const tanks={
  mg762:[0,0],cannon20:[12,12],infantry:[18,18],ground:[340,340],vehicle:[70,70],wire:[200,230],

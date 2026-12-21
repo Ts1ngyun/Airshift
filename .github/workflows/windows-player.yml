@@ -1,0 +1,41 @@
+name: Windows portable player
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Download the private release and check its pinned SHA-256
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $zip = "Airshift-v$version-Windows-x64.zip"
+          $expected = (Get-Content desktop/windows.sha256 -Raw).Trim() -split '\s+'
+          if ($expected[1] -ne $zip) { throw 'Version mismatch' }
+          gh release download "v$version" -R $env:GITHUB_REPOSITORY -p $zip -D .work
+          if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
+          $hash = (Get-FileHash ".work/$zip" -Algorithm SHA256).Hash
+          if ($hash -ne $expected[0]) { throw 'ZIP checksum mismatch' }
+          Write-Host "Verified $zip $hash"
+          Expand-Archive -LiteralPath ".work/$zip" -DestinationPath .work/unpacked
+      - name: Launch Airshift.exe with a fresh profile and fly
+        shell: pwsh
+        run: |
+          npm install --prefix .work --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.0
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright install failed' }
+          $env:NODE_PATH = "$PWD\.work\node_modules"
+          node qa/portable.cjs .work/unpacked

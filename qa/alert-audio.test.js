@@ -125,7 +125,7 @@ function instrument(){
  return {audio,voices}
 }
 
-test('a live alert only stops on removal, even after X, crossing or outrunning the player',()=>{
+test('X stops the live loop immediately, a normal fly-by has a short grace interval',()=>{
  for(const reason of ['X','passed','outrun']){
   const {audio,voices}=instrument(),s=practice(1)
   assert(queueWave(s,1,1,floorAt))
@@ -140,9 +140,13 @@ test('a live alert only stops on removal, even after X, crossing or outrunning t
   audio.play(s)
   s.time+=2;audio.play(s)
   assert.equal(voices.length,3)
-  assert.equal(voices[1].stops.length,0)
-  assert.equal(audio.alertVoice.osc,voices[1])
-  assert(audio.alertVoice.osc.loop)
+  if(reason==='X')assert.equal(audio.alertVoice,null)
+  else{
+   assert.equal(voices[1].stops.length,0)
+   assert.equal(audio.alertVoice.osc,voices[1])
+   o.clearTime=.35;audio.play(s)
+   assert.equal(audio.alertVoice,null)
+  }
   s.threats.length=0;audio.play(s)
   assert.equal(voices[1].stops.length,1)
   assert.equal(voices[2].stops.length,1)

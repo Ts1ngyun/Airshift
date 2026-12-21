@@ -1,13 +1,15 @@
 // Offline derivatives of the supplied Viewer fleet. Create only the models
 // that occur in the current session, sharing geometry and maps across actors.
 import * as T from 'three'
+import {driveExhaust} from './jet-effects.js'
+import {airframeFinish} from './paintwork.js'
 import {inflateSync} from 'three/addons/libs/fflate.module.js'
 import fleet from '../assets/fleet.json' with {type:'json'}
 import {tiltPod,swivel} from './airframes.js'
 import {paint,rod,batch} from './models.js'
 
 const templates=new Map(),maps=new Map()
-function geometry({count,faces,data}){
+export function geometry({count,faces,data}){
  const bytes=inflateSync(Uint8Array.from(atob(data),c=>c.charCodeAt(0)))
  const Index=count>=65536?Uint32Array:Uint16Array
  const indices=new Index(bytes.buffer,bytes.byteOffset,faces*3)
@@ -38,7 +40,8 @@ function template(id,size,roadY){
  root.name='viewer:'+id
  root.add(pose);pose.add(shell)
  for(const batch of fleet.frames[id].parts){
-  const m=new T.Mesh(geometry(batch),material(batch))
+  const paintLayer=material(batch)
+  const m=new T.Mesh(geometry(batch),roadY==null?airframeFinish(paintLayer,id==='jet'):paintLayer)
   m.castShadow=m.receiveShadow=!batch.glass
   if(batch.joint!=='body'){
    m.name=batch.joint
@@ -99,16 +102,18 @@ export function viewerInstance(id,size,roadY){
  const find=name=>group.getObjectByName(name)
  const rotor=find('rotor'),tail=find('tail'),exhaust=find('exhaust'),plume=find('plume')
  const pods=id==='transport'?[-1,1].map(d=>({pod:find('pod'+d),blade:find('blade'+d),d})):[]
- return {group,animate({time,vtolBlend,throttle=0,boost}){
+ if(plume)plume.material=plume.material.clone()
+ return {group,animate(s){
+  const {time,vtolBlend}=s
   if(rotor)rotor.rotation.y=time*28
   if(tail)tail.rotation.z=time*41
   for(const {pod,blade,d} of pods){
    pod.rotation.x=(vtolBlend??1)*Math.PI/2
-   blade.rotation.y=d*time*31
+   blade.rotation.y=d*(s.rotorMotion?.blade??time*31)
   }
   if(exhaust){
    exhaust.rotation.x=(vtolBlend??0)*Math.PI/2
-   plume.scale.z=(.6+Math.max(0,throttle)*.8+(boost?1.4:0))*(1+.055*Math.sin(time*76))
+   driveExhaust(plume,s)
   }
  }}
 }

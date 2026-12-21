@@ -69,8 +69,8 @@ test('mouse axis, inverse pitch and sensitivity are applied',()=>{
  }
  assert(a.yaw>b.yaw&&b.bank>a.bank);assert(a.pitch<0&&b.pitch>0);assert(c.yaw<a.yaw)
 })
-test('tilt, turn, brake and reset keep flight inside the valley',()=>{
- const s=fresh(0,1,0,{startHeight:70})
+test('assisted tilt, turn, brake and reset keep flight inside the valley',()=>{
+ const s=fresh(0,1,0,{startHeight:70,autoCorrect:true})
  run(s,.6,'KeyD','KeyE');assert(s.yaw>0&&s.bank>0)
  run(s,10,'KeyW','ShiftLeft');assert(s.pos.y-floorAt(s.pos.x,s.pos.z)<=s.frame.ceiling)
  s.reset();assert.equal(s.time>10,true);assert.equal(s.pos.y,74)

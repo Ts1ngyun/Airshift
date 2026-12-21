@@ -1,3 +1,4 @@
+import {f35Instance} from './f35n.js'
 import {viewerInstance} from './viewer-fleet.js'
 import {Box3,Group,LoadingManager,Vector3} from 'three'
 import {clone as cloneTree} from 'three/addons/utils/SkeletonUtils.js'
@@ -241,6 +242,7 @@ export function clearLocalModel(frame){
 // Transforms belong to individual scene actors. Geometry and materials are
 // shared by the slot and released only once, when its file is replaced.
 export function instanceFor(id,opt){
+ if(id==='jet'&&opt.data210&&opt.modelDetail==='viewer')return f35Instance()
  if(opt.modelDetail==='viewer')return viewerInstance(id,size[id],pavement[id])
  if(opt.modelDetail!=='local')return null
  const model=localModel(id)

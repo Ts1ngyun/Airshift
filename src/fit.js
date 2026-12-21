@@ -1,4 +1,4 @@
-import {Flight,floorAt} from './flight.js'
+import {Flight} from './flight.js'
 import {craft} from './tuning.js'
 import {keyName} from './bindings.js'
 
@@ -12,7 +12,7 @@ const tests=[
 // The 60 s horizon covers the slowest permitted 90-degree left roll.
 function simulate(opt,test){
   const sim=new Flight(1,1,0,opt)
-  const start=floorAt(0,0)+260
+  const start=sim.floor(0,0)+260
   sim.pos.set(0,start,0)
   sim.vel.set(0,0,0)
   sim.vertical=true

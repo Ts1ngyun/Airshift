@@ -1,3 +1,4 @@
+import {weaponBase} from './client210.js'
 import {magazineMode} from './magazine.js'
 import {equipment,racks} from './tuning.js'
 
@@ -18,13 +19,13 @@ function axes(id){
  return ['speed','rate',...(hasDrop(id)?['drop']:[]),magazineMode(id)==='ammo'?'reload':'cooling',
   ...(equipment[id].lock?['lockAngle','lockDistance']:[])]
 }
-function field(id,axis){
- const [label,min,limit,unit='%']=ranges[axis],p=equipment[id]
+function field(id,axis,opt){
+ const [label,min,limit,unit='%']=ranges[axis],p=weaponBase(opt,id,equipment[id])
  const max=axis==='lockDistance'?Math.min(p.range,limit):limit
  const initial=axis==='lockDistance'?p.lock:axis==='lockAngle'?p.lockAngle:100
  return {label,min,max,unit,initial}
 }
-export function feelFrom(saved){
+export function feelFrom(saved,data210=false){
  const result={}
  if(!record(saved))return result
  for(const [frame,slots] of Object.entries(racks)){
@@ -33,7 +34,7 @@ export function feelFrom(saved){
   for(const id of slots.flat()){
    if(!record(source[id]))continue
    for(const axis of axes(id)){
-    const n=source[id][axis],{min,max,initial}=field(id,axis)
+    const n=source[id][axis],{min,max,initial}=field(id,axis,{airframe:frame,data210})
     if(!Number.isInteger(n)||n<min||n>max||n===initial)continue
     result[frame]??={}
     result[frame][id]??={speed:100,drop:100}
@@ -52,12 +53,12 @@ export function setFeel(opt,id,axis,value){
   if(!axes(id).includes(axis))return
   items[id]={...items[id],[axis]:value}
  }
- opt.feel=feelFrom({...opt.feel,[frame]:items})
+ opt.feel=feelFrom({...opt.feel,[frame]:items},opt.data210)
 }
 export function feelFields(opt,id){
  const current=opt.feel?.[opt.airframe]?.[id]
  return axes(id).map(axis=>{
-  const {min,max,label,unit,initial}=field(id,axis)
+  const {min,max,label,unit,initial}=field(id,axis,opt)
   return {id:'feel-'+id+'-'+axis,item:id,axis,label,value:current?.[axis]??initial,min,max,unit}
  })
 }

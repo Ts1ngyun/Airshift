@@ -1,15 +1,16 @@
 import {alertList,laserIntro} from './alert-state.js'
+import {flightClips} from '../assets/audio/flight-clips.js'
 import {recording} from './recordings.js'
 
 function activeCue(s,laser){
- if(!s.armed||!s.locked||s.rear||s.lockTime<=0||s.profile?.terminal)return null
+ if(s.phase>0||!s.armed||!s.locked||s.rear||s.lockTime<=0||s.profile?.terminal)return null
  const ready=s.lockTime>=1
  const stage=laser?(ready?'laserReady':'laserSeek'):(ready?'ready':'seek')
  return {stage,object:s.locked,local:true}
 }
 function panFor(s,o){
  const x=o.pos.x-s.pos.x,z=o.pos.z-s.pos.z
- const yaw=s.yaw+(s.freeLook?s.lookYaw:0)
+ const yaw=s.yaw+((s.freeLook||s.headReturn)?s.lookYaw:0)
  return (s.rear?-.83:.83)*(x*Math.cos(yaw)+z*Math.sin(yaw))/Math.max(1,Math.hypot(x,z))
 }
 
@@ -129,8 +130,9 @@ export class Sounds{
   if(!this.ctx||!this.enabled||this.muted)return
   if(this.preview)this.stopPreview()
   const now=this.ctx.currentTime
-  this.motor.gain.setTargetAtTime(.123+Math.abs(s.throttle)*.056,now,.2)
-  this.base.frequency.setTargetAtTime(62+(1-s.vtolBlend)*63+s.throttle*6+s.vel.length()*.12,now,.1)
+  const power=s.jetEngine?.power??s.drivePower??s.throttle
+  this.motor.gain.setTargetAtTime(.123+Math.abs(power)*.056,now,.2)
+  this.base.frequency.setTargetAtTime(62+(1-s.vtolBlend)*63+power*6+s.vel.length()*.12,now,.1)
   this.filter.frequency.setTargetAtTime(500+s.vel.length()*13,now,.26)
   this.alerts(s)
  }
@@ -230,7 +232,12 @@ export class Sounds{
  }
  effect(id,pan=0,amount=1){
   if(!Object.hasOwn(effects,id))return
-  if(!this.effects.has(id))this.effects.set(id,renderEffect(this.ctx,id))
+  if(!this.effects.has(id)){
+   if(id==='hit'||id==='destroy'||Object.hasOwn(flightClips,id)){
+    const {buffer,gain}=recording(this.ctx,id)
+    this.effects.set(id,{buffer,level:Object.hasOwn(flightClips,id)?effects[id][5]:gain})
+   }else this.effects.set(id,renderEffect(this.ctx,id))
+  }
   const {buffer,level}=this.effects.get(id)
   const voice=this.ctx.createBufferSource(),amp=this.ctx.createGain()
   const n=++this.beat,rate=1+.04*Math.sin(n*2.39)
@@ -274,7 +281,12 @@ export class Sounds{
  event(name,data,s){
   if(!this.ctx||!this.enabled||this.muted)return
   switch(name){
-   case 'hit':case 'burst':case 'dust':
+   case 'hit':
+    if(s?.time!=null&&this.contactSession===s&&s.time-this.contactAt<.067)break
+    this.contactSession=s;this.contactAt=s?.time
+    this.effect('hit')
+    break
+   case 'burst':case 'dust':
     this.effect(name,data&&s?.pos?panFor(s,{pos:data}):0)
     break
    case 'marked':this.announce('marked');break
@@ -290,6 +302,7 @@ export class Sounds{
     break
    case 'impact':case 'crash':this.tone(145,36,.6,.39,'sawtooth');break
    case 'shift':
+    this.clearAlert()
     for(const d of [-1,1])this.effect('shift',d*.8,.68)
     break
    case 'repair':

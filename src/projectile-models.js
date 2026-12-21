@@ -84,6 +84,7 @@ export function projectileGeometry(style){
  g.setIndex(indices)
  g.computeVertexNormals()
  g.attributes.normal.array.set(smooth)
+ g.scale(.74,1,.74)
  g.computeBoundingSphere()
  return g
 }

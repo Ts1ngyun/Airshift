@@ -356,7 +356,7 @@ function attitude(c,s,p){
  label(c,deg(bank),44,22,16,p.accent)
 }
 function controls(c,s,p){
- const throttle=clamp(s.throttle||0,-1,1)
+ const throttle=clamp(s.drivePower??s.throttle??0,-1,1)
  const angle=throttle*pi*.72
  c.save();c.translate(-39,0)
  for(let i=-10;i<=10;i++){
@@ -500,9 +500,34 @@ export function drawCockpit(ctx,s,w,h,alpha=1){
  // A small amount of lateral inertia. Keep the actual sight fixed on the HUD.
  const dx=Math.tanh((s.rollRate||0)*.7+(s.turn||0)*.35)*4.8
  const dy=Math.tanh((s.pitchRate||0)*.85)*3.8
- ctx.translate(dx,dy)
- const pan=s.freeLook?-w*.91*Math.tanh(s.lookYaw*.78):0
- if(s.freeLook){
+ const looking=s.freeLook||s.headReturn
+ if(id==='jet'&&s.jetMotion&&s.opt?.motionCurve==='recorded'){
+  // Pivot the instrument coaming around the pilot's line of sight.
+  // Keep the collimated HUD and look controls in their own frames.
+  const v=s.jetMotion
+  const strength=(s.opt.follow??100)*.01*(1-s.zoom*.73)
+  const weight=looking?1-clamp(Math.hypot(s.lookYaw,s.lookPitch)*2.2,0,1):1
+  const movement=strength*weight
+  const shake=s.opt.shake?(.14*v.burn+.32*v.shudder)*Math.sin(43*s.time):0
+  let roll=clamp(.061*v.roll+.065*v.yaw,-.089,.089)*movement
+  let offset=clamp(v.yaw*.105+.008*v.roll,-.056,.056)*w*movement
+  let pitch=clamp(-.059*v.pitch,-.044,.044)*h*movement
+  if(v.rig){
+   const r=v.rig
+   const lean=r.FPPRollTargetRotationOffset*r.FPPRollTargetRotationScalarOffsetWithPitch
+   const nod=r.FPPPitchTargetRotationOffset+r['FPPPitchVelocityTargetRotationOffset[0]']
+   roll+=(clamp((r.FPPCamRollRotOffset-.55*lean)*pi/360,-.081,.081)*movement-roll)*r.weight
+   offset+=(-r.FPPRightTargetOffsetWithAngularVelocity*.007*w*movement-offset)*r.weight
+   pitch+=(clamp(-nod*.006,-.04,.04)*h*movement-pitch)*r.weight
+  }
+  // Overscan covers the screen corners at maximum lean.
+  const scale=1+movement*.14
+  ctx.translate(w/2+offset,h/2+pitch+shake)
+  ctx.rotate(roll)
+  ctx.scale(scale,scale);ctx.translate(-w/2,-h/2)
+ }else ctx.translate(dx,dy)
+ const pan=looking?-w*.91*Math.tanh(s.lookYaw*.78):0
+ if(looking){
   frame.panorama??=bake(id,w,h,scale,true)
   frame=frame.panorama
   const rise=h*.36*Math.sin(s.lookPitch)
@@ -514,7 +539,7 @@ export function drawCockpit(ctx,s,w,h,alpha=1){
  }
  ctx.drawImage(frame.surface,-9,-9,w+18,h+18)
  if(frame.vsi)needle(ctx,s,frame.vsi)
- if(frame.panel&&!s.armed&&s.time>=12)navigation(ctx,s,cabins[id],w,h,frame.depth)
+ if(frame.panel&&!s.armed&&s.time>=12&&s.opt.alertLayout==='classic')navigation(ctx,s,cabins[id],w,h,frame.depth)
  const panel=frame.panel
  if(panel)for(const dir of [-1,1]){
   ctx.save();panelPose(ctx,panel,dir,w)
@@ -525,7 +550,7 @@ export function drawCockpit(ctx,s,w,h,alpha=1){
   poly(ctx,[-86,-45,86,-45,86,-29,-86,9],'#c7f4ff0c')
   ctx.restore()
  }
- if(s.freeLook){
+ if(looking){
   ctx.restore()
   sideJoin(ctx,id,w,h,pan)
  }

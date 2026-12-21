@@ -21,12 +21,14 @@ test('the two stationary AA units have independent heat, distance timing, interr
  move(1)
  near(s.effects[0].duration,.5)
  assert.equal(cards.aa.speed,800)
- near(a.sceneTurn.mag.heat,.25)
+ near(a.sceneTurn.mag.heat,1/cards.aa.burst)
  s.blocked=()=>true
- move(65);assert(a.sceneTurn.mag.heat<.25)
+ move(65);assert(a.sceneTurn.mag.heat<1/cards.aa.burst)
  move(240)
  s.blocked=()=>false
  move(120)
+ assert(!a.sceneTurn.mag.hot&&a.sceneTurn.mag.heat>4/cards.aa.burst)
+ for(let i=0;i<450&&!a.sceneTurn.mag.hot;i++)move(1)
  assert(a.sceneTurn.mag.hot)
  assert.notEqual(a.sceneTurn.mag,b.sceneTurn?.mag)
  const clock=a.sceneTurn.mag.heat*cards.aa.coolTime
@@ -35,7 +37,7 @@ test('the two stationary AA units have independent heat, distance timing, interr
  near(a.sceneTurn.mag.heat*cards.aa.coolTime,clock-1.5)
  move(Math.round((clock-1.5)*100))
  assert(!a.sceneTurn.mag.hot)
- near(a.sceneTurn.mag.heat,.25)
+ near(a.sceneTurn.mag.heat,1/cards.aa.burst)
  s.reset()
  assert.equal(a.sceneTurn,null)
 })

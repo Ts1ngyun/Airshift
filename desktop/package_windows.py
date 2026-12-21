@@ -31,7 +31,10 @@ def make(runtime, output):
         assert source.read('version').decode().strip() == RUNTIME
         with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, compresslevel=7) as z:
             z.writestr(NAME+'README.txt', (HERE/'README.txt').read_text(encoding='utf8').replace('\n','\r\n').encode('utf-8-sig'))
-            notices = [ROOT/'LICENSE', ROOT/'NOTICE.md', ROOT/'assets'/'THREE-LICENSE.txt',
+            notice_text = '\n'.join(line.lstrip('# ') for line in (ROOT/'DISCLAIMER.md').read_text(encoding='utf8').splitlines())
+            notice_bytes = notice_text.replace('\n','\r\n').encode('utf-8-sig')
+            z.writestr(NAME+'游玩须知与免责声明.txt', notice_bytes)
+            notices = [ROOT/'LICENSE', ROOT/'NOTICE.md', ROOT/'DISCLAIMER.md', ROOT/'2.1.0-数据对照.md', ROOT/'assets'/'THREE-LICENSE.txt',
                        ROOT/'assets'/'audio'/'README.md', ROOT/'数据与靶标.md', *sorted((ROOT/'LICENSES').glob('*.txt'))]
             for notice in notices:
                 z.write(notice, NAME+'Airshift-Licenses/'+notice.relative_to(ROOT).as_posix())
@@ -47,6 +50,11 @@ def make(runtime, output):
                 z.write(path, APP+path.name)
     with zipfile.ZipFile(output) as z:
         assert z.testzip() is None
+        assert z.read(NAME+'游玩须知与免责声明.txt') == notice_bytes
+        assert 'GitHub @Ts1ngyun' in notice_text
+        assert 'AIRSHIFT '+VERSION in z.read(NAME+'README.txt').decode('utf-8-sig')
+        html = z.read(APP+'Airshift.html').decode('utf8')
+        assert 'AIRSHIFT '+VERSION in html and 'id="pilotNotice"' in html
         for notice in notices:
             assert z.read(NAME+'Airshift-Licenses/'+notice.relative_to(ROOT).as_posix()) == notice.read_bytes()
         assert json.loads(z.read(APP+'package.json'))['version'] == VERSION

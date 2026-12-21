@@ -142,7 +142,7 @@ test('side profiles stay slender and a distant end view gains only uniform scale
   for(let i=0;i<position.count;i++){
    radius=Math.max(radius,Math.hypot(position.getX(i),position.getZ(i)))
   }
-  assert(radius<.25,style.shape)
+  assert(radius<.185,style.shape)
   assert.equal(draw(20,0),draw(0,20))
   const side=draw(540,0),end=draw(0,540)
   const narrow=style===incomingModels.drop||style===incomingModels.float
@@ -150,6 +150,7 @@ test('side profiles stay slender and a distant end view gains only uniform scale
   if(narrow)assert(end>side*2)
   assert.equal(end,draw(0,2000))
   assert.equal(side,draw(0,-540))
+  assert(side<4.2*style.length)
  }
 })
 

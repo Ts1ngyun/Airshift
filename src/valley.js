@@ -1,3 +1,5 @@
+import {pavementNetwork} from './pavement.js'
+import {coastGround} from './coast.js'
 import * as T from 'three'
 import {stalls,glintSites} from './region.js'
 import {vec,clamp,smooth} from './flight.js'
@@ -13,15 +15,29 @@ function noise(x,z){
  return (hash(i,j)*(1-s)+hash(i+1,j)*s)*(1-t)+(hash(i,j+1)*(1-s)+hash(i+1,j+1)*s)*t
 }
 const {x:reachX,z:reachZ}=terrainEdge
-function mountain(x,z){
- const mask=smooth(0,670,Math.max(Math.abs(x)-reachX,Math.abs(z)-reachZ))
- if(mask===0)return ground(x,z)
- const acc=(d)=>Math.abs(noise(x/d,z/d)-.5)
- const ridge=1.06-acc(480)*1.33-acc(185)*.52-acc(62)*.26-acc(25)*.13
- return T.MathUtils.lerp(ground(x,z),(400+530*noise(x/850,z/850))*ridge,mask)
+function mountain(x,z,coastal=false){
+ const margin=Math.max(Math.abs(x)-reachX,Math.abs(z)-reachZ)
+ if(margin<=0)return coastal?coastGround(x,z):ground(x,z)
+ if(coastal&&x<-reachX)return -8
+ // Offset the watershed from the edges of the rectangular flight area.
+ // Sample broad, rotated ridges on the progressively coarser outer mesh.
+ const u=.8*x+.6*z,v=.8*z-.6*x
+ const warp=noise(u/398,v/398)-.5
+ const mask=smooth(0,870+420*warp,margin)
+ const crest=1-Math.abs(2*noise((u+warp*186)/640,v/540)-1)
+ const spur=1-Math.abs(2*noise(v/252,(u+warp*80)/278)-1)
+ const peak=120+390*crest+171*spur+180*warp+290*smooth(780,1700,margin)
+ if(coastal){
+  const back=noise((u+warp*213)/790,v/743)
+  const ridge=noise(v/375+back*1.2,u/243)
+  const chain=16+93*crest+54*spur+76*back+smooth(650,2200,margin)*(84+195*back+103*crest+137*ridge)
+  const edge=x+238*warp+182*(noise(u/316,v/451)-.5)
+  return T.MathUtils.lerp(coastGround(x,z),-9+(chain+9)*smooth(-901,-43,edge),mask)
+ }
+ return T.MathUtils.lerp(ground(x,z),peak,mask)
 }
 // A repeatable layered surface gives the player ground motion cues at low altitude.
-function surface(size,tiles,contrast){
+function surface(size,tiles,contrast,vapor=false){
  const bytes=new Uint8Array(size*size*4)
  const rng=seedRandom(323311)
  const layers=[4,8,16,32,64,128].map(scale=>{
@@ -34,9 +50,9 @@ function surface(size,tiles,contrast){
   }
  })
  for(let i=0;i<size*size;i++){
-  let n=(rng()-.5)*.43
-  for(let j=0;j<layers.length;j++)n+=layers[j](i%size/size,Math.floor(i/size)/size)*(.8-j*.075)
-  const b=clamp(204+n*contrast,36,255)
+  let n=(rng()-.5)*(vapor?.025:.43)
+  for(let j=0;j<layers.length;j++)n+=layers[j](i%size/size,Math.floor(i/size)/size)*(vapor?.95*.60**j:.8-j*.075)
+  const b=clamp((vapor?177:204)+n*contrast,36,255)
   bytes[i*4]=bytes[i*4+1]=bytes[i*4+2]=b;bytes[i*4+3]=255
  }
  const texture=new T.DataTexture(bytes,size,size)
@@ -46,39 +62,45 @@ function surface(size,tiles,contrast){
  texture.needsUpdate=true
  return texture
 }
-function landscape(root,rand){
+export function landscape(root,rand,finish=null,waterShadow=null){
+ const coastal=!!finish
  const rim=40,nx=2*(reachX/cell+rim),nz=2*(reachZ/cell+rim)
  const geo=new T.PlaneGeometry(nx*cell,nz*cell,nx,nz)
  geo.rotateX(-PI/2)
  const p=geo.attributes.position,col=[]
- const low=new T.Color(0xbfa670),rock=new T.Color(0x816855),snow=new T.Color(0xe6e6dc)
- const color=new T.Color(),greens=new T.Color(0x3c6948)
+ const low=new T.Color(0xa18d66),rock=new T.Color(0x6c645d),snow=new T.Color(0xbab6a9)
+ const color=new T.Color(),greens=new T.Color(0x426d45)
+ const straw=new T.Color(0x948365),shale=new T.Color(0x49535a)
  // Stretch only the distant mesh rows. All quality levels share the exact
  // same triangles inside the valley and its chase camera margin.
- const extend=(v,limit)=>v+Math.sign(v)*.025*Math.max(0,Math.abs(v)-limit)**2
+ const extend=(v,limit)=>v+Math.sign(v)*.048*(Math.max(0,Math.abs(v)-limit)/cell)**3
  for(let i=0;i<p.count;i++){
   const x=extend(p.getX(i),reachX),z=extend(p.getZ(i),reachZ)
-  const far=smooth(750,1150,Math.max(Math.abs(x)-reachX,Math.abs(z)-reachZ))
-  let h=mountain(x,z)
-  if(far)h=h*(1-far)+far*(80+530*noise(x/440,z/440)+180*noise(x/220,z/220))
+  const h=mountain(x,z,coastal)
   p.setXYZ(i,x,h,z)
   geo.attributes.uv.setXY(i,.5+x/4850,.5-z/4850)
-  const n=noise(x/122,z/133)*.69+noise(x/41,z/53)*.31
-  color.copy(low).lerp(greens,smooth(.16,.87,n)).lerp(rock,smooth(105,320,h+n*64))
+  const n=noise(x/167,z/188)*.61+noise(x/41,z/53)*.39
+  if(coastal){
+   color.set(0x777064).lerp(straw,smooth(.16,.51,n))
+    .lerp(shale,smooth(.46,.76,n))
+    .lerp(greens,smooth(.70,.91,n)*.22)
+  }
+  else color.copy(low).lerp(greens,smooth(.12,.80,n)).lerp(rock,smooth(105,320,h+n*64))
   color.lerp(snow,smooth(365,580,h+n*79))
-  if(h<4)color.set(0xaeab8b)
+  if(h<4)color.set(coastal?0x77756d:0xaeab8b)
   color.multiplyScalar(.9+.18*rand())
   col.push(color.r,color.g,color.b)
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(col,3))
  geo.computeVertexNormals()
  const normal=geo.attributes.normal,tint=geo.attributes.color
- const cliff=new T.Color(0xa98f78),ambient=new T.Color(0x233643)
+ const shoulder=new T.Color(0x887d67)
+ const cliff=new T.Color(coastal?0x626975:0x99887a),ambient=new T.Color(0x1c3648)
  // Slope-based lithology separates forested benches from bare rock walls.
  // Bake contact shading into vertex colours so low quality keeps depth.
  for(let j=1;j<nz;j++)for(let i=1;i<nx;i++){
   const k=i+j*(nx+1),h=p.getY(k),up=normal.getY(k)
-  const slope=smooth(.11,.80,1-up)
+  const slope=coastal?smooth(.008,.195,1-up):smooth(.11,.80,1-up)
   const strata=Math.sin(h*.142+p.getX(k)*.022+p.getZ(k)*.007)
   const basin=.25*(p.getY(k-1)+p.getY(k+1)+p.getY(k-nx-1)+p.getY(k+nx+1))-h
   // Directional self-shadow baked from the actual height field. The
@@ -87,18 +109,35 @@ function landscape(root,rand){
   for(const r of [1,2,3,5,8,12,16,21,27,35]){
    const u=i+r,v=j-Math.round(.78*r)
    if(u>=nx||v<=0)break
-   horizon=Math.max(horizon,(p.getY(u+v*(nx+1))-h)/(cell*1.27*r))
+   const m=u+v*(nx+1),dx=p.getX(m)-p.getX(k),dz=p.getZ(m)-p.getZ(k)
+   horizon=Math.max(horizon,(p.getY(m)-h)/Math.sqrt(dx*dx+dz*dz))
   }
   const shade=smooth(.78,1.42,horizon)
-  const occ=smooth(-1,10,basin)
-  const dim=(1-.46*occ)*(1+slope*.17*strata)
+  const footprint=(p.getX(k+1)-p.getX(k-1)+p.getZ(k+nx+1)-p.getZ(k-nx-1))/(4*cell)
+  const occ=smooth(-1,10,basin/footprint)
+  const dim=(1-.46*occ)*(1+slope*.14*strata/footprint)
   color.fromBufferAttribute(tint,k).lerp(cliff,slope*.91).multiplyScalar(dim)
-  color.lerp(ambient,.54*shade)
+  color.lerp(ambient,(coastal?.80:.54)*shade)
   const cloud=noise(p.getX(k)/477,p.getZ(k)/493)
-  color.multiplyScalar(.65+.56*smooth(.19,.81,cloud))
+  if(coastal){
+   const sun=smooth(.23,.76,cloud)
+   color.multiplyScalar(.68+.57*sun)
+   color.r*=.52+.40*sun
+   color.g*=.68+.27*sun
+   color.b*=.98+.06*sun
+  }else color.multiplyScalar(.55+.61*smooth(.19,.81,cloud))
+  // Weathered gravel shoulders tie the paved network into the valley floor.
+  const x=p.getX(k),z=p.getZ(k)
+  if(!coastal&&h>3.6&&h<9&&Math.abs(x)<608&&Math.abs(z)<813){
+   let margin=100
+   for(const a of roadX)margin=Math.min(margin,Math.abs(x-a))
+   for(const a of roadZ)margin=Math.min(margin,Math.abs(z-a))
+   color.lerp(shoulder,(1-smooth(10,24+noise(x/52,z/46)*11,margin))*.57)
+  }
   tint.setXYZ(k,color.r,color.g,color.b)
  }
  const material=new T.MeshLambertMaterial({vertexColors:true,map:surface(512,27,128)})
+ material.customProgramCacheKey=()=>coastal?'coast-ground-v1':'valley-ground-v1'
  // Project the same material from three axes. On a vertical cliff an
  // overhead-only UV would stretch one texel over the full height.
  material.onBeforeCompile=shader=>{
@@ -112,20 +151,31 @@ function landscape(root,rand){
    vec3 w=rockNormal*rockNormal;
    w*=w;
    w/=max(0.001,w.x+w.y+w.z);
-   float stone=texture2D(map,p.zy/vec2(109.,67.)).r*w.x
-              +texture2D(map,vMapUv).r*w.y
-              +texture2D(map,p.xy/vec2(109.,67.)).r*w.z;
+   // Bend the short texture axes with longer wavelengths. Roads and
+   // shorelines below use unmodified world coordinates.
+   mat2 turn=mat2(.823,.568,-.568,.823);
+   vec2 strata=turn*p.xz;
+   vec2 warp=vec2(texture2D(map,strata/346.+.13).r,
+                  texture2D(map,p.xz/271.+.55).r)-.72;
+   vec2 bedrock=strata+warp*7.5;
+   vec2 grainUV=turn*bedrock;
+   float stone=texture2D(map,p.zy/vec2(109.,67.)+warp*.08).r*w.x
+              +texture2D(map,vMapUv+warp*.135).r*w.y
+              +texture2D(map,p.xy/vec2(109.,67.)+warp*.075).r*w.z;
    float steep=1.-w.y;
    vec2 wall=vec2(dot(p.xz,vec2(.71,.86)),p.y);
-   vec2 details=wall;
-   float fleck=mix(texture2D(map,p.xz/28.).r,texture2D(map,details/28.).r,steep);
-   float lichen=mix(texture2D(map,p.xz/23.).r,texture2D(map,details/vec2(19.,36.)+(stone-.7)*.12).r,steep);
-   float grit=mix(texture2D(map,p.xz/6.1).r,texture2D(map,details/6.1).r,steep);
+   vec2 details=wall+warp*4.;
+   float fleck=mix(texture2D(map,bedrock/vec2(31.,19.)).r,texture2D(map,details/28.).r,steep);
+   float lichen=mix(texture2D(map,grainUV/vec2(26.,42.)).r,texture2D(map,details/vec2(19.,36.)+(stone-.7)*.12).r,steep);
+   float grit=mix(texture2D(map,(grainUV+warp*2.)/6.1).r,texture2D(map,details/6.1).r,steep);
    float level=p.y+.083*p.x+.055*p.z+sin(p.x*.027+p.z*.018)*2.+(stone-.7)*4.+(fleck-.8)*1.75;
-   float seam=sin(level*.51)*.10+sin(level*1.47)*.075+sin(level*3.5)*.04;
-   float dark=1.-smoothstep(.03,.32,abs(sin(level*.354)));
-   float grain=clamp(stone*.96+.76*(fleck-.68)+.78*(grit-.77),.23,1.25);
-   float crags=clamp(grain*1.18+seam-.16-.22*dark+.37*(lichen-.8),.17,1.23);
+   float footprint=fwidth(level);
+   float seam=sin(level*.51)*.10*(1.-smoothstep(1.,6.,footprint))
+             +sin(level*1.47)*.075*(1.-smoothstep(.5,2.,footprint))
+             +sin(level*3.5)*.04*(1.-smoothstep(.25,.9,footprint));
+   float dark=(1.-smoothstep(.03,.32,abs(sin(level*.354))))*(1.-smoothstep(.35,2.7,footprint));
+   float grain=clamp(stone*.96+.64*(fleck-.68)+.49*(grit-.77),.26,1.25);
+   float crags=clamp(grain*1.1+seam-.11-.17*dark+.29*(lichen-.8),.17,1.23);
    vec3 tint=mix(vec3(.65,.83,.69),vec3(1.14,1.03,.88),smoothstep(.48,.86,lichen));
    diffuseColor.rgb*=tint*mix(grain,crags,steep);
    diffuseColor.rgb+=vec3(.026,.042,.062)*steep*(1.-crags);
@@ -133,12 +183,38 @@ function landscape(root,rand){
    diffuseColor.rgb*=1.-.44*wet;
    float contact=texture2D(ambientStamps,p.xz/3328.+.5).r;
    diffuseColor.rgb*=mix(vec3(.30,.4,.49),vec3(1.),contact);`)
+  if(coastal){
+   shader.uniforms.coastAtlas={value:finish}
+   shader.fragmentShader='uniform sampler2D coastAtlas;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    float scrape=texture2D(map,(grainUV+p.y*.21)/vec2(164.,59.)+.54).r;
+    float field=mix(.68,1.26,smoothstep(.42,.94,scrape-.15*dark));
+    float barren=smoothstep(.22,.92,steep+(1.-smoothstep(.46,.81,scrape))*.61);
+    float ridge=clamp((crags-.65)*.72+.4*(stone-.6)+.5*grit,.13,1.21);
+    diffuseColor.rgb=mix(diffuseColor.rgb*field,vec3(.115,.146,.17)*ridge,barren*.59);
+    diffuseColor.rgb+=vec3(.005,.01,.014)*(1.-steep);
+    vec4 overlay=texture2D(coastAtlas,rockPoint.xz/vec2(2400.,3000.)+.5);
+    vec3 layer=overlay.rgb*(.7+.44*grit+.18*(stone-.7))*mix(.5,1.,contact);
+    diffuseColor.rgb=mix(diffuseColor.rgb,layer,overlay.a);
+    float weather=texture2D(map,strata/vec2(574.,902.)+warp*.08).r;
+    float shadow=smoothstep(.31,.95,weather+warp.x*.42);
+    diffuseColor.rgb*=mix(vec3(.51,.67,.79),vec3(1.19,1.12,1.02),shadow);
+    // Weathered ledges and pale chips catch light along the cliff.
+    float mineral=smoothstep(.57,.91,stone*.45+lichen*.31+fleck*.24);
+    diffuseColor.rgb*=mix(.8,1.15,mineral);
+    diffuseColor.rgb+=vec3(.027,.029,.028)*steep*mineral*contact;
+   `)
+  }
  }
  const terrain=mesh(root,geo,material)
  terrain.receiveShadow=true
  function distantIndex(stride){
-  const step=(i,n)=>i<rim||i>=n-rim?stride:1
-  const count=n=>(n-2*rim)+2*rim/stride
+  // Retain the near foothills on low; skip more rows beyond the first ridge.
+  const step=(i,n)=>{
+   const r=Math.min(i,n-1-i)
+   return r>=rim?1:r>=rim-20?Math.min(2,stride):stride
+  }
+  const count=n=>n-2*rim+40/stride+40/Math.min(2,stride)
   const indices=new Uint32Array(count(nx)*count(nz)*6)
   let k=0
   for(let j=0;j<nz;j+=step(j,nz)){
@@ -152,10 +228,26 @@ function landscape(root,rand){
   return new T.BufferAttribute(indices,1)
  }
  const indices={low:distantIndex(4),auto:distantIndex(2),high:geo.index}
- const water=mesh(root,new T.PlaneGeometry(990,4190),new T.ShaderMaterial({
-  uniforms:{uTime:{value:0},chop:{value:material.map}},
+ // One compact depth map follows the existing river bed, including the bay.
+ // Bake it once to keep the shallows independent of camera and screen size.
+ const waterWidth=coastal?2860:990,waterCenter=coastal?0:-439,columns=coastal?768:256
+ const depth=new Uint8Array(columns*1024*2)
+ const spans=[...roadZ.map(z=>[z+3,10]),[crossing.z+crossing.y*.66,14]]
+ for(let z=0;z<1024;z++)for(let x=0;x<columns;x++){
+  const pz=((z+.5)/512-1)*reachZ,px=waterCenter+((x+.5)/columns-.5)*waterWidth
+  const h=coastal?coastGround(px,pz):ground(px,pz),k=2*(z*columns+x)
+  depth[k]=Math.round(255*clamp(-h/(coastal?7:3),0,1))
+  // Water uses a separate shader; project bridge shading into its second channel.
+  let light=waterShadow&&h<1?waterShadow(px,pz):1
+  if(!coastal&&h<1)for(const [center,width] of spans)light*=.53+.47*smooth(width-2,width+5,Math.abs(pz-center))
+  depth[k+1]=Math.round(light*255)
+ }
+ const bed=new T.DataTexture(depth,columns,1024,T.RGFormat)
+ bed.magFilter=bed.minFilter=T.LinearFilter;bed.needsUpdate=true
+ const water=mesh(root,new T.PlaneGeometry(coastal?10600:990,coastal?12300:4190),new T.ShaderMaterial({
+  uniforms:{uTime:{value:0},bed:{value:bed},chop:{value:material.map},marineHaze:{value:root.fog.color},marine:{value:+coastal}},
   vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader:`varying vec3 p;uniform float uTime;uniform sampler2D chop;
+  fragmentShader:`varying vec3 p;uniform float uTime,marine;uniform sampler2D chop,bed;uniform vec3 marineHaze;
   void main(){
    vec3 v=normalize(cameraPosition-p);
    float ripple=.6*sin(p.z*1.8+sin(p.x*.8+uTime)+uTime*1.3)+.4*sin(p.x*.42+p.z*2.2+uTime);
@@ -168,36 +260,106 @@ function landscape(root,rand){
    float facet=texture2D(chop,uv*vec2(.345,.39)-uTime*.013+bend*.11).r;
    float fresnel=pow(1.-max(0.,v.y),3.);
    vec3 deep=mix(vec3(.009,.067,.092),vec3(.025,.201,.183),smoothstep(.28,.96,bend));
-   vec3 color=mix(deep,vec3(.26,.49,.58),fresnel);
-   color+=vec3(.7,.89,.95)*(.026*wave+.10*(small-.8)+.146*(facet-.76));
+   vec2 riverbed=texture2D(bed,(p.xz-vec2(${waterCenter}.,0.))/vec2(${waterWidth}.,${2*reachZ}.)+.5).rg;
+   float edge=riverbed.x+.11*(small-.7)+.05*wave;
+   deep=mix(vec3(.12,.38,.29),deep,smoothstep(.08,.87,edge));
+   vec3 color=mix(deep,vec3(.19,.40,.51),fresnel);
+   color+=vec3(.17,.24,.21)*(1.-smoothstep(.01,.18,edge))*(.74+.25*wave);
+   color+=vec3(.7,.89,.95)*(.022*wave+.068*(small-.8)+.102*(facet-.76));
    color+=vec3(1.,.89,.67)*(shine*.42+.09*smoothstep(.90,.97,small*facet+.24*wave));
-   gl_FragColor=vec4(mix(color,vec3(.52,.69,.76),smoothstep(345.,2150.,length(cameraPosition-p))*.75),1.);
+   float dist=length(cameraPosition-p);
+   if(marine>.5){
+    // Two advected, mip-filtered waves prevent bright parallel bands on
+    // oblique views. The shoal mask comes from the actual seabed.
+    vec2 across=mat2(.74,.68,-.68,.74)*p.xz;
+    float chopB=texture2D(chop,across*vec2(.007,.037)+uTime*vec2(.006,-.019)).r;
+    float low=texture2D(chop,across*.00094+vec2(.26,.35)).r;
+    float wind=(chopB-.74)*.64+(facet-.74)*.75+(small-.74)*.47;
+    vec3 normal=normalize(vec3(.19*(small-chopB)+.12*(bend-facet),1.,wind*.29));
+    vec3 reflected=reflect(-v,normal);
+    float shineB=pow(max(0.,dot(normalize(vec3(.52,.7,-.5)),reflected)),55.);
+    float lee=smoothstep(.45,.95,low*.74+bend*.32);
+    float shelf=riverbed.x+wind*.23+(bend-.7)*.25;
+    vec3 sea=mix(vec3(.025,.133,.138),vec3(.005,.031,.056),smoothstep(-.09,.96,shelf));
+    sea*=.69+.51*lee;
+    sea+=vec3(.014,.032,.04)*wind;
+    sea=mix(sea,vec3(.095,.17,.226)*(.6+lee*.45),fresnel*.83);
+    float cloudShade=texture2D(chop,across/vec2(1350.,2010.)+wind*.043).r;
+    sea*=.56+.58*smoothstep(.25,.92,cloudShade);
+    sea+=vec3(.19,.206,.218)*pow(max(0.,dot(reflected,normalize(vec3(.24,.52,-.81)))),6.)*(.18+.36*lee);
+    float wash=1.-smoothstep(.025,.36,shelf);
+    float foam=(.59+.33*wind)*wash+.16*(1.-smoothstep(.0,.084,abs(shelf-.30)));
+    sea+=vec3(.56,.66,.70)*foam*(.83+.17*sin(shelf*16.+uTime*1.8));
+    sea+=vec3(.84,.92,1.)*(shineB*.24+.073*smoothstep(.24,.47,wind));
+    sea=max(vec3(0.),sea)*riverbed.y;
+    float mist=max(1.-exp(-dist*dist*.000000079),smoothstep(3000.,4700.,dist));
+    gl_FragColor=vec4(mix(sea,marineHaze,mist),1.);
+   }else gl_FragColor=vec4(mix(color*riverbed.y,vec3(.52,.69,.76),smoothstep(345.,2150.,dist)*.75),1.);
    #include <colorspace_fragment>
   }`
- }),-439,0,0)
+ }),waterCenter,0,0)
  water.rotation.x=-PI/2
  return {water,terrain,indices}
 }
-function sky(root){
+export function sky(root,overcast=false){
  const sphere=mesh(root,new T.SphereGeometry(4700,48,32),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
-  uniforms:{haze:{value:root.fog.color}},
+  uniforms:{haze:{value:root.fog.color},overcast:{value:+overcast},moisture:{value:surface(512,1,144,true)},wind:{value:0}},
   vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-  fragmentShader:`varying vec3 p;uniform vec3 haze;
+  fragmentShader:`varying vec3 p;uniform vec3 haze;uniform float overcast,wind;
+  uniform sampler2D moisture;
+  // A low bank and a broken upper layer. Sample across the light as
+  // well as into it to give the cloud edge depth at grazing angles.
+  float massAt(vec2 uv){
+    mat2 r=mat2(.8,-.6,.6,.8);
+    float broad=texture2D(moisture,uv).r;
+    float layer=texture2D(moisture,r*uv*2.42+.034*broad).r;
+    float fine=texture2D(moisture,uv*6.8+.029*layer+.32).r;
+    return broad*.58+layer*.28+fine*.14;
+  }
+  vec3 marineSky(vec3 d,float s){
+    float y=max(.0,d.y);
+    vec2 uv=d.xz/(y+.21)*.117+vec2(.42,.37)+cameraPosition.xz*.000041;
+    uv+=wind*vec2(.00047,.00013);
+    vec2 shear=vec2(texture2D(moisture,uv*.59).r,texture2D(moisture,uv*.71+.19).r)-.69;
+    uv+=shear*.043;
+    float density=massAt(uv);
+    float sunward=massAt(uv+vec2(.031,-.036));
+    float body=massAt(uv*1.14+vec2(-.013,.002));
+    float shaft=pow(max(0.,dot(d,normalize(vec3(.3,.58,-.78)))),4.);
+    float thickness=.54*density+.34*body+.12*sunward;
+    float cover=smoothstep(.40,.82,thickness);
+    float edge=smoothstep(-.17,.26,sunward-density);
+    vec3 light=vec3(.46,.539,.622)+vec3(.46,.398,.34)*shaft;
+    vec3 base=mix(vec3(.012,.041,.067),vec3(.104,.183,.244),edge);
+    base+=vec3(.04,.067,.092)*(1.-body);
+    vec3 color=mix(light,base,cover);
+    color+=vec3(.73,.68,.64)*shaft*(1.-.89*cover)*(.42+.42*edge);
+    color+=vec3(.088,.105,.124)*edge*pow(1.-abs(cover-.45),3.);
+    color+=vec3(.115,.103,.095)*pow(s,17.)*(1.-cover);
+    float fringe=texture2D(moisture,uv*5.65+vec2(-wind*.00056,.37)).r;
+    color=mix(color,vec3(.012,.035,.062),smoothstep(.48,.97,fringe)*cover*.42);
+    vec3 far=mix(haze,vec3(.417,.481,.51),shaft*.75);
+    return mix(far,color,smoothstep(.0,.19,y));
+  }
   float hash(vec2 p){return fract(sin(dot(p,vec2(23.21,71.98)))*4358.42);}
   float n(vec2 p){vec2 f=fract(p);f=f*f*(3.-2.*f);vec2 b=floor(p);
   return mix(mix(hash(b),hash(b+vec2(1,0)),f.x),mix(hash(b+vec2(0,1)),hash(b+1.),f.x),f.y);}
   void main(){
    vec3 d=normalize(p);float f=max(0.,d.y);
    vec3 light=normalize(vec3(.52,.7,-.5));float s=max(0.,dot(d,light));
-   vec3 c=mix(vec3(.67,.84,.92),vec3(.015,.139,.344),smoothstep(.0,.87,pow(f,.72)));
+   vec3 c;
+   if(overcast>.5)c=marineSky(d,s);
+   else{
+   c=mix(vec3(.57,.8,.92),vec3(.016,.121,.302),smoothstep(.0,.87,pow(f,.72)));
    vec2 uv=3.*d.xz/(.13+f);
    float cloud=n(uv)*.6+n(uv*2.1)*.25+n(uv*5.1)*.1+n(uv*12.)*.05;
    float tufts=n(uv*23.)*.044+n(uv*52.)*.016-.024;
-   vec3 vapor=mix(vec3(.49,.59,.67),vec3(1.,.975,.928),smoothstep(.53,.68,cloud+tufts));
-   c=mix(c,vapor,smoothstep(.46,.64,cloud+tufts)*.94*smoothstep(.025,.19,f));
-   c+=vec3(1.,.88,.63)*(.38*pow(s,10.)+.48*pow(s,80.)+pow(s,500.));
-   c=mix(haze,c,smoothstep(-.13,.10,d.y));
+   vec3 vapor=mix(vec3(.28,.37,.48),vec3(1.,.97,.91),smoothstep(.48,.7,cloud+tufts));
+   c=mix(c,vapor,smoothstep(.39,.59,cloud+tufts)*.96*smoothstep(.025,.19,f));
+   c+=vec3(1.,.88,.63)*(.25*pow(s,10.)+.39*pow(s,80.)+pow(s,500.));
+   c=mix(haze,c,smoothstep(-.13,.15,d.y));
+   }
    gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
   }`
@@ -294,7 +456,7 @@ function spruce(){
  geo.setIndex(indices)
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- const mat=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,alphaTest:.36})
+ const mat=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,alphaTest:.39})
  return new T.InstancedMesh(geo,mat,1800)
 }
 function banks(root){
@@ -334,10 +496,10 @@ function banks(root){
 export function valley(root,quality='low'){
  // Keep the legacy hangars, cargo stacks and turbines independent of foliage density.
  const rand=seedRandom(3271093386)
- root.fog=new T.FogExp2(0xaec8d3,.00043)
+ root.fog=new T.FogExp2(0xaac4d6,.00047)
  root.background=new T.Color(0xcde0eb)
- root.add(new T.HemisphereLight(0xd6edff,0xadb2bf,1.37))
- const sun=new T.DirectionalLight(0xffedca,3.24)
+ root.add(new T.HemisphereLight(0xcbe5ff,0xb9ad98,1.44))
+ const sun=new T.DirectionalLight(0xffedcf,3.35)
  sun.castShadow=true
  sun.shadow.mapSize.set(2048,2048)
  Object.assign(sun.shadow.camera,{left:-335,right:335,top:335,bottom:-335,near:10,far:1650})
@@ -349,6 +511,22 @@ export function valley(root,quality='low'){
  const foliage=needles()
  const forest=pines(root,seedRandom(6148),foliage),pineCount=forest.count
  const {trees,stones}=banks(root),bankCount=trees.count
+ // On low settings mix crossed foliage with solid crowns.
+ // Each crown replaces two cones, saving 18 triangles per tree.
+ const groves=new T.InstancedMesh(trees.geometry,trees.material,pineCount/2)
+ const dummy=new T.Object3D(),tint=new T.Color()
+ for(let i=0;i<pineCount/2;i++){
+  const source=pineCount-2-2*i
+  forest.getMatrixAt(source,dummy.matrix)
+  dummy.matrix.decompose(dummy.position,dummy.quaternion,dummy.scale)
+  dummy.position.y+=dummy.scale.y*.21
+  dummy.scale.multiplyScalar(1.18)
+  dummy.updateMatrix()
+  groves.setMatrixAt(i,dummy.matrix)
+  forest.getColorAt(source,tint)
+  groves.setColorAt(i,tint.multiplyScalar(.80))
+ }
+ root.add(groves)
  // Static diffuse occlusion at the foot of the forest and industrial pads.
  // Stamps live in one small height-independent texture, never extra draws.
  const n=1024,k=n/3328,ao=new Uint8Array(n*n).fill(255)
@@ -409,35 +587,21 @@ export function valley(root,quality='low'){
   obstacles.push(new T.Box3(vec(x-w/2,y,z-d/2),vec(x+w/2,y+h,z+d/2)))
   return o
  }
- for(let [dirs,horizontal] of [[roadX,false],[roadZ,true]])for(const coord of dirs){
-  function slab(mat,lane,y,offset,w,h,len){
-   if(horizontal)box(roads,mat,offset,y,coord+lane,len,h,w)
-   else box(roads,mat,coord+lane,y,offset,w,h,len)
+ pavementNetwork(root)
+ for(const coord of roadZ){
+  const x=river(coord)
+  for(const side of [-1,1]){
+   box(roads,cement,x,4.95,coord+side*10,160,1.61,.57)
+   box(roads,rust,x,5.85,coord+side*10,160,.42,.67)
+   for(const stop of [-52,-19,19,52])box(roads,ink,x+stop,0,coord+side*8,4,8,2.8)
   }
-  const len=horizontal?1140:1550
-  slab(cement,0,3.9,0,21,.53,len)
-  slab(asphalt,0,4.16,0,18,.15,len)
-  for(let d of [-1,1]){
-   slab(white,d*8.48,4.26,0,.31,.06,len)
-   if(horizontal)slab(cement,10*d,4.95,river(coord),.57,1.61,160)
-  }
-  if(horizontal){
-   const x=river(coord)
-   for(const side of [-1,1]){
-    slab(rust,side*10,5.85,x,.67,.42,160)
-    for(const stop of [-52,-19,19,52]){
-     slab(ink,side*8,0,x+stop,2.8,8,4)
-    }
-    slab(cement,0,2.7,x+side*41,20,2,82)
-   }
-  }
-  for(let j=-len/2;j<len/2;j+=17)slab(yellow,0,4.29,j,.34,.057,8)
+  box(roads,cement,x,3.2,coord,164,1.46,20)
  }
  // Hangars, warehouses, observation towers and painted landing aprons.
  for(const [x,z,dir,base] of depots){
   deck=base-4
   const floorZ=z-32*dir
-  box(roads,cement,x,base+.035,floorZ,136,.12,163)
+  // The apron, pad and painted H share a single filtered surface.
   for(let i=-1;i<=1;i++){
    const px=x+i*40,h=10+rand()*6
    building(i===0?white:sand,px,z,34,h,54)
@@ -488,12 +652,6 @@ export function valley(root,quality='low'){
   box(details,blue,tower+3,deck+39.1,tz+2,5.4,.24,4.4)
   rod(buildings,white,[tower,deck+37,tz],[tower,deck+45,tz],.4)
   box(buildings,beacon,tower,deck+45,tz,1,1,1)
-  const padX=x-dir*30,padZ=z-dir*93
-  box(roads,asphalt,padX,deck+4.16,padZ,37,.14,37)
-  const ring=mesh(roads,new T.RingGeometry(14,15,40),white,padX,deck+4.26,padZ)
-  ring.rotation.x=-PI/2
-  for(let d of [-1,1])box(roads,yellow,padX+d*5,deck+4.28,padZ,2,.08,17)
-  box(roads,yellow,padX,deck+4.28,padZ,10,.08,2)
  }
  for(const [x,z,base] of tanks){
   deck=base-4
@@ -549,9 +707,7 @@ export function valley(root,quality='low'){
    obstacles.push(new T.Box3(vec(x-w/2,h-d/2,l-t/2),vec(x+w/2,h+d/2,l+t/2)))
   }
   slab(steel,mid,y-3,z,span,6,27)
-  box(roads,asphalt,mid,y+.1,z,span,.35,25)
   for(const side of [-1,1]){
-   box(roads,white,mid,y+.31,z+10*side,span,.08,.42)
    box(roads,concrete,mid,y+.6,z+13*side,span,1.6,1)
    box(buildings,signal,mid,y-3.25,z+13.56*side,span,2.4,.5)
    const end=side<0?left:right
@@ -559,7 +715,6 @@ export function valley(root,quality='low'){
    for(let j=0;j<3;j++)box(roads,yellow,end+side*(8+j*5),y+.3,z,1,.09,23)
   }
   for(let x=left+7;x<right;x+=20){
-   box(roads,yellow,x,y+.36,z,11,.05,.55)
    box(details,steel,x,y-5.5,z,1,2,28)
    if((x-left-7)%80===0)for(const side of [-1,1]){
     rod(details,steel,[x,y,z+12*side],[x,y+7,z+12*side],.35)
@@ -590,34 +745,8 @@ export function valley(root,quality='low'){
  }
  // East airfield. The runway, paved apron and taxiway stay clear of the
  // existing wind farm. Keep large, legible markings even at low detail.
- const {x:rx,z:rz,length}=runway
- box(roads,cement,rx,4.025,rz,76,.1,length+28)
- box(roads,asphalt,rx,4.12,rz,66,.14,length)
- box(roads,cement,1023,4.025,rz,180,.1,660)
- box(roads,ink,951,4.1,rz,26,.1,length-80)
- box(roads,yellow,951,4.18,rz,1,.05,length-80)
- for(let z=rz-495;z<=rz+495;z+=45)box(roads,white,rx,4.23,z,1.5,.06,23)
- for(const d of [-1,1]){
-  const end=rz+d*length/2
-  box(roads,ink,rx+54,4.11,end-d*54,66,.12,28)
-  box(roads,yellow,rx+51,4.18,end-d*54,48,.05,1)
-  box(roads,white,rx+d*30,4.23,rz,1,.06,length)
-  for(let i=0;i<=35;i++)box(details,lights,rx+d*35,4.4,rz-612+i*35,1.1,.8,1.1)
-  for(const side of [-1,1]){
-   for(let i=0;i<6;i++)box(roads,white,rx+side*(5+i*4),4.23,end-d*22,2.3,.06,28)
-   box(roads,white,rx+side*19,4.23,end-d*151,6,.06,39)
-   box(roads,white,rx+side*22,4.23,end-d*210,2,.06,22)
-  }
-  // Seven-segment runway numbers 36 and 18 face the two approaches.
-  const segments=[[0,-9,10,2],[4,-4.5,2,8],[4,4.5,2,8],[0,9,10,2],[-4,4.5,2,8],[-4,-4.5,2,8],[0,0,10,2]]
-  const digits=d>0?['01236','023456']:['12','0123456']
-  digits.forEach((digit,i)=>{
-   for(const n of digit){
-    const [x,z,w,h]=segments[n]
-    box(roads,white,rx+d*(x+i*14-7),4.23,end+d*(z-68),w,.06,h)
-   }
-  })
- }
+ const {x:rx,z:rz}=runway
+ for(const d of [-1,1])for(let i=0;i<=35;i++)box(details,lights,rx+d*35,4.4,rz-612+i*35,1.1,.8,1.1)
  for(const z of [-708,-540,-372]){
   building(white,1050,z,80,20,108)
   const roof=mesh(buildings,new T.CylinderGeometry(1,1,1,14,1,false,0,PI),blue,1050,24,z)
@@ -626,10 +755,6 @@ export function valley(root,quality='low'){
   box(buildings,ink,1009.7,13,z,.8,18,84)
   box(buildings,yellow,1009.6,23,z,1,1.6,103)
   for(let i=-3;i<=3;i++)box(details,cement,1009,13,z+i*12,.66,18,.78)
-  for(let i=-1;i<=1;i++){
-   box(roads,yellow,987,4.12,z+i*31,38,.06,.8)
-   box(roads,yellow,1002,4.12,z+i*31,.85,.06,14)
-  }
  }
  building(white,1044,-210,14,46,14)
  building(ink,1044,-210,27,8,27,50)
@@ -680,31 +805,53 @@ export function valley(root,quality='low'){
  function setQuality(level){
   const low=level==='low',high=level==='high'
   terrain.geometry.setIndex(indices[level]??indices.low)
-  forest.count=2*Math.floor(pineCount/2*(low?.135:high?1:.55))
-  trees.count=Math.floor(bankCount*(low?.41:high?1:.7))
+  forest.count=2*Math.floor(pineCount/2*(low?.027:high?1:.38))
+  groves.count=Math.floor(pineCount/2*(low?.35:high?0:.45))
+  groves.visible=groves.count>0
+  trees.count=Math.floor(bankCount*(low?.58:high?1:.8))
   stones.visible=!low;stones.count=high?960:320
   details.visible=!low
   forest.castShadow=trees.castShadow=stones.castShadow=high
  }
  setQuality(quality)
- const ray=new T.Ray(),test=vec()
  return {
-  setQuality,
-  collide(pos){return obstacles.some(b=>b.distanceToPoint(pos)<1.65)},
-  blocked(cam,dir,dist,margin=2){
-   ray.set(cam,dir)
-   for(const b of obstacles)if(ray.intersectBox(b,test)&&test.distanceTo(cam)<dist-margin)return true
-   for(let n=12;n<dist-4;n+=16){
-    test.copy(cam).addScaledVector(dir,n)
-    if(test.y<floorAt(test.x,test.z))return true
-   }
-   return false
-  },
+  setQuality,...terrainChecks(obstacles,floorAt),
   tick(camera,s){
    dome.position.copy(camera.position)
    water.material.uniforms.uTime.value=s.time
    sun.target.position.copy(s.pos);sun.position.copy(s.pos).add(vec(400,590,-392))
    turnMills(s.time)
   },terrain
+ }
+}
+
+// Terrain occlusion and physical obstructions must use the same surface
+// selected for this flight, including the diagonal of each terrain cell.
+export function terrainChecks(obstacles,floorAt){
+ const ray=new T.Ray(),test=vec()
+ // Clearance is linear inside each terrain triangle. Its minimum is at
+ // an endpoint or where x, z or x+z crosses a mesh edge (see ground).
+ function below(cam,dir,t){
+  return cam.y+t*dir.y+1e-5<floorAt(cam.x+t*dir.x,cam.z+t*dir.z)
+ }
+ function crosses(cam,dir,end,origin,velocity){
+  if(Math.abs(velocity)<1e-10)return false
+  const sign=Math.sign(velocity),start=(Math.floor(sign*origin/cell)+1)*cell
+  const delta=cell/Math.abs(velocity)
+  for(let t=(start-sign*origin)/Math.abs(velocity);t<end;t+=delta){
+   if(below(cam,dir,t))return true
+  }
+  return false
+ }
+ return {
+  collide(pos){return obstacles.some(b=>b.distanceToPoint(pos)<1.65)},
+  blocked(cam,dir,dist,margin=2){
+   ray.set(cam,dir)
+   for(const b of obstacles)if(ray.intersectBox(b,test)&&test.distanceTo(cam)<dist-margin)return true
+   const end=dist-margin
+   return end>0&&(below(cam,dir,0)||below(cam,dir,end)||
+    crosses(cam,dir,end,cam.x,dir.x)||crosses(cam,dir,end,cam.z,dir.z)||
+    crosses(cam,dir,end,cam.x+cam.z,dir.x+dir.z))
+  },
  }
 }

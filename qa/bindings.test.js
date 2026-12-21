@@ -21,13 +21,16 @@ function verify(bindings){
 }
 test('all default actions have distinct physical codes and their own copies',()=>{
  const b=makeBindings()
- assert.equal(actions.length,25)
+ assert.equal(actions.length,26)
+ assert.equal(lookup(b,'KeyM'),'Map')
+ assert.equal(lookup(b,'Mouse3'),'')
+ assert.equal(lookup(b,'Mouse4'),'')
  verify(b)
  assert.deepEqual(b.KeyV,['KeyC',''])
  assert.deepEqual(b.Balance,['AltLeft','AltRight'])
- assert.deepEqual(b.Rear,['KeyV','KeyB'])
- assert.deepEqual(b.KeyQ,['KeyQ','ArrowLeft'])
- assert.deepEqual(b.KeyE,['KeyE','ArrowRight'])
+ assert.deepEqual(b.Rear,['KeyV',''])
+ assert.deepEqual(b.KeyQ,['KeyQ',''])
+ assert.deepEqual(b.KeyE,['KeyE',''])
  assert.equal(lookup(b,'Mouse0'),'Fire')
  assert.equal(lookup(b,'Mouse1'),'Spot')
  assert.equal(lookup(b,'KeyT'),'Spot')
@@ -75,7 +78,7 @@ test('ordinary keyboard and mouse codes are safe to display, reserved keys are r
  }
 })
 test('primary, alternate and same-action swaps are reversible',()=>{
- const b=makeBindings()
+ const b=makeBindings({KeyQ:['KeyQ','ArrowLeft']})
  for(const [id,index,code] of [['KeyW',0,'KeyS'],['KeyQ',1,'KeyA'],['Fire',0,'Mouse2'],
    ['KeyV',0,'KeyV'],['KeyH',1,'Mouse4'],['Zoom',1,'Mouse4']]){
   assert(rebind(b,id,index,code).ok)
@@ -91,12 +94,13 @@ test('primary, alternate and same-action swaps are reversible',()=>{
 })
 test('failed changes preserve every slot, clearing an alternate survives reload',()=>{
  const b=makeBindings()
- for(const args of [['KeyW',0,''],['KeyS',1,'KeyW'],['KeyW',1,'KeyW'],['KeyA',0,'MetaRight'],
+ for(const args of [['KeyW',0,''],['KeyD',1,'KeyW'],['KeyW',1,'KeyW'],['KeyA',0,'MetaRight'],
    ['KeyQ',2,'KeyM'],['__proto__',0,'KeyM']]){
   const {ok,message}=rebind(b,...args)
   assert(!ok&&message)
   assert.deepEqual(b,makeBindings())
  }
+ assert(rebind(b,'KeyQ',1,'ArrowLeft').ok)
  assert(rebind(b,'KeyQ',1,'').ok)
  assert.equal(lookup(b,'ArrowLeft'),'')
  assert.deepEqual(makeBindings(b),b)
@@ -126,6 +130,8 @@ test('adding rear view leaves both primary and alternate B bindings from v5.0 in
 
 function legacyBindings(){
  const saved=makeBindings()
+ // Version 5.1 did not reserve the mouse side buttons for pitch.
+ saved.ArrowUp[1]=saved.ArrowDown[1]=''
  delete saved.Flare
  delete saved.Repair
  saved.KeyR=['KeyR','']
@@ -135,7 +141,7 @@ function legacyBindings(){
 test('v5.1 defaults upgrade once and a new explicit R survives reload',()=>{
  const old=legacyBindings(),next=makeBindings(old)
  assert.deepEqual(old,legacyBindings())
- assert.deepEqual(next,makeBindings())
+ assert.deepEqual(next,{...makeBindings(),ArrowUp:['ArrowUp',''],ArrowDown:['ArrowDown','']})
  assert(rebind(next,'KeyR',0,'KeyR').ok)
  assert(rebind(next,'Flare',0,'KeyF').ok)
  assert.deepEqual(makeBindings(next),next)

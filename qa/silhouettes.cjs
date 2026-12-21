@@ -8,6 +8,8 @@ const channel=process.env.CHANNEL||'msedge'
 const script=buildSync({bundle:true,write:false,stdin:{resolveDir:process.cwd(),contents:`
 import {Flight,defaults,vec} from './src/flight.js'
 import {World} from './src/world.js'
+import {flightEffect} from './src/flight-fx.js'
+import {incomingModels} from './src/trail-styles.js'
 import {incoming} from './src/tuning.js'
 import {makeBindings} from './src/bindings.js'
 
@@ -65,16 +67,18 @@ const painted=frame()
 window.withLights=()=>{
  game.drawStreaks({threats,time:1.4},{cam:camera.position,dir:camera.getWorldDirection(vec())})
  game.projectiles.finish()
- frame()
+ return count(frame())
 }
-window.count=samples.map(([x,y])=>{
+const count=image=>samples.map(([x,y])=>{
  let pixels=0
  for(let dy=-40;dy<=40;dy++)for(let dx=-58;dx<=58;dx++){
   const i=((y+dy)*innerWidth+x+dx)*4
-  if(Math.abs(clear[i]-painted[i])+Math.abs(clear[i+1]-painted[i+1])+Math.abs(clear[i+2]-painted[i+2])>55)pixels++
+  if(Math.abs(clear[i]-image[i])+Math.abs(clear[i+1]-image[i+1])+Math.abs(clear[i+2]-image[i+2])>55)pixels++
  }
  return pixels
 })
+window.count=count(painted)
+window.points=threats.map(({type})=>flightEffect(incomingModels[incoming[type].style])==='point')
 `}}).outputFiles[0].text
 ;(async()=>{
  mkdirSync('.work',{recursive:true})
@@ -103,8 +107,11 @@ window.count=samples.map(([x,y])=>{
   assert.equal(pixels.length,36)
   console.log('Visible pixels per sample against the same background',pixels)
   await p.screenshot({path:'.work/'+channel+'-silhouettes.jpg',quality:97})
-  assert(pixels.every(n=>n>=60))
-  await p.evaluate(()=>window.withLights())
+  // Bare geometry must be visible but compact. With effects on, test
+  // the bright mark separately, excluding smoke-only and flame styles.
+  assert(pixels.every(n=>n>=6&&n<250))
+  const [lit,points]=await p.evaluate(()=>[window.withLights(),window.points])
+  assert(lit.every((n,i)=>!points[i]||n>=100))
   await p.screenshot({path:'.work/'+channel+'-gold-points.jpg',quality:97})
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

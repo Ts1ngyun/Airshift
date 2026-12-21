@@ -7,7 +7,7 @@ const labels={ground:'步兵',aa:'LAV-AA',jet:'F-45A',heavy:'武直'}
 export const originName=o=>labels[o.source?.airframe||o.source?.kind]||incoming[o.type].originLabel
 
 export function alertBearing(s,p){
- const a=Math.atan2(p.x-s.pos.x,s.pos.z-p.z)-s.yaw-(s.rear?pi:s.freeLook?s.lookYaw:0)
+ const a=Math.atan2(p.x-s.pos.x,s.pos.z-p.z)-s.yaw-(s.rear?pi:(s.freeLook||s.headReturn)?s.lookYaw:0)
  return {a,label:directions[(Math.round(a*4/pi)%8+8)%8]}
 }
 
@@ -19,7 +19,9 @@ function banner(s,items,{ctx,w,h,compact,touch,rect,text,line,circle}){
  const lower=!s.rear&&!compact&&!touch&&!s.opt.showTypes&&h>=690
  const top=lower?Math.min(Math.round(h*.79),h-(s.armed?181:124)):
   s.rear?compact?58:80:compact?touch&&s.armed&&w>=600&&w<785?86:16:touch&&s.armed?113:78
- const height=compact?30:36,width=compact?148:178
+ const count=items.filter(i=>i.stage==='incoming').length
+ const caption=cue.label+(count>1?' ×'+count:'')
+ const height=compact?30:36,width=(compact?148:178)+(count>1?32:0)
  const x=mid-width/2,y=top+height/2,icon=x+height/2
  const bg=amber?yellow:'#d51d35',fg=amber?'#241d0b':'#290b0e'
  ctx.shadowBlur=0
@@ -41,7 +43,7 @@ function banner(s,items,{ctx,w,h,compact,touch,rect,text,line,circle}){
   }
   if(cue.stage!=='pending')rect(icon-2,y-2,4,4,fg)
  }
- text(cue.label,mid+height/2,y+.5,compact?16:19,'#fff','center',650,width-height-12)
+ text(caption,mid+height/2,y+.5,compact?16:19,'#fff','center',650,width-height-12)
  if(cue.stage==='pending')rect(x+height,top+height-3,(width-height)*cue.progress,3,yellow)
  if(lower)return 0
  let edge=top+height
@@ -69,7 +71,7 @@ export function drawAlerts(s,config){
  const list=config.alerts??alertList(s)
  if(!list.length)return 0
  const r=Math.min(compact?86:117,h*.157,w*.245)
- const occupied=[]
+ const occupied=[],glints=[]
  ctx.save()
  ctx.shadowBlur=0
  // Short neutral ticks leave open space between independent bearings.
@@ -82,6 +84,10 @@ export function drawAlerts(s,config){
  for(const {stage,color,pos,progress} of list){
   const angle=alertBearing(s,pos).a-pi/2
   const laser=stage==='laser',live=stage==='incoming'
+  if(laser){
+   if(glints.some(a=>Math.cos(a-angle)>Math.cos(.35)))continue
+   glints.push(angle)
+  }
   const half=laser?.31:stage==='pending'?.20+.32*progress:.55
   let lane=0
   if(!laser){

@@ -21,6 +21,10 @@ function start() {
     }
   })
   const page = main.webContents
+  // Mouse 4/5 are pitch controls in the game. Do not navigate on a chord.
+  main.on('app-command',(event,cmd)=>{
+    if(cmd==='browser-backward'||cmd==='browser-forward')event.preventDefault()
+  })
   page.setWindowOpenHandler(() => ({action: 'deny'}))
   page.on('will-navigate', event => event.preventDefault())
   page.on('context-menu', event => event.preventDefault())
@@ -38,8 +42,11 @@ function start() {
     (_, done) => done({cancel: true}))
   main.once('ready-to-show', () => main.show())
   main.on('closed', () => { main = null })
-  main.loadFile(game).catch(() => {
-    dialog.showErrorBox('掠空 AIRSHIFT', '游戏文件加载失败。请将整个压缩包解压到普通文件夹，保留所有文件，再打开 Airshift.exe。')
+  main.loadFile(game).catch(error => {
+    // Closing or refreshing a still-loading window cancels the first navigation.
+    if (!main || main.isDestroyed() || error.code === 'ERR_ABORTED' || error.errno === -3) return
+    console.error('Airshift startup failed', error)
+    dialog.showErrorBox('掠空 AIRSHIFT', process.platform === 'darwin' ? '游戏文件加载失败。请重新解压完整的 Airshift.app。' : '游戏文件加载失败。请将整个压缩包解压到普通文件夹，保留所有文件，再打开 Airshift.exe。')
     app.quit()
   })
 }

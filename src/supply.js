@@ -1,4 +1,5 @@
 import {floorAt,region} from './region.js'
+import {coastSites,coastFloor} from './coast.js'
 
 export const supplyCooldown=30
 export const supplyHeight=350, supplyRadius=105, supplyDelay=.5, supplyHeal=12, supplyHitPause=3
@@ -9,13 +10,16 @@ export const supplySites=[
  site('东部机场',region.x-300,-200), site('西岭',300-region.x,-200)
 ]
 
+const shoreSites=coastSites.map(([name,x,z])=>({name,x,z,y:coastFloor(x,z)+supplyHeight}))
+export const stationsFor=field=>field?.id==='coast'?shoreSites:supplySites
+
 export function updateSupply(s,dt){
  if(!(dt>0&&Number.isFinite(dt)))return
  const pause=s.supplyPause||0,cool=s.supplyCool||0
  s.supplyCool=cool<=dt+1e-9?0:cool-dt
  s.supplyPause=pause<=dt+1e-9?0:pause-dt
  let current=null
- for(const spot of supplySites){
+ for(const spot of s.supplySites||supplySites){
   if(s.pos.distanceToSquared(spot)<=supplyRadius**2){current=spot;break}
  }
  if(!current||s.supplySite!==current){
@@ -36,6 +40,7 @@ export function updateSupply(s,dt){
   // cannot fill the magazines again before the shared cooldown expires.
   const elapsed=dt-(s.supplyReady?cool:wait)
   s.supplyReady=true
+  s.refilledUntil=(s.time??0)+1.8
   s.supplyCool=supplyCooldown-Math.max(0,elapsed)%supplyCooldown
   for(const mag of s.magazines){
    if(mag.mode!=='ammo')continue

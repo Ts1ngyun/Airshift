@@ -1,9 +1,12 @@
+import {available} from './magazine.js'
+import {startClientWave,advanceClientWave} from './wave210.js'
+import {visible} from './exercise.js'
 import {initStage,activeAA,laserReady,closestLaser,concealed,withinSector} from './stage.js'
 // Animated arcade hazards. All distances refer to the original AIRSHIFT
 // meshes, and all timing comes from the game's fixed time steps.
 import {Vector3,Quaternion,Euler} from 'three'
 import {waveCost} from './scoring.js'
-import {incoming,flightBand,inRadarPatch} from './tuning.js'
+import {incoming,incomingFor,flightBand,inRadarPatch} from './tuning.js'
 import {region,ground,floorAt} from './region.js'
 
 const v=(...coords)=>new Vector3(...coords)
@@ -24,6 +27,12 @@ const hulls={
 // Match the updated art scale only once. Rotor discs are still cosmetic.
 for(const [frame,scale] of [['scout',.8],['transport',1.5]])
  hulls[frame]=hulls[frame].map(part=>part.map(n=>n*scale))
+// Body-space ellipsoids fitted to the supplied F35N exterior, in metres.
+// In particular leave the space between wing and stabilizer empty.
+const jet210=[[0,-.04,-.83,1.13,1.02,7.05],[0,.68,-4.76,.63,.55,1.15],
+ ...mirrored(1.03,-.14,.47,.96,.8,4.15),[0,.01,2.78,5.45,.21,1.26],
+ ...mirrored(2.54,-.09,1.6,1.53,.23,1.68),...mirrored(5.12,-.12,2.83,.26,.2,1.05),
+ ...mirrored(2.03,-.04,6.37,1.36,.24,1.52),...mirrored(1.53,.77,5.73,.49,1.03,1.16)]
 const inverseRotation=s=>new Quaternion().setFromEuler(new Euler(s.pitch,-s.yaw,-s.bank,'YXZ')).invert()
 export function rememberPose(s){
  if(!s.threats.length){s.previousPose=null;return}
@@ -31,11 +40,12 @@ export function rememberPose(s){
 }
 // Sweep the whole interval in body space so that motion of either object
 // counts. A near miss in empty space between the wings must stay a miss.
-export function touchesHull(s,start,end,prior=s.previousPose){
+export function touchesHull(s,start,end,prior=s.previousPose,opt=s.opt){
  const inverse=inverseRotation(s)
  const a=start.clone().sub(prior?.centre||s.pos).applyQuaternion(prior?.inverse||inverse)
  const b=end.clone().sub(s.pos).applyQuaternion(inverse)
- for(const [x,y,z,rx,ry,rz] of hulls[s.airframe]){
+ const parts=s.airframe==='jet'&&opt?.data210&&opt.modelDetail==='viewer'?jet210:hulls[s.airframe]
+ for(const [x,y,z,rx,ry,rz] of parts){
   const ax=(a.x-x)/rx,ay=(a.y-y)/ry,az=(a.z-z)/rz
   const dx=(b.x-a.x)/rx,dy=(b.y-a.y)/ry,dz=(b.z-a.z)/rz
   const denom=dx*dx+dy*dy+dz*dz
@@ -57,27 +67,31 @@ export function mayRelease(s,source,spec){
  const limit=spec.terminal?spec.range:spec.lock
  if(limit&&source.pos.distanceToSquared(s.pos)>limit**2+1e-6)return false
  if(isAir(source)&&!inFront(source,s.pos))return false
- return true
+ return visible(s,source.pos,s.pos)
 }
-function sourceFor(s,type,floor=floorAt){
- const spec=incoming[type]
+function sourceFor(s,type,floor=s.floor??floorAt){
+ let spec=incomingFor(s.opt,type)
  if(s.duel){
   const t=s.targets[0]
   if(t.respawn>0||!(type===9&&['jet','heavy'].includes(t.airframe)||type===8&&t.airframe==='jet'))return null
   return {kind:'rival',airframe:t.airframe,pos:t.pos,yaw:t.yaw,pitch:t.pitch,bank:t.bank}
  }
- if(s.mode===1&&(type===8||type===9)){
+ if((s.mode===1||s.exercise)&&(type===8||type===9)){
   // Only the actors already visible on this course can start an air event.
-  const eligible=kind=>s.airPatrol.find(a=>a.kind===kind&&mayRelease(s,a,spec))
+  const eligible=kind=>{
+   const card=incomingFor(s.opt,type,kind)
+   return s.airPatrol.find(a=>a.kind===kind&&mayRelease(s,a,card)&&available(s,a,card))
+  }
   if(type===8)return eligible('jet')
   return s.wave%2?eligible('jet')||eligible('heavy'):eligible('heavy')||eligible('jet')
  }
- if(spec.source==='aa'&&s.aa&&floor===floorAt)return activeAA(s,type)
+ if(spec.source==='aa'&&s.aa&&floor===(s.floor??floorAt))return activeAA(s,type)
  const side=s.wave%2?1:-1
  const pattern=[.49,.78,1.2,2.16,.23,2.66,.94]
  const angle=s.yaw+side*pattern[s.wave%pattern.length]+(s.castAngle||0)*(s.wave||s.mode===2?1:.14)
  const playerHeight=s.pos.y-floor(s.pos.x,s.pos.z)
  const kind=type===9&&playerHeight>=270&&(s.wave%2||playerHeight>730)?'jet':spec.source
+ spec=incomingFor(s.opt,type,kind)
  const airborne=kind==='heavy'||kind==='jet'
  const radius=airborne?11:kind==='aa'?5.5:.65
  // Check the whole footprint. On the valley map the
@@ -90,7 +104,7 @@ function sourceFor(s,type,floor=floorAt){
    const r=i<0?0:radius,a=Math.PI*i/6
    const x=pos.x+r*Math.sin(a),z=pos.z+r*Math.cos(a),h=floor(x,z)
    if(!Number.isFinite(h)||Math.abs(h-base)>(kind==='aa'?.35:.09))return false
-   if(floor===floorAt&&(h<=0||ground(x,z)!==h))return false
+   if(floor===(s.floor??floorAt)&&(h<=0||(s.field?.ground??ground)(x,z)!==h))return false
    if(s.collide?.(probe.set(x,base+(kind==='aa'?2:1),z)))return false
   }
   return true
@@ -132,20 +146,23 @@ function sourceFor(s,type,floor=floorAt){
  return null
 }
 
-export function queueWave(s,type,delay,floor){
- const spec=incoming[type],side=s.wave%2?1:-1
+export function queueWave(s,type,delay,floor=s.floor??floorAt){
+ let spec=incomingFor(s.opt,type)
+ const side=s.wave%2?1:-1
  initStage(s)
  const designator=spec.laser?closestLaser(s):null
  if((spec.lock&&(s.lockProtected||concealed(s,floor)))||(spec.laser&&!designator))return false
  const source=sourceFor(s,type,floor)
- if(!source||!mayRelease(s,source,spec))return false
+ if(!source)return false
+ spec=incomingFor(s.opt,type,source.airframe||source.kind)
+ if(!mayRelease(s,source,spec)||!available(s,source,spec))return false
  const pace=[.85,1,1.16][s.difficulty]*(s.opt.waveScale/100)*((s.opt.waveSpeeds?.[type]??100)/100)
  const duration=spec.seconds/pace
  for(let i=0;i<(spec.gap?2:1);i++){
   const extra=i*(spec.gap||0),pos=(designator&&delay>0?designator:source).pos.clone()
-  s.threats.push({type,side,source,designator,pos,duel:s.duel,wave:s.wave,member:i,origin:pos.clone(),cursor:s.pos.clone(),age:0,
+  s.threats.push({type,side,source,designator,pos,spec,motor:spec.row?{...spec,speed:spec.speed*pace}:null,duel:s.duel,wave:s.wave,member:i,origin:pos.clone(),cursor:s.pos.clone(),age:0,
    dir:s.pos.clone().sub(pos).normalize(),speed:spec.span/duration,duration,
-   traveled:0,lead:spec.wait+extra,delay:delay+extra,started:false,diverted:false,passed:false})
+   strength:(s.opt.lockStrength??100)/100,traveled:0,lead:spec.wait+extra,delay:delay+extra,started:false,diverted:false,passed:false})
  }
  return true
 }
@@ -155,7 +172,8 @@ export function queueWave(s,type,delay,floor){
 // It keeps its normal model, remaining travel budget and collision checks.
 export function breakLocks(s){
  for(let i=s.threats.length-1;i>=0;i--){
-  const o=s.threats[i],spec=incoming[o.type]
+  const o=s.threats[i],spec=o.spec??incoming[o.type]
+  if(o.started&&(!spec.terminal||o.radarCue))o.dismissed=true
   if(o.diverted||o.passed||o.outrun||!(spec.lock||o.radarCue))continue
   if(!o.started){
    s.threats.splice(i,1)
@@ -179,16 +197,27 @@ function radarAnimation(s,o,dt,floor,spec){
  if(!o.radarCue){
   o.pos.addScaledVector(o.dir,o.speed*dt)
   if(s.lockProtected||o.pos.distanceToSquared(s.pos)>spec.terminal**2||concealed(s,floor))return
-  if(!inRadarPatch(s.pos.clone().sub(o.pos),o.dir))return
-  o.radarCue={entry:o.pos.clone(),at:o.age}
+  if(!visible(s,o.pos,s.pos)||!inRadarPatch(s.pos.clone().sub(o.pos),o.dir))return
+  // The short red beat in the supplied clips starts only at the final
+  // animation. Preserve the slower entry, including on the aircraft card.
+  const tempo=spec.span/spec.seconds/o.speed
+  const beat=(spec.style==='banked'?.43:.54)*tempo
+  o.radarCue={entry:o.pos.clone(),at:o.age,beat:Math.min(beat,o.pos.distanceTo(s.pos)/o.speed)}
   s.event('warning',o.type)
   return
  }
  const {entry,at}=o.radarCue
- const u=Math.min(1,(o.age-at)/(spec.terminal/o.speed))
+ const span=o.radarCue.beat??spec.terminal/o.speed
+ const progress=Math.min(1,(o.age-at)/Math.max(span,.001))
+ const u=progress*(.45+.55*progress)
  const arc=Math.sin(Math.PI*u)
- o.pos.lerpVectors(entry,s.pos,u)
- if(spec.style==='banked'){o.pos.y+=6*arc;o.pos.x+=o.side*9*arc}
+ const marker=o.radarCue.marker??=s.pos.clone()
+ marker.lerp(s.pos,1-Math.exp(-dt*17*(o.strength??1)))
+ o.pos.lerpVectors(entry,marker,u)
+ if(spec.style==='banked'){
+  const sideways=o.radarCue.across??=v(-o.dir.z,0,o.dir.x).normalize()
+  o.pos.y+=4*arc;o.pos.addScaledVector(sideways,o.side*6*arc)
+ }
  else o.pos.y+=arc
  if(u>=1)o.passed=true
 }
@@ -196,16 +225,43 @@ function radarAnimation(s,o,dt,floor,spec){
 // Both sides play the same chase card. A large tilt of a light helicopter
 // freezes the marker's direction. The ordinary overlap test still decides
 // whether the model actually got clear, even after levelling out.
-const tiltLimit=Math.cos(Math.PI/4)
 export function chaseDirection(o,actor){
  if(o.slipped)return
  o.dir.subVectors(actor.pos,o.pos).normalize()
  if((actor.airframe==='scout'||actor.airframe==='heavy')&&
-   Math.cos(actor.bank??0)*Math.cos(actor.pitch??0)<=tiltLimit)o.slipped=true
+   Math.cos(actor.bank??0)*Math.cos(actor.pitch??0)<=Math.cos(Math.PI/4*(o.strength??1)))o.slipped=true
+}
+
+// Animation keyframes for the three close fly-by exercises. The first two
+// values shape the movement of the on-screen marker. The last two set how
+// strongly the player's banking pose can affect the end of the animation.
+// They are game feel controls, independent of mesh dimensions and damage.
+const flyby={
+ drift:{ease:8.8,follow:.89,begin:.23,full:.82},
+ rush: {ease:5.5,follow:.81,begin:.20,full:.75},
+ pair: {ease:12,follow:.928,begin:.29,full:.96}
+}
+function followPose(s,o,dt,t,card){
+ const strength=o.strength??1
+ // Smoothly blend between a held marker and a trailing marker. A keypress
+ // alone never grants a dodge. The two meshes still have to pass clear.
+ const up=Math.cos(s.bank)*Math.cos(s.pitch)
+ const lean=Math.acos(Math.max(-1,Math.min(1,up)))
+ const pose=smooth((lean-card.begin*strength)/(card.full-card.begin))
+ const hold=card.follow+(strength-1)*.106
+ const trail=1-smooth((t-hold+.035)/.07)
+ const easing=(1-pose)*43+pose*card.ease
+ const follow=(1-pose)+pose*trail
+ o.cursor.lerp(s.pos,1-Math.exp(-dt*easing*follow*strength))
+ // Stay attached through level flight, including a steady climb. An
+ // inverted frame or a large change in height can still pull clear.
+ const steady=(1-pose)*(1-smooth((Math.abs(s.vel.y)-10)/6))
+ if(steady>0)o.cursor.lerp(s.pos,1-Math.exp(-dt*steady*125))
 }
 
 function animate(s,o,dt,floor){
- const t=Math.min(1,o.age/o.duration),spec=incoming[o.type],style=spec.style
+ if(o.motor)return advanceClientWave(s,o,dt,floor)
+ const t=Math.min(1,o.age/(o.playTime??o.duration)),spec=o.spec??incoming[o.type],style=spec.style
  if(o.passed||o.diverted){
   if(o.bend){
    const {from,exit,at}=o.bend
@@ -235,36 +291,31 @@ function animate(s,o,dt,floor){
  const fixed=style==='loft'||s.airframe==='jet'&&[1,2,3].includes(o.type)||
   style==='drift'&&s.airframe==='transport'&&s.vertical&&!o.tilted
  const canEscape=style==='loft'||o.type===1&&s.airframe==='jet'&&s.boost&&!s.vertical
- if(canEscape&&s.vel.length()>o.speed)o.outrun=true
+ // The boosted game bonus follows the new jet speed band.
+ if(canEscape&&s.vel.length()>(style==='loft'?o.speed:Math.min(o.speed,s.frame.top*s.speedFactor+8)))o.outrun=true
  if(!o.outrun){
   if(fixed)o.cursor.copy(s.pos)
-  else if(style!=='drop'){
-   const [rate,hold]=style==='drift'?[4,.78]:style==='rush'?[3,.77]:style==='pair'?[5,.87]:[1.72,.93]
-   if(t<hold)o.cursor.lerp(s.pos,1-Math.exp(-dt*rate))
-   const straight=1-smooth(Math.max(Math.abs(s.bank),Math.abs(s.pitch))/.48)
-   const steady=straight*(1-smooth((Math.abs(s.vel.y)-10)/6))
-   o.cursor.y+=(s.pos.y-o.cursor.y)*.94*steady
-   if(!s.vertical){
-    o.cursor.x+=(s.pos.x-o.cursor.x)*steady
-    o.cursor.z+=(s.pos.z-o.cursor.z)*steady
-   }
-  }
+  else if(flyby[style])followPose(s,o,dt,t,flyby[style])
+  else if(style==='float'&&t<.93)o.cursor.lerp(s.pos,1-Math.exp(-dt*1.72))
  }
  o.pos.lerpVectors(o.origin,o.cursor,t)
  const arc=Math.sin(t*Math.PI)
  if(style==='drop')o.pos.y+=16*t*(1-t)
  if(style==='loft')o.pos.y+=76*arc
- if(style==='pair')o.pos.x+=(o.member?7:-7)*arc
- if(style==='float')o.pos.x+=Math.sin(t*Math.PI*4)*2.2*arc
+ // Each trail is relative to the approach pictured in this playthrough.
+ // Avoid a hard-coded world-east split when the camera faces sideways.
+ if(style==='pair')o.pos.addScaledVector(o.across,(o.member?1:-1)*arc*(5+3*t))
+ if(style==='float')o.pos.addScaledVector(o.across,Math.sin(t*Math.PI*4)*1.55*arc)
+ if(style==='drift')o.pos.y+=arc*2.2
  if(t>=1)o.passed=true
 }
 
-export function advanceWave(s,dt,floor){
+export function advanceWave(s,dt,floor=s.floor??floorAt){
  if(s.phase>0)breakLocks(s)
  for(let i=s.threats.length-1;i>=0;i--){
   const o=s.threats[i]
   if(!o)continue
-  const spec=incoming[o.type],source=o.source
+  const spec=o.spec??incoming[o.type],source=o.source
   if(source.velocity)source.pos.addScaledVector(source.velocity,dt)
   if(!o.started){
    if(o.designator&&!laserReady(s,o.designator)){s.threats.splice(i,1);continue}
@@ -277,14 +328,31 @@ export function advanceWave(s,dt,floor){
    o.pos.copy((o.designator||source).pos);o.origin.copy(source.pos)
    o.delay=o.delay<=dt+1e-9?0:o.delay-dt
    if(o.delay>0)continue
+   if(!available(s,source,spec,true)){s.threats.splice(i,1);continue}
+   if(spec.row&&spec.gap&&!o.member){
+    const follow=s.threats.find(t=>t.member&&t.wave===o.wave&&t.source===source&&!t.started)
+    if(follow)follow.delay=spec.gap
+   }
    o.started=true;o.cursor.copy(s.pos);o.pos.copy(source.pos)
+   // Anchor to the source at the instant the animation starts, including
+   // the second member, without retiming an already running exercise.
+   if(flyby[spec.style]){
+    const ratio=o.origin.distanceTo(s.pos)/spec.span
+    o.playTime=o.duration*Math.min(1.34,Math.max(.90,ratio))
+   }
+   if(spec.style==='pair'||spec.style==='float'){
+    const dx=s.pos.x-o.origin.x,dz=s.pos.z-o.origin.z
+    o.across=Math.hypot(dx,dz)>.01?v(-dz,0,dx).normalize():v(1,0,0)
+   }
    if(o.type===1){source.leaveAt=s.time+5;s.footmen.push(source)}
    s.releasedWave=o.wave
    o.dir.subVectors(s.pos,o.pos).normalize()
+   if(o.motor)startClientWave(o)
   }
   const before=o.pos.clone()
   o.age+=dt
   animate(s,o,dt,floor)
+  if(o.passed||o.outrun)o.clearTime=(o.clearTime||0)+dt
   const delta=o.pos.clone().sub(before),length=delta.length()
   const step=Math.min(length,Math.max(0,spec.range-o.traveled))
   if(length>1e-6)o.dir.copy(delta).normalize()
@@ -299,13 +367,13 @@ export function advanceWave(s,dt,floor){
   if(!collision&&!blocked&&!expired)continue
   s.threats.splice(i,1)
   if(collision){
-   s.damagePlayer(waveCost(s,o),o.source,undefined,spec.name)
+   s.damagePlayer(waveCost(s,o),o.source,undefined,spec.name,!!(spec.lock||o.radarCue||o.wasSignalled))
    if(!s.threats.length)break
   }else{
    if(o.diverted)s.shields++
    s.dodges++;s.streak++;s.score+=250
    s.lastEvade=o.diverted?'热诱脱锁':blocked?'场景阻挡':o.outrun?(o.type===4?'速度脱离':'加力脱离'):o.passed?'机动避开':'超出射程'
-   if(!spec.silent&&(!spec.terminal||o.radarCue||o.wasSignalled))s.event('evade',o.pos.clone())
+   if(!o.dismissed&&!spec.silent&&(!spec.terminal||o.radarCue||o.wasSignalled))s.event('evade',o.pos.clone())
   }
  }
 }

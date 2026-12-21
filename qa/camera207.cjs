@@ -1,0 +1,57 @@
+// Offline smoke test of the desktop controls. Use a disposable profile.
+const {_electron}=require('playwright')
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+const executablePath=process.env.AIRSHIFT_ELECTRON
+if(!executablePath)throw Error('Set AIRSHIFT_ELECTRON to the packaged executable')
+const dir=path.resolve(process.env.AIRSHIFT_QA||'.work/'+require('../package.json').version.replaceAll('.',''))
+fs.mkdirSync(dir,{recursive:true})
+const profile=fs.mkdtempSync(path.join(dir,'controls-'))
+;(async()=>{
+ const app=await _electron.launch({executablePath,args:['--user-data-dir='+profile,'--mute-audio']})
+ try{
+  const p=await app.firstWindow()
+  p.setDefaultTimeout(15000)
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const click=selector=>p.click(selector)
+  const shoot=label=>p.screenshot({path:path.join(dir,label+'.jpg'),quality:92})
+  const press=code=>p.keyboard.press(code)
+  const launch=async()=>{await click('#launch');await p.waitForFunction(()=>document.pointerLockElement?.id==='view')}
+  const check=async (view,body=false)=>{
+   assert.equal(await p.inputValue('#cameraReturn'),String(view))
+   assert.equal(await p.inputValue('#autoCorrect'),String(body))
+   assert(await p.isVisible('#cameraReturn'))
+  }
+  const menu=async()=>{await click('[data-show=settings]');await click('[data-tab=flight]')}
+  await p.waitForSelector('#launch')
+  assert((await p.title()).includes(require('../package.json').version))
+  await click('[data-airframe=heavy]')
+  await menu();await check(true)
+  await shoot('settings')
+  await p.selectOption('#cameraReturn','false');await click('#dismiss')
+  await click('[data-airframe=scout]');await menu();await check(true)
+  await click('#dismiss');await click('[data-airframe=heavy]')
+  await click('#typeRow');await click('[data-all=no]');await click('#donePicking')
+  await launch();await press('Escape');await p.waitForSelector('#quickControls')
+  await check(false)
+  await p.selectOption('#cameraReturn','true')
+  await check(true);await shoot('esc')
+  await click('[data-action=resume]')
+  await p.waitForFunction(()=>document.pointerLockElement?.id==='view')
+  await p.keyboard.down('ArrowUp')
+  await p.waitForTimeout(3150)
+  await p.keyboard.up('ArrowUp')
+  await shoot('outside')
+  await press('p');await click('[data-action=lobby]')
+  await p.reload();await menu();await check(true);await click('#dismiss')
+  await click('[data-airframe=jet]');await launch()
+  await press('c')
+  await p.keyboard.down('v');await p.mouse.move(920,386)
+  await p.waitForTimeout(100);await shoot('head-look')
+  await p.keyboard.up('v');await p.waitForTimeout(340);await shoot('head-forward')
+  await press('p');await check(true)
+  await click('[data-action=lobby]')
+  assert.deepEqual(errors,[])
+  console.log('Mac passes: per-airframe controls, Escape panel, save, continuous pitch and cockpit return.')
+ }finally{await app.close();fs.rmSync(profile,{recursive:true,force:true})}
+})().catch(e=>{console.error(e);process.exitCode=1})

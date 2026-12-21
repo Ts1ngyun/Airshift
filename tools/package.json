@@ -1,1 +1,1 @@
-{"private":true,"license":"MIT","type":"module","dependencies":{"meshoptimizer":"0.25.0","sharp":"0.35.5"}}
+{"private":true,"license":"MIT","type":"module","dependencies":{"meshoptimizer":"0.25.0","sharp":"0.35.5","texture2ddecoder-wasm":"1.2.6"}}

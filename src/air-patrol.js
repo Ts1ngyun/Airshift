@@ -29,7 +29,7 @@ function move(s,a,dt){
  }
  const px=a.center.x+side*sin*forward+cos*right
  const pz=a.center.z-cos*forward+side*sin*right
- const py=floorAt(px,pz)+a.height
+ const py=(s.floor??floorAt)(px,pz)+a.height
  a.pos.set(px,dt?y+clamp(py-y,-32*dt,32*dt):py,pz)
  // The helicopter can strafe around the centre. The jet banks into
  // its direction of travel, including on the opening frame.
@@ -49,22 +49,33 @@ function move(s,a,dt){
 }
 
 export function initAirPatrol(s){
+ const custom=s.exercise?.types
+ if(custom&&s.airPatrol)s.targets=s.targets.filter(a=>!a.patrol)
  s.airPatrol=[]
- if(s.mode!==1||![0,8,9].includes(s.variant))return
+ if(custom?!custom.some(i=>i===8||i===9):s.mode!==1||![0,8,9].includes(s.variant))return
  for(const kind of ['heavy','jet']){
-  const path=kind==='jet'&&s.variant!==9?widePass:paths[kind]
+  if(custom&&kind==='heavy'&&!custom.includes(9))continue
+  const close=custom?!custom.includes(8):s.variant===9
+  const path=kind==='jet'&&!close?widePass:paths[kind]
   let height=flightBand[kind]
   // Keep an explicitly low start playable in the isolated helicopter
   // exercise. The patrol never changes altitude when a warning begins.
-  if(kind==='heavy'&&s.variant===9)height=Math.min(height,s.pos.y-floorAt(s.pos.x,s.pos.z)+220)
+  if(kind==='heavy'&&(close||custom))height=Math.min(height,s.pos.y-(s.floor??floorAt)(s.pos.x,s.pos.z)+220)
   const startPhase=.24+Math.random()*.16
   const a={kind,startPhase,airframe:kind,pos:new Vector3(),hp:100,full:100,yaw:0,pitch:0,bank:0,age:0,center:s.pos.clone(),height,path}
   move(s,a,0)
   s.airPatrol.push(a)
+  if(custom)s.targets.push(Object.assign(a,{patrol:true,stationary:true,category:'air',respawn:0,flash:0}))
  }
 }
 
 export function advanceAirPatrol(s,dt){
  if(!(dt>0))return
- for(const a of s.airPatrol)move(s,a,dt)
+ for(const a of s.airPatrol){
+  if(a.patrol){
+   a.flash=Math.max(0,a.flash-dt)
+   if(a.respawn>0&&(a.respawn=Math.max(0,a.respawn-dt))===0)a.hp=a.full
+  }
+  move(s,a,dt)
+ }
 }

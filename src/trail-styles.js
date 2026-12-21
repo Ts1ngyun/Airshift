@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {flightEffect,flightEffects} from './flight-fx.js'
+import {flightEffect,flightEffects,trailProfile} from './flight-fx.js'
 import {vapourPool} from './vapour.js'
 import {projectileGeometry,playerModels,incomingModels} from './projectile-models.js'
 export {incomingModels}
@@ -84,7 +84,7 @@ export function projectilePool(scene){
    if(style.draw){
     // Preserve the silhouette at a distance and keep it out of the origin
     // during the first few frames. This only affects the displayed size.
-    const size=style.length*T.MathUtils.clamp(distance*.014,.48,7.2)
+    const size=style.length*T.MathUtils.clamp(distance*.008,.38,4.1)
     // Only a very narrow end view needs help on a low resolution display.
     // Scale all three axes together and ease out before a close pass.
     const dot=cam?sight.subVectors(cam,at).normalize().dot(direction):0
@@ -95,8 +95,8 @@ export function projectilePool(scene){
     model.scale.setScalar(Math.min(size*(1+gain*face),travel))
     if(object&&cam&&Number.isFinite(time)){
      const kind=flightEffect(style)
-     effects.paint(kind,model,cam,time)
-     if(kind!=='fire')vapour.paint(object,model,time,cam,kind==='smoke')
+     effects.paint(kind,model,cam,time,style===playerStyles.wire,style)
+     if(kind!=='fire')vapour.paint(object,model,time,cam,kind==='smoke',trailProfile(style))
     }
    }else{
     const width=style.radius*T.MathUtils.clamp(distance*.006,1,4)

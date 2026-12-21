@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {exhaustCone,driveExhaust} from './jet-effects.js'
 import {ConvexGeometry} from 'three/addons/geometries/ConvexGeometry.js'
 import {aircraft,airPart,batch,box,hull,mesh,paint,PI,rail,rod,rotorSweep,sectionsFor,solid} from './models.js'
 
@@ -144,16 +145,9 @@ export function swivel(d,alloy,graphite,quality){
   const a=i*tau/segments
   box(casing,alloy,Math.cos(a)*.57,Math.sin(a)*.57,.88,.075,.21,.53,a)
  }
- rod(casing,solid(0x17c9ff),[0,0,.93],[0,0,.99],.521)
- rod(casing,solid(0xe3ffff),[0,0,.99],[0,0,1.02],.359)
- const plume=airPart(quality)
- plume.position.z=1.01
- for(const [r,h,c,a] of [[.54,1,0x149efa,.38],[.37,.68,0x35ebff,.56],[.21,.42,0xd9ffff,.87]]){
-  if(quality==='low'&&r===.37)continue
-  const material=glassGlow(c)
-  material.opacity=a
-  mesh(plume,new T.CylinderGeometry(.035,r,h,segments,1,true),material,0,0,h*.5).rotation.x=PI/2
- }
+ rod(casing,paint(0x251c1f),[0,0,.93],[0,0,.99],.521)
+ rod(casing,paint(0x100f15),[0,0,.99],[0,0,1.02],.359)
+ const plume=exhaustCone(segments)
  group.add(batch(casing),plume)
  return {group,plume}
 }
@@ -241,10 +235,9 @@ function jet(quality){
  fan.position.set(0,1.069,-.77);group.add(batch(frame),batch(fan))
  return {group,animate(s){
   const v=T.MathUtils.clamp(s.vtolBlend??0,0,1)
-  const thrust=.65+Math.max(0,s.throttle??0)*.75+(s.boost?1.24:0)
-  nozzles.forEach(({group:nozzle,plume},i)=>{
+  nozzles.forEach(({group:nozzle,plume})=>{
    nozzle.rotation.x=PI*.5*v
-   plume.scale.z=thrust*(1-.57*v)*(1+.067*Math.sin(s.time*76+i*PI))
+   driveExhaust(plume,s)
   })
   for(const {hinge,d} of doors)hinge.rotation.z=-d*v*1.3
   fan.visible=v>.001;fan.rotation.y=s.time*35
@@ -352,7 +345,7 @@ function transport(quality){
   const tilt=T.MathUtils.clamp(s.vtolBlend??1,0,1)
   for(const {pivot,prop,d} of pods){
    pivot.rotation.x=tilt*PI*.5
-   prop.rotation.y=d*s.time*31
+   prop.rotation.y=d*(s.rotorMotion?.blade??s.time*31)
   }
   beacon.visible=s.time%1.2<.19
  }}

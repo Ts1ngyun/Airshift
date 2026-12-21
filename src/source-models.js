@@ -1,3 +1,4 @@
+import {repaint} from './paintwork.js'
 import {instanceFor,modelRevision} from './local-model.js'
 import {modelQuality} from './units.js'
 import {makeAirframe} from './airframes.js'
@@ -69,7 +70,7 @@ function carrier(quality){
 
 // Two-metre practice mannequin. Work upwards from the soles before moving
 // the assembled parts into the same anchor space as the vehicle.
-function mannequin(quality){
+function mannequin(quality,kind){
  const m=airPart(quality)
  box(m,steel,0,1.01,0,.43,.22,.29)
  box(m,charcoal,0,1.12,0,.46,.105,.32)
@@ -101,7 +102,7 @@ function mannequin(quality){
    box(m,alloy,foot,.111,step-.202,.172,.06,.047)
    box(m,red,d*.357,1.063,-.101,.155,.063,.155,0,-.39)
    box(m,charcoal,d*.146,1.496,.172,.049,.262,.038,d*.12)
-   box(m,coral,d*.078,1.83,-.186,.058,.018,.011)
+   box(m,kind==='laser'?glass:coral,d*.078,1.83,-.186,.058,.018,.011)
   }
  }
  if(quality==='high'){
@@ -115,7 +116,7 @@ function mannequin(quality){
 
 function makeSource(kind,quality){
  if(kind==='jet'||kind==='heavy')return makeAirframe(kind,quality)
- return {group:kind==='aa'?carrier(quality):mannequin(quality)}
+ return {group:kind==='aa'?carrier(quality):mannequin(quality,kind)}
 }
 
 // Model instances are local to this layer. Sharing a player or duel model
@@ -149,7 +150,7 @@ export class SourceModels{
    if(source.respawn>0||source.kind==='rival'||this.seen.has(source))continue
    this.seen.add(source)
    const {kind,pos,yaw=0,pitch=0,bank=0}=source
-   const key=(['local','viewer'].includes(s.opt.modelDetail)?s.opt.modelDetail+':':'')+kind+':'+quality
+   const key=(['local','viewer'].includes(s.opt.modelDetail)?s.opt.modelDetail+':':'')+kind+':'+quality+':'+!!s.opt.data210
    if(!this.pools.has(key))this.pools.set(key,{used:0,items:[]})
    const pool=this.pools.get(key)
    if(pool.used===pool.items.length){
@@ -158,6 +159,7 @@ export class SourceModels{
     pool.items.push(model)
    }
    const model=pool.items[pool.used++]
+   repaint(model.group,kind,s.opt.groundSkin)
    model.group.visible=true
    model.group.position.copy(pos)
    if(kind==='laser')model.group.position.y+=2.45

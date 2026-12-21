@@ -6,6 +6,7 @@ import {laserLinked} from './stage.js'
 export const lockedSeconds=.45
 export const laserIntro=.65
 export const yellow='#ffdb51',danger='#ff4248'
+export const wideTitles={laser:'镭射锁定',pending:'即将锁定',locked:'锁定警告',incoming:'导弹来袭'}
 const states={
  laser:   {rank:1,label:'镭射锁定',color:yellow},
  pending: {rank:2,label:'导弹锁定中',color:yellow},
@@ -17,6 +18,7 @@ function entry(stage,object,pos,progress=1){
 }
 export function alertList(s){
  const list=[]
+ if(s.phase>0)return list
  for(const unit of s.lasers||[s.laser]){
   if(laserLinked(s,unit))list.push(entry('laser',unit,unit.pos))
  }

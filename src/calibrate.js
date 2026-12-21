@@ -1,3 +1,4 @@
+import {pitchGain} from './flight04.js'
 import {craft} from './tuning.js'
 import {mouseTravel,pointerRange} from './flight.js'
 
@@ -10,6 +11,7 @@ const degrees=n=>n.toFixed(2)+'°'
 export function mountCalibration(root,opt,onDone){
   const frame=craft[opt.airframe]
   const horizontal=opt.axis==='roll'?'roll':'yaw'
+  const continuous=opt.axis==='yaw'&&opt.aimControl==='body'
   const controller=new AbortController()
   const view=document.createElement('section')
   view.className='calibration'
@@ -52,7 +54,7 @@ export function mountCalibration(root,opt,onDone){
       </div>
     </div>
     <div class="cal-foot">
-      <span>第三人称垂直模式、未放大、无回正时估算。一次滑动最多俯仰 8°，左右 10°。基础轴调整也影响键盘和触控，座舱倍率保持不变。</span>
+      <span>按第三人称垂直模式、未放大、无回正估算。${continuous?'俯仰和偏航都可以持续输入，快速拖动会触发限速。':'上下连续俯仰受速度限制，左右每次最多 10°。'}</span>
       <div><button type="button" data-cal="cancel">取消</button><button type="button" class="primary" data-cal="apply">应用建议</button></div>
     </div>`
   root.replaceChildren(view)
@@ -68,11 +70,13 @@ export function mountCalibration(root,opt,onDone){
     const axis=Math.abs(dx)>=Math.abs(dy)?horizontal:'pitch'
     const name=axisName[axis],key=axis+'Sens'
     const goal=angle.valueAsNumber
-    const limit=Math.round(pointerRange[axis]*180/Math.PI)
-    const valid=goal>=.1&&goal<=limit
+    const limit=continuous&&axis==='yaw'?Infinity:Math.round(pointerRange[axis]*180/Math.PI)
+    if(Number.isFinite(limit))angle.max=String(limit)
+    else angle.removeAttribute('max')
+    const valid=Number.isFinite(goal)&&goal>=.1&&goal<=limit
     const ready=distance>=4
     // Linear response before the game's velocity cap and auto-level correction.
-    const gain=frame[axis]*(opt.axis==='mixed'&&axis==='yaw'?.82:1)
+    const gain=frame[axis]*(axis==='pitch'?pitchGain(opt):1)*(opt.axis==='mixed'&&axis==='yaw'?.82:1)
     const base=distance*opt.sensitivity*.01*mouseTravel*gain*180/Math.PI
     const raw=valid&&ready?goal/base*100:0
     const next=Math.max(5,Math.min(250,Math.round(raw)))
@@ -92,7 +96,7 @@ export function mountCalibration(root,opt,onDone){
     angle.setAttribute('aria-invalid',String(!valid))
     for(const button of presets)button.setAttribute('aria-pressed',+button.dataset.degrees===goal)
     ui.status.classList.toggle('cal-warning',!valid||(ready&&bounded))
-    const status=!valid?'请输入 0.1° 到 '+limit+'° 的转角。':
+    const status=!valid?(Number.isFinite(limit)?'请输入 0.1° 到 '+limit+'° 的转角。':'请输入至少 0.1° 的转角。'):
       !ready?'沿一个方向拖动至少 4 px，按位移较大的轴计算。':
       bounded?(raw>250?'已达 250% 上限，试着拖远一些。':'已达 5% 下限，试着拖近一些。'):
       drag?'松开鼠标后可确认建议值。':'此轴每像素转动约 '+(base/distance*opt[key]*.01).toFixed(4)+'°，可调范围为 5%–250%。'

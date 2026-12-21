@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:">
+<title>Airshift · 座舱试飞</title>
+<style>
+:root{font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#f3f9fb;--mint:#7ef3ce;--line:#a6cddc52;--muted:#bdced7;--glass:#061520e8}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#112636}canvas{width:100%;height:100%;inset:0;position:fixed}#hud{pointer-events:none}
+[hidden]{display:none!important}button,select,input{font:inherit;color:inherit;accent-color:var(--mint)}button,select,input[type=range]{cursor:pointer}
+button,select{background:#142c3bd9;border:1px solid var(--line);border-radius:5px;padding:.6em .95em;font-weight:600}
+button:hover,select:hover{border-color:var(--mint);background:#244353}button[aria-pressed=true]{color:var(--mint);background:#153e41;border-color:var(--mint)}
+button:focus-visible,select:focus-visible{outline:2px solid #ffe39b;outline-offset:2px}button.primary{color:#06231f;border-color:var(--mint);background:var(--mint)}
+button.primary:hover{background:#b1ffe8}small,.muted{color:var(--muted);font-size:13px}.tag{color:var(--mint);font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.16em}
+#setup{position:fixed;inset:0;overflow:auto;background:linear-gradient(90deg,#05141ff7 0%,#071b28f7 min(455px,76vw),#07192980 min(670px,96vw),transparent);display:flex;align-items:safe center}
+main{margin:36px clamp(24px,5vw,90px);width:min(435px,calc(100% - 48px))}
+h1{font-size:clamp(34px,4.5vw,54px);line-height:1.1;margin:14px 0;letter-spacing:.03em}p{color:#d0e2eb;margin:10px 0;line-height:1.8}
+label,.row,summary{display:flex;align-items:center;gap:10px}.row>*{flex:auto}label,summary{justify-content:space-between}h2{font-size:14px;margin:22px 0 9px;font-weight:600}
+#frames{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#frames button{padding:11px 5px}
+#settings{margin:15px 0}summary{cursor:pointer;color:#d2e8f0;border-block:1px solid var(--line);padding:12px 0}summary:after{content:"＋"}details[open] summary:after{content:"－"}
+details label{margin:9px 0}details select{padding:.3em .6em}input[type=range]{min-width:40px}output{min-width:3em;text-align:right}
+#go{font-size:17px}#backToReview{width:100%;margin:10px 0}#privacy{display:block;margin-top:14px}
+.panel{background:var(--glass);border:1px solid var(--line);box-shadow:0 8px 25px #03121d35;border-radius:9px}
+#live{pointer-events:none;position:fixed;top:20px;left:22px;padding:10px 16px;font-size:14px}#live strong{color:var(--mint);margin-right:14px}
+#review{position:fixed;inset:0;pointer-events:none}#review .panel{pointer-events:auto;position:absolute;padding:13px 16px}
+#variants{top:18px;left:50%;transform:translateX(-50%);width:min(690px,95%)}#variants .row{gap:6px}
+#variants button{padding:.52em .3em;font-size:14px}#explain{display:block;text-align:center;margin-top:7px}
+#variants #jump{display:block;margin:5px auto 0;background:none;border:none;font-size:13px;color:var(--mint);padding:1px 8px}
+#jump:disabled{cursor:default;color:var(--muted)!important}#jump:enabled:hover{text-decoration:underline}
+#dock{bottom:18px;width:min(940px,96%);left:50%;transform:translateX(-50%)}#dock .row{flex-wrap:wrap}
+#readout{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;font-variant-numeric:tabular-nums}
+#keys{color:var(--mint)}#line{display:block;width:100%;margin:10px 0 14px}#dock button,#dock select{font-size:14px;padding:7px 10px}
+#time,#clock{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}#stamp{font-weight:650}#error{position:fixed;z-index:4;top:16px;left:16px;max-width:90%;padding:12px;background:#602315}
+@media(max-height:650px),(max-width:680px){:root{font-size:13px}#dock .row{gap:5px}#dock button,#dock select,#variants button{font-size:12px;padding:5px}#review .panel{padding:8px}main{margin:20px 24px}#setup{background:#061827df}}
+</style></head>
+<body>
+<canvas id="view"></canvas><canvas id="hud"></canvas>
+<section id="setup"><main>
+<div class="tag">AIRSHIFT　 /　 2.0.5　 +　 INPUT LAB</div>
+<h1>座舱试飞</h1>
+<p>照平时的习惯做一次龙卷。觉得手感不对时按 <b>P</b>，就能用同一段操作回看四种手感。</p>
+<h2>选择机型</h2>
+<div id="frames"><button data-id="scout" aria-pressed="true">小鸟</button><button data-id="heavy" aria-pressed="false">武直</button><button data-id="jet" aria-pressed="false">固定翼</button><button data-id="transport" aria-pressed="false">运直</button></div>
+<details id="settings"><summary id="summary">座舱起飞　·　默认键位　·　视野 65°</summary>
+<label>起始视角<select id="seat"><option value="1">座舱</option><option value="0">第三人称</option></select></label>
+<label>鼠标前推<select id="reverse"><option value="1">压头</option><option value="0">抬头</option></select></label>
+<label>垂直视野<input type="range" id="fov" min="45" max="105" value="65"><output id="fovOut">65°</output></label>
+<label>鼠标灵敏度<input type="range" id="sensitivity" min="5" max="250" value="100"><output id="sensOut">100%</output></label>
+<label>放大时灵敏度<input type="range" id="zoomSens" min="5" max="150" value="52"><output id="zoomOut">52%</output></label>
+<label>试飞方案<select id="startMode"><option value="A">A　原版</option><option value="B">B　跟随机身</option><option value="C">C　持续横移</option><option value="D">D　按键优先</option></select></label>
+</details>
+<p class="muted">Q / E 横滚　 A / D 偏航　 ↑ / ↓ 俯仰　 W / S 升降或变速<br>C 切视角　 右键或 L 放大　 V 观察　 空格悬停或加力</p>
+<div class="row"><button id="go" class="primary">开始试飞　→</button><button id="demo">先看示例</button></div>
+<button id="backToReview" hidden>返回上次回放</button>
+<small id="privacy">每次最多 20 秒。只在本页内存中保留本轮飞行按键、鼠标位移与姿态。可手动导出，关闭即清空。</small>
+</main></section>
+<div id="live" class="panel" hidden><strong id="status"></strong><span id="clock"></span>　 P 结束并对比<br><small id="liveKeys"></small></div>
+<section id="review" hidden>
+<div class="panel" id="variants"><div class="row">
+<button data-variant="A">A　原版</button><button data-variant="B">B　跟随机身</button>
+<button data-variant="C">C　持续横移</button><button data-variant="D">D　按键优先</button></div>
+<small id="explain"></small><button id="jump"></button></div>
+<div class="panel" id="dock">
+<div id="readout"><span id="stamp"></span><span id="time"></span><span id="keys"></span><span id="att"></span></div>
+<input id="line" type="range" min="0" step="0.001" aria-label="回放时间">
+<div class="row">
+<button id="play">播放</button>
+<select id="speed" aria-label="播放速度"><option value="1">正常速度</option><option value=".5">半速</option><option value=".25">四分之一速</option></select>
+<button id="back">换机型</button>
+<button id="save">导出操作记录</button>
+<button id="again" class="primary">用 A 试飞</button>
+</div></div></section>
+<div id="error" hidden></div>
+<script>/*BUNDLE*/</script></body></html>

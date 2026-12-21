@@ -1,0 +1,738 @@
+{
+  "frames": {
+    "scout": 1301005,
+    "heavy": 1301002,
+    "transport": 1301008,
+    "jet": 1301007
+  },
+  "skills": {
+    "flare": {
+      "seconds": 7,
+      "cooldown": 25
+    },
+    "repair": {
+      "seconds": 5,
+      "cooldown": 20
+    }
+  },
+  "weapons": {
+    "mg762": {
+      "rec": 18120000041,
+      "bullet": 1846,
+      "speed": 1000,
+      "range": 1000,
+      "gravity": 2,
+      "flat": 0,
+      "interval": 0.05,
+      "heat": 1.2,
+      "cool": 40,
+      "overheat": 3
+    },
+    "cannon20": {
+      "rec": 18120000042,
+      "bullet": 1852,
+      "speed": 500,
+      "range": 500,
+      "gravity": 50,
+      "flat": 250,
+      "interval": 0.17,
+      "heat": 4,
+      "cool": 40,
+      "overheat": 3
+    },
+    "infantry": {
+      "rec": 18120000043,
+      "bullet": 1848,
+      "speed": 300,
+      "range": 400,
+      "gravity": 5,
+      "flat": 50,
+      "interval": 0.325,
+      "capacity": 10,
+      "reload": 2.7
+    },
+    "ground": {
+      "rec": 18120000044,
+      "bullet": 1849,
+      "speed": 50,
+      "range": 1000,
+      "gravity": 0,
+      "flat": 0,
+      "interval": 1,
+      "capacity": 2,
+      "reload": 15,
+      "lock": 315,
+      "detect": 500,
+      "pre": 0.5,
+      "progress": 23,
+      "delay": 0.5,
+      "top": 200,
+      "acc": 100,
+      "turn": 30,
+      "targets": {}
+    },
+    "vehicle": {
+      "rec": 18120000028,
+      "bullet": 1832,
+      "speed": 500,
+      "range": 700,
+      "gravity": 5,
+      "flat": 0,
+      "interval": 0.475,
+      "capacity": 10,
+      "reload": 2.2
+    },
+    "wire": {
+      "rec": 18120000070,
+      "bullet": 1867,
+      "speed": 100,
+      "range": 1000,
+      "gravity": 10,
+      "flat": 20,
+      "interval": 2,
+      "capacity": 2,
+      "reload": 20,
+      "lock": 500,
+      "detect": 1000,
+      "pre": 0.5,
+      "progress": 23,
+      "delay": 0.1,
+      "top": 100,
+      "acc": 50,
+      "turn": 60,
+      "targets": {}
+    },
+    "cannon25": {
+      "rec": 18120000052,
+      "bullet": 1861,
+      "speed": 1000,
+      "range": 1000,
+      "gravity": 1,
+      "flat": 0,
+      "interval": 0.05,
+      "heat": 1.54,
+      "cool": 28.5,
+      "overheat": 3
+    },
+    "cannon30": {
+      "rec": 18120000053,
+      "bullet": 1862,
+      "speed": 750,
+      "range": 900,
+      "gravity": 10,
+      "flat": 250,
+      "interval": 0.1,
+      "heat": 3.125,
+      "cool": 28.5,
+      "overheat": 3
+    },
+    "jetRadar": {
+      "rec": 18120000056,
+      "bullet": 1859,
+      "speed": 100,
+      "range": 1000,
+      "gravity": 9.8,
+      "flat": 0,
+      "interval": 3,
+      "capacity": 2,
+      "reload": 12,
+      "lock": 400,
+      "detect": 700,
+      "pre": 0.5,
+      "progress": 23,
+      "delay": 0.1,
+      "top": 180,
+      "acc": 60,
+      "turn": 50,
+      "targets": {
+        "1301008": 120
+      },
+      "seekAfter": 0.3,
+      "cone": 20
+    },
+    "rocket70": {
+      "rec": 18120000057,
+      "bullet": 1860,
+      "speed": 500,
+      "range": 700,
+      "gravity": 2,
+      "flat": 0,
+      "interval": 0.225,
+      "capacity": 16,
+      "reload": 1.8
+    },
+    "heavyAir": {
+      "rec": 18120000038,
+      "bullet": 1842,
+      "speed": 50,
+      "range": 1000,
+      "gravity": 0,
+      "flat": 0,
+      "interval": 1,
+      "capacity": 2,
+      "reload": 10,
+      "lock": 350,
+      "detect": 800,
+      "pre": 0.5,
+      "progress": 23,
+      "delay": 0.1,
+      "top": 200,
+      "acc": 200,
+      "turn": 60,
+      "targets": {}
+    },
+    "jetAir": {
+      "rec": 18120000054,
+      "bullet": 1868,
+      "speed": 100,
+      "range": 1000,
+      "gravity": 0,
+      "flat": 0,
+      "interval": 1,
+      "capacity": 2,
+      "reload": 12,
+      "lock": 450,
+      "detect": 800,
+      "pre": 0.5,
+      "progress": 30,
+      "delay": 0.1,
+      "top": 250,
+      "acc": 200,
+      "turn": 90,
+      "targets": {
+        "1301007": 120,
+        "1301008": 120
+      }
+    },
+    "aa": {
+      "rec": 18120000004,
+      "bullet": 1835,
+      "speed": 800,
+      "range": 1000,
+      "gravity": 9.8,
+      "flat": 0,
+      "interval": 0.17,
+      "heat": 3.5,
+      "cool": 25,
+      "overheat": 4
+    },
+    "aaPair": {
+      "rec": 18120000007,
+      "bullet": 1807,
+      "speed": 50,
+      "range": 1000,
+      "gravity": 0,
+      "flat": 0,
+      "interval": 1,
+      "capacity": 2,
+      "reload": 10,
+      "lock": 500,
+      "detect": 1000,
+      "pre": 0.5,
+      "progress": 29.5,
+      "delay": 0.1,
+      "top": 200,
+      "acc": 200,
+      "turn": 60,
+      "targets": {
+        "1301008": 120
+      }
+    },
+    "aaRadar": {
+      "rec": 18120000074,
+      "bullet": 1871,
+      "speed": 100,
+      "range": 1000,
+      "gravity": 9.8,
+      "flat": 0,
+      "interval": 1.5,
+      "capacity": 4,
+      "reload": 15,
+      "lock": 400,
+      "detect": 700,
+      "pre": 0.5,
+      "progress": 23,
+      "delay": 0.1,
+      "top": 150,
+      "acc": 60,
+      "turn": 45,
+      "targets": {},
+      "seekAfter": 0.3,
+      "cone": 75
+    },
+    "tank": {
+      "rec": 18120000021,
+      "bullet": 1827,
+      "speed": 700,
+      "range": 1000,
+      "gravity": 15,
+      "flat": 50,
+      "interval": 3.1,
+      "capacity": 5,
+      "reload": 7
+    },
+    "hauler": {
+      "rec": 18120000029,
+      "bullet": 1833,
+      "speed": 500,
+      "range": 1000,
+      "gravity": 10,
+      "flat": 50,
+      "interval": 0.4,
+      "capacity": 12,
+      "reload": 2
+    },
+    "lightTank": {
+      "rec": 18120000058,
+      "bullet": 1802,
+      "speed": 300,
+      "range": 1000,
+      "gravity": 10,
+      "flat": 20,
+      "interval": 3.2,
+      "capacity": 5,
+      "reload": 9
+    },
+    "runner": {
+      "rec": 18120000046,
+      "bullet": 1851,
+      "speed": 500,
+      "range": 500,
+      "gravity": 0,
+      "flat": 0,
+      "interval": 0.17,
+      "heat": 4,
+      "cool": 50,
+      "overheat": 2
+    },
+    "at4": {
+      "rec": 18080000003,
+      "bullet": 1804,
+      "speed": 130,
+      "range": 1000,
+      "gravity": 6,
+      "flat": 60,
+      "interval": 0.4,
+      "lock": 400,
+      "detect": 700,
+      "pre": 0.5,
+      "progress": 23,
+      "delay": 0.1,
+      "top": 180,
+      "acc": 100,
+      "turn": 45,
+      "targets": {}
+    },
+    "stinger": {
+      "rec": 18080000005,
+      "bullet": 1806,
+      "speed": 70,
+      "range": 1000,
+      "gravity": 9.8,
+      "flat": 0,
+      "interval": 1,
+      "lock": 450,
+      "detect": 800,
+      "pre": 0.5,
+      "progress": 23,
+      "delay": 0.1,
+      "top": 120,
+      "acc": 100,
+      "turn": 50,
+      "targets": {
+        "1301007": 70,
+        "1301008": 120
+      }
+    },
+    "javelin": {
+      "rec": 18080000014,
+      "bullet": 1839,
+      "speed": 50,
+      "range": 1000,
+      "gravity": 9.8,
+      "flat": 0,
+      "interval": 1,
+      "lock": 250,
+      "detect": 800,
+      "pre": 0.5,
+      "progress": 23,
+      "delay": 0.1,
+      "top": 50,
+      "acc": 40,
+      "turn": 180,
+      "targets": {},
+      "loft": 1.2,
+      "up": 80,
+      "ascent": 75,
+      "tilt": 80
+    },
+    "footWire": {
+      "rec": 18080000021,
+      "bullet": 1864,
+      "speed": 40,
+      "range": 1000,
+      "gravity": 10,
+      "flat": 20,
+      "interval": 0.4,
+      "lock": 500,
+      "detect": 1000,
+      "pre": 0.5,
+      "progress": 23,
+      "delay": 0.1,
+      "top": 40,
+      "acc": 20,
+      "turn": 60,
+      "targets": {}
+    }
+  },
+  "curves": {
+    "LiftAccelerationCurvePC": [
+      [
+        200,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        3000,
+        980,
+        0,
+        0,
+        0
+      ],
+      [
+        5000,
+        3000,
+        0,
+        0,
+        0
+      ]
+    ],
+    "MovementDampPitchCurve": [
+      [
+        0,
+        600,
+        0,
+        0,
+        0
+      ],
+      [
+        10,
+        600,
+        0,
+        0,
+        0
+      ],
+      [
+        10,
+        500,
+        0,
+        0,
+        0
+      ],
+      [
+        60,
+        150,
+        0,
+        0,
+        0
+      ]
+    ],
+    "MovementDampRollCurve": [
+      [
+        0,
+        200,
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        80,
+        0,
+        0,
+        0
+      ],
+      [
+        30,
+        80,
+        0,
+        0,
+        0
+      ]
+    ],
+    "MovementDampYawCurve": [
+      [
+        0,
+        400,
+        0,
+        0,
+        0
+      ],
+      [
+        10,
+        400,
+        0,
+        0,
+        0
+      ],
+      [
+        10.1,
+        300,
+        0,
+        0,
+        0
+      ],
+      [
+        60,
+        200,
+        0,
+        0,
+        0
+      ]
+    ],
+    "MovementPitchCurve": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        50,
+        0,
+        0,
+        0
+      ],
+      [
+        30,
+        150,
+        0,
+        0,
+        0
+      ]
+    ],
+    "MovementRollCurve": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        20,
+        200,
+        0,
+        0,
+        0
+      ]
+    ],
+    "MovementYawCurve": [
+      [
+        0,
+        0,
+        2,
+        32.940285,
+        32.940285
+      ],
+      [
+        5,
+        60,
+        2,
+        4.438256,
+        4.438256
+      ],
+      [
+        60,
+        200,
+        0,
+        0.15614,
+        0.046039
+      ]
+    ],
+    "PitchDampingCurvePC": [
+      [
+        0,
+        0,
+        2,
+        5.651421,
+        5.651421
+      ],
+      [
+        90,
+        300,
+        2,
+        6.529378,
+        6.529378
+      ]
+    ],
+    "RightAccelerationRatioCurvePC": [
+      [
+        -1,
+        -1.5,
+        2,
+        2.820596,
+        2.820596
+      ],
+      [
+        -0.6,
+        -1,
+        2,
+        0.027456,
+        0.027456
+      ],
+      [
+        0,
+        0,
+        2,
+        -0.01776,
+        -0.01776
+      ],
+      [
+        0.6,
+        1,
+        2,
+        0.074205,
+        0.074205
+      ],
+      [
+        1,
+        1.5,
+        2,
+        3.359678,
+        3.359678
+      ]
+    ],
+    "RollDampingCurvePC": [
+      [
+        0,
+        10,
+        2,
+        0,
+        0
+      ],
+      [
+        100,
+        500,
+        2,
+        8.972848,
+        8.972848
+      ]
+    ],
+    "SpringLengthCurve_M1": [
+      [
+        -180,
+        2300,
+        0,
+        0,
+        0
+      ],
+      [
+        -90,
+        3000,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2300,
+        0,
+        0,
+        0
+      ],
+      [
+        30,
+        500,
+        0,
+        0,
+        0
+      ],
+      [
+        180,
+        2300,
+        0,
+        0,
+        0
+      ]
+    ],
+    "SpringTargetOffsetXCurve_M1": [
+      [
+        -180,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        -90,
+        300,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        90,
+        -200,
+        0,
+        0,
+        0
+      ],
+      [
+        180,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2000,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2000,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "YawDampingCurvePC": [
+      [
+        0,
+        0,
+        2,
+        4.028073,
+        4.028073
+      ],
+      [
+        60,
+        100,
+        2,
+        4.255895,
+        4.255895
+      ]
+    ]
+  }
+}
