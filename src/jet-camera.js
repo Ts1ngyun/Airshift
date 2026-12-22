@@ -17,9 +17,12 @@ export function updateOptics16(s,dt){
   }
   return
  }
+ sampleRig16(s,v,dt,c,speeds)
+}
+export function sampleRig16(s,v,dt,c,speeds){
  const r=v.rig??={weight:0}
  r.weight=mix(r.weight,1,-Math.expm1(-16*dt))
- const follow=(name,value)=>r[name]=mix(r[name]??0,value,-Math.expm1(-speeds[name]*dt))
+ const follow=(name,value)=>r[name]=mix(r[name]??0,value,-Math.expm1(-(speeds[name]??speeds['Jet'+name])*dt))
  const pitch=s.pitch/rad,bank=s.bank/rad
  const p=s.appliedPitch/rad,q=s.appliedRoll/rad,y=s.headingRate/rad
  // Direction cosines stay continuous across both poles of a loop.

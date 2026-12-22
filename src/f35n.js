@@ -1,4 +1,8 @@
+import {jetScreen} from './seat-art.js'
 import * as T from 'three'
+import layers from '../assets/finishes.json' with {type:'json'}
+import {enhanced} from './client212.js'
+import {primaryAlert} from './alert-state.js'
 import model from '../assets/f35n.json' with {type:'json'}
 import {geometry} from './viewer-fleet.js'
 import {driveExhaust,exhaustCone} from './jet-effects.js'
@@ -6,8 +10,9 @@ import {airframeFinish} from './paintwork.js'
 
 const materials=new Map()
 const clamp=(x,limit)=>Math.max(-limit,Math.min(limit,x))
-function coating(slot){
- if(materials.has(slot))return materials.get(slot)
+function coating(slot,detail){
+ const key=slot+(detail?10:0)
+ if(materials.has(key))return materials.get(key)
  const glass=slot===1
  const mat=new T.MeshPhongMaterial(glass?
   {color:0x477186,specular:0xb3eafa,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide,forceSinglePass:true}:
@@ -16,22 +21,30 @@ function coating(slot){
   const map=new T.TextureLoader().load('data:image/webp;base64,'+model.textures[slot])
   map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=4
   map.wrapS=map.wrapT=T.RepeatWrapping
+  if(detail&&layers[slot]){
+   for(const [type,base64] of Object.entries(layers[slot])){
+    const tex=new T.TextureLoader().load('data:image/webp;base64,'+base64)
+    tex.flipY=false;tex.anisotropy=4;tex.wrapS=tex.wrapT=T.RepeatWrapping
+    mat[type+'Map']=tex
+   }
+   mat.normalScale.set(.53,-.53)
+  }
   mat.map=map
   mat.color.set(0xffffff)
  }
  const finish=slot===2?mat:airframeFinish(mat)
- materials.set(slot,finish)
+ materials.set(key,finish)
  return finish
 }
-let template
-function exterior(){
+const templates=new Map()
+function exterior(detail){
  const root=new T.Group(),shell=new T.Group()
  root.name='viewer:jet'
  root.userData.asset='F35N'
  shell.position.y=-1.98
  root.add(shell)
  for(const part of model.parts){
-  const geo=geometry(part),mesh=new T.Mesh(geo,coating(part.slot))
+  const geo=geometry(part),mesh=new T.Mesh(geo,coating(part.slot,detail))
   mesh.castShadow=mesh.receiveShadow=part.slot!==1
   mesh.name=part.joint
   if(part.joint!=='shell'){
@@ -45,7 +58,7 @@ function exterior(){
  const exhaust=new T.Group()
  exhaust.name='exhaust'
  exhaust.position.set(0,1.989,5.59)
- const nozzle=new T.Mesh(geometry(model.nozzle),coating(0))
+ const nozzle=new T.Mesh(geometry(model.nozzle),coating(0,detail))
  nozzle.castShadow=true
  const plume=exhaustCone(24)
  plume.position.z=.6;plume.name='plume'
@@ -53,9 +66,10 @@ function exterior(){
  shell.add(exhaust)
  return root
 }
-export function f35Instance(){
- template??=exterior()
- const group=template.clone()
+export function f35Instance(opt){
+ const detail=enhanced(opt)
+ if(!templates.has(detail))templates.set(detail,exterior(detail))
+ const group=templates.get(detail).clone()
  const exhaust=group.getObjectByName('exhaust'),plume=group.getObjectByName('plume')
  const fins=[9,10,11,12,13,14].map(i=>group.getObjectByName('control'+i))
  plume.material=plume.material.clone()
@@ -85,7 +99,9 @@ function display(){
  return {material,update(s){
   if(s.time>=last&&s.time-last<.09)return
   last=s.time
-  const ink='#8bffd4',teal='#539a9a'
+  const hot=enhanced(s.opt)&&['incoming','locked'].includes(primaryAlert(s)?.stage)
+  if(enhanced(s.opt)&&jetScreen(c,s,hot)){tex.needsUpdate=true;return}
+  const ink=hot?'#ff6251':'#8bffd4',teal=hot?'#c04235':'#539a9a'
   c.fillStyle='#07191b';c.fillRect(0,0,768,320)
   c.strokeStyle=teal;c.lineWidth=2
   for(const x of [6,265,520])c.strokeRect(x,6,242,308)
@@ -96,6 +112,14 @@ function display(){
   c.save();c.translate(127,170)
   for(const r of [34,66,96]){c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke()}
   c.rotate(-s.yaw)
+  if(enhanced(s.opt)){
+   c.lineWidth=1
+   for(let i=0;i<36;i++){
+    c.rotate(Math.PI/18)
+    c.fillRect(-1,-96,2,i%3===2?11:4)
+   }
+   c.strokeStyle=ink;c.beginPath();c.moveTo(-8,6);c.lineTo(0,-9);c.lineTo(8,6);c.stroke()
+  }
   c.fillText('N',-5,-80)
   c.fillRect(-1,-96,2,192);c.fillRect(-96,-1,192,2)
   c.restore()
@@ -115,20 +139,28 @@ function display(){
   c.fillText('REP  '+(s.repairCool?Math.ceil(s.repairCool):'RDY'),540,236)
   c.fillStyle=s.boostHot?'#fc8666':ink
   c.fillRect(542,266,194*(1-s.boostHeat),10)
+  if(enhanced(s.opt)){
+   c.font='bold 18px monospace';c.fillStyle=ink
+   c.fillText('HDG '+String(Math.round((s.yaw*180/Math.PI%360+360)%360)%360).padStart(3,'0'),32,292)
+   c.fillText(hot?'!  WARNING  !':'PITCH  '+Math.round(s.pitch*180/Math.PI)+'°',302,294)
+   c.fillRect(274,164,23,2);c.fillRect(475,164,23,2)
+   c.fillStyle='#08191a28'
+   for(let y=1;y<320;y+=4)c.fillRect(0,y,768,1)
+  }
   tex.needsUpdate=true
  }}
 }
 
 // A dedicated depth pass keeps the near plane out of the instrument
 // panel, without reducing precision on roads far below the world camera.
-export function makeCabin(){
+export function makeCabin(detail=false){
  const scene=new T.Scene(),eye=new T.PerspectiveCamera(76,1,.018,4)
  const screen=display()
  for(const part of model.cabin){
   // The 6 transparent overlay planes share one live instrument texture
   // on the underlying panel, avoiding coplanar flicker.
   if(part.slot>3)continue
-  let mat=part.slot===3?screen.material:coating(part.slot)
+  let mat=part.slot===3?screen.material:coating(part.slot,detail)
   if(part.slot===1){mat=mat.clone();mat.opacity=.036;mat.side=T.FrontSide}
   const press=new T.Mesh(geometry(part),mat)
   scene.add(press)

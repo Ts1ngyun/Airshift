@@ -2,17 +2,17 @@ import * as T from 'three'
 
 // A sample is a position left behind by a rendered model, in scene coordinates.
 // Keep an extra point either side of the interval for high refresh rates.
-const lifetime=.48,step=1/90,rows=Math.ceil(lifetime/step)+3
+const lifetime=.48,step=1/90,rows=Math.ceil(1.6/step)+3
 const offsets=[-1,-.44,0,.44,1],opacity=[0,.48,1,.48,0],cols=offsets.length
 const indices=[]
 for(let r=1;r<rows;r++)for(let j=0;j<cols-1;j++){
  const k=r*cols+j
  indices.push(k-cols,k-cols+1,k,k,k-cols+1,k+1)
 }
-function record(history,model,now){
+function record(history,model,now,duration){
  const {points}=history
  let n=history.count
- const cutoff=now-lifetime
+ const cutoff=now-duration
  if(n&&(now<points[0].time||points[0].time<=cutoff))n=0
  // Row zero follows the current frame. Only freeze a new sample when
  // simulation time advances, even if the paused view is still rendering.
@@ -50,13 +50,13 @@ export function vapourPool(scene){
  })
  const side=new T.Vector3(),previous=new T.Vector3(),view=new T.Vector3()
  let used=0
- function draw(mesh,{points,count},now,cam,white,profile){
+ function draw(mesh,{points,count},now,cam,white,profile,life){
   const g=mesh.geometry,{position,color}=g.attributes
   g.setDrawRange(0,(count-1)*(cols-1)*6)
   mesh.visible=false
   previous.set(0,0,0)
   for(let i=0;i<count;i++){
-   const {pos,time}=points[i],age=Math.min(1,(now-time)/(lifetime*(profile?.[1]??1)))
+   const {pos,time}=points[i],age=Math.min(1,(now-time)/(life*(profile?.[1]??1)))
    view.subVectors(cam,pos)
    const distance=view.length()
    // Along the path the strip is edge-on. Fade rather than piling
@@ -79,7 +79,7 @@ export function vapourPool(scene){
   position.needsUpdate=color.needsUpdate=true
  }
  return {
-  paint(object,model,time,cam,white=false,profile=null){
+  paint(object,model,time,cam,white=false,profile=null,life=lifetime){
    if(!model)return
    let h=active.get(object)
    if(!h){
@@ -87,10 +87,10 @@ export function vapourPool(scene){
     active.set(object,h)
    }
    h.seen=true
-   record(h,model,time)
+   record(h,model,time,life)
    if(h.count<2)return
    if(used===strips.length)strips.push(strip(scene,material))
-   draw(strips[used++],h,time,cam,white,profile)
+   draw(strips[used++],h,time,cam,white,profile,life)
   },
   finish(){
    for(const [object,h] of active){

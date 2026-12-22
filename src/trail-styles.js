@@ -1,4 +1,6 @@
+import {roundFor,roundGeometry} from './rounds.js'
 import * as T from 'three'
+import {trails,enhanced} from './client212.js'
 import {flightEffect,flightEffects,trailProfile} from './flight-fx.js'
 import {vapourPool} from './vapour.js'
 import {projectileGeometry,playerModels,incomingModels} from './projectile-models.js'
@@ -63,16 +65,18 @@ export function styleGeometry(style){
 export function projectilePool(scene){
  const shapes=new Map(),items=[],vapour=vapourPool(scene),effects=flightEffects(scene),sight=new T.Vector3()
  const matte=new T.MeshLambertMaterial({vertexColors:true})
+ const metal=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const tracer=new T.MeshBasicMaterial({
   vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true
  })
  const axis=new T.Vector3(0,1,0)
  let used=0
  return {
-  paint(style,at,direction,distance,travel,cam,object,time){
+  paint(style,at,direction,distance,travel,cam,object,time,opt){
    if(!style||!(travel>0))return
-   if(!shapes.has(style))shapes.set(style,styleGeometry(style))
-   const geometry=shapes.get(style),material=style.draw?matte:tracer
+   const detail=style.draw&&roundFor(style,opt)
+   if(!detail&&!shapes.has(style))shapes.set(style,styleGeometry(style))
+   const geometry=detail||shapes.get(style),material=detail?metal:style.draw?matte:tracer
    if(used===items.length){
     const model=new T.Mesh(geometry,material)
     scene.add(model);items.push(model)
@@ -80,6 +84,7 @@ export function projectilePool(scene){
    const model=items[used++]
    model.visible=true;model.geometry=geometry;model.material=material
    model.position.copy(at)
+   if(model.userData.round)model.userData.round.visible=false
    model.quaternion.setFromUnitVectors(axis,direction)
    if(style.draw){
     // Preserve the silhouette at a distance and keep it out of the origin
@@ -96,11 +101,28 @@ export function projectilePool(scene){
     if(object&&cam&&Number.isFinite(time)){
      const kind=flightEffect(style)
      effects.paint(kind,model,cam,time,style===playerStyles.wire,style)
-     if(kind!=='fire')vapour.paint(object,model,time,cam,kind==='smoke',trailProfile(style))
+     if(kind!=='fire'){
+      const jetShot=object.p?opt?.airframe==='jet':(object.source?.airframe??object.source?.kind)==='jet'
+      const id=object.type===8?'jetRadar':object.type===9||object.p?.id==='airMissile'?'jetAir':object.p?.id
+      const bounds=jetShot&&enhanced(opt)&&trails[id]
+      const life=bounds?(bounds[0]+bounds[1])*.5:undefined
+      vapour.paint(object,model,time,cam,kind==='smoke',bounds?null:trailProfile(style),life)
+     }
     }
    }else{
     const width=style.radius*T.MathUtils.clamp(distance*.006,1,4)
     model.scale.set(width,Math.min(style.length,travel),width)
+    if(distance<135&&enhanced(opt)&&opt.modelDetail==='viewer'&&(style===groundLights.tank||style===groundLights.lightTank)){
+     const id=style===groundLights.tank?'shell':'howitzer'
+     const body=roundGeometry(id)
+     if(!model.userData.round){
+      model.userData.round=new T.Mesh(body,metal)
+      model.add(model.userData.round)
+     }
+     const nose=model.userData.round
+     nose.visible=true;nose.geometry=body
+     nose.scale.set(1/width,1/model.scale.y,1/width).multiplyScalar(Math.min(travel,.72))
+    }
    }
    return model
   },

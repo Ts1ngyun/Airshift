@@ -76,6 +76,16 @@ export function rebind(bindings,id,index,code){
  return {ok:true,message:code?'已将「'+action.label+'」设为 '+keyName(code):'已清除副键'}
 }
 
+// PC KeyMappingDefaultSettings. Air and Heli share the pitch keys.
+// The legacy ShiftLeft action remains a second boost key on right Shift.
+export function clientBindings(){
+ const keys=makeBindings()
+ keys.KeyS=['KeyS','']
+ keys.ArrowDown=['ShiftLeft','ArrowDown']
+ keys.ArrowUp=['ControlLeft','ArrowUp']
+ keys.ShiftLeft=['ShiftRight','']
+ return keys
+}
 export function authorBindings(){
  const keys=makeBindings()
  keys.ArrowDown[1]='Mouse4'
@@ -99,6 +109,7 @@ export function windowsBindings(frame,scheme='windows'){
 }
 export function keyScheme(bindings){
  const matches=map=>actions.every(({id})=>map[id].every((v,i)=>v===bindings[id]?.[i]))
+ if(matches(clientBindings()))return 'pc213'
  if(matches(makeBindings()))return 'default'
  if(matches(authorBindings()))return 'author'
  const scheme=pcMaps.get(bindings)
@@ -110,6 +121,7 @@ export function frameBindings(keys,frame){
  return isWindows(scheme)?windowsBindings(frame,scheme):keys
 }
 export function presetKeys(id,frame,personal){
+ if(id==='pc213')return clientBindings()
  if(id==='default')return makeBindings()
  if(id==='author')return authorBindings()
  if(isWindows(id))return windowsBindings(frame,id)
@@ -119,6 +131,7 @@ export function presetKeys(id,frame,personal){
 // Older saves could have unassigned second slots. Never silently add
 // author bindings to a default keyboard or a fresh install.
 export function initialKeys(saved,scheme){
+ if(!saved)return clientBindings()
  const keys=makeBindings(saved)
  if(isWindows(scheme))pcMaps.set(keys,scheme)
  return keys

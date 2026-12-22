@@ -1,3 +1,4 @@
+import {hitData} from './client212.js'
 import {weaponBase,waveProfile} from './client210.js'
 import {scoreFor} from './scoring.js'
 // AIRSHIFT movement and animation coefficients.
@@ -75,11 +76,11 @@ export function shotProfile(slot,opt,ids=loadoutFor(opt),duel=false){
  const viewer=opt.scoring!=='classic'
  // The original classic heavy pair had no eligible targets in a duel.
  const targets=duel&&!viewer&&opt.airframe==='heavy'&&!p.lock?[...p.targets,'air']:p.targets
- return {...p,id,range,lock,...(lock?{lockAngle:feel?.lockAngle??p.lockAngle}:{}),speed,drop,interval,viewer,targets}
+ return {...p,id,hit:hitData(opt,id),range,lock,...(lock?{lockAngle:feel?.lockAngle??p.lockAngle}:{}),speed,drop,interval,viewer,targets}
 }
 export function pointsFor(p,t){
  if(!p)return 0
- if(p.viewer)return scoreFor(p.id,t)
+ if(p.viewer)return scoreFor(p.id,t,p.hit)
  return p.targets.includes(t.category)?(p.bonus?.[t.category]??p.damage):0
 }
 export const supports=(p,t)=>pointsFor(p,t)>0

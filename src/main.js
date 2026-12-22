@@ -1,3 +1,4 @@
+import {enhanced,station} from './client212.js'
 import {skillsFor} from './client210.js'
 import {isWindows} from './flight04.js'
 import {FlightPad,readPad} from './flight-pad.js'
@@ -42,7 +43,7 @@ if(!config?.layout203){
  for(const [id,alt] of Object.entries(prior))if(savedKeys[id]?.[1]===alt&&savedKeys[id][0]===(id==='Rear'?'KeyV':id))savedKeys[id]=[savedKeys[id][0],'']
  if(savedKeys.KeyS?.[0]==='KeyS'&&!savedKeys.KeyS[1]&&!Object.values(savedKeys).some(pair=>Array.isArray(pair)&&pair.includes('ControlLeft')))savedKeys.KeyS=['KeyS','ControlLeft']
 }
-const opt=pilotOptions(config?.options),bindings=initialKeys(savedKeys,config?.keyset),records=read('history.v5',[])
+const opt=pilotOptions(config?.options),bindings=initialKeys(config?.keys?savedKeys:null,config?.keyset),records=read('history.v5',[])
 // Upgrade the old implicit default only. Keep explicit low, high or
 // imported skins, and respect a later switch back to follow-quality.
 if(config?.options?.modelDetail==='follow'&&!config?.fleetVersion)opt.modelDetail='viewer'
@@ -199,7 +200,7 @@ function guide(){
  const hint=opt.reverse?'前推压头':'后拉压头'
  const horizontal=opt.axis==='roll'?'横滚':opt.axis==='mixed'?'偏航和横滚':'偏航'
  const fine=opt.aimControl==='body'?'按住俯仰键时，反向鼠标修正只保留四分之一力度。':''
- const warnings=opt.alertLayout==='wide'?'屏幕中央外圈的短弧和图标显示方位。黄色「即将锁定」完成后变为红色「锁定警告」。':'准星周围内圈的短弧显示方位。黄色「导弹锁定中」完成后变为红色「导弹锁定」。'
+ const warnings=opt.alertLayout==='wide'?(enhanced(opt)?'屏幕中央外圈的短弧和图标显示方位。黄色「导弹锁定中」完成后变为红色「导弹锁定」。':'屏幕中央外圈的短弧和图标显示方位。黄色「即将锁定」完成后变为红色「锁定警告」。'):'准星周围内圈的短弧显示方位。黄色「导弹锁定中」完成后变为红色「导弹锁定」。'
  const air=craft[opt.airframe],wing=air.vtol
  const intro=wing?'按 '+key('KeyZ')+' 在平飞与垂直模式之间切换。平飞时用 '+key('KeyW')+' / '+key('KeyS')+' 加减速。'+(opt.airframe==='transport'?'运直巡航没有加力。':'按住 '+key('Space')+' 或 '+key('ShiftLeft')+' 加力，达到热限后需等待冷却。')+'切换时保留原来的速度。':'前推或后拉鼠标微调俯仰，压低机头会向前加速。'
  const {flare:heat,repair:fix}=skillsFor(opt)
@@ -232,7 +233,7 @@ function guide(){
  '<p>自定义训练可多选或关闭所有来袭，包括'+variants.slice(1).join('、')+'。只有镭射时持续显示黄色「镭射锁定」。'+warnings+'飞来后显示红色「导弹来袭」。状态框优先显示最紧急的一项，多个方向可同时亮起，后视时方向同步翻转。小地图上，方框表示告警来源，彩色圆点表示来袭，尖角表示空中单位。可在「操控设置 → 导弹」查看外观图鉴和代号、开启名称并单独调整速度。雷达来袭在 '+radarCue+' 米内锁定时才会报警。非引导来袭没有警报。标枪持续跟随，超过它的速度、超出射程或热诱脱锁才有机会甩开。热诱立即清除锁定和警报，保护持续 '+heat.seconds+' 秒。已飞过的来袭约 0.35 秒后解除警报，仍可能发生碰撞。高威胁标记持续 30 秒，期间来袭更密集，触发时间可在「练习」调整。每次成功规避得 250 分，坠毁最多扣 200 分。</p>'+
  '<p>运直以外的机型在离地 30 米及以下显示「近地隐匿」，暂停新增锁定，已有读条和在途来袭继续。地面车仍可造成伤害。</p>'+
  '<p>自定义训练中，道路车辆随机走停，普通车只在 400 米内参与对空计分。两辆 LAV-AA 原地停靠，都配备 30 mm 机炮。机炮独立开火，不触发锁定警报。同时勾选两种 AA 导弹时每次入场独立抽取副炮，双发占 75%，雷达占 25%。可在「练习」中调整 AA 准度和移动靶速度。镭射仅在锁定时出现反光，解除锁定后立即熄灭。每处反光独立显示。</p>'+
- '<p>地图四边各有一处空中补给站。按住 '+key('Map')+' 查全图。机头用三角标记，黄线显示实际移动方向，绿线保留最近 6 秒航迹。靠近补给站可看距离。补给站中心离地 '+supplyHeight+' 米。进入 '+supplyRadius+' 米范围停留 '+supplyDelay+' 秒，补满弹仓并每秒回复 '+supplyHeal+' 点耐久。受击后暂停回血 '+supplyHitPause+' 秒。所有补给点共享 30 秒冷却。首次补给后的持续回血会保留到离开。</p>'+
+ '<p>地图四边各有一处空中补给站。按住 '+key('Map')+' 查全图。机头用三角标记，黄线显示实际移动方向，绿线保留最近 6 秒航迹。靠近补给站可看距离。补给站中心离地 '+supplyHeight+' 米。进入'+(enhanced(opt)?'以站点为中心、各轴 ±'+station.half+' 米的区域':supplyRadius+' 米范围')+'停留 '+supplyDelay+' 秒，补满弹仓并每秒回复 '+supplyHeal+' 点耐久。受击后暂停回血 '+supplyHitPause+' 秒。所有补给点共享 30 秒冷却。首次补给后的持续回血会保留到离开。</p>'+
  '<p>每局前 5 秒无法被锁定。热诱打断读条，让已锁定的来袭略微偏转后直飞，'+heat.seconds+' 秒内无法新增锁定，冷却 '+heat.cooldown+' 秒。碰到机体仍会受伤。'+(opt.defense?'选择「仅靠机动」可关闭热诱。':'当前已关闭热诱，可在「练习」中开启。')+'快修在 '+fix.seconds+' 秒内持续恢复最多 35 点，冷却 '+fix.cooldown+' 秒。满耐久时不消耗快修。</p>'+
  '<p>「飞行手感」可分别调整升力、主动下降率和松键下坠。手感和灵敏度按机型保存。可在「飞行校准」输入实测升降、横滚数据，或在「鼠标校准」拖动测量。</p>'+
  button('settings','调整键位和灵敏度')+button('close','知道了',true)

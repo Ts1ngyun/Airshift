@@ -6,7 +6,8 @@ import {actions,keyName,keyScheme} from './bindings.js'
 export function keyPanel(opt,bindings,personal=false){
  const scheme=keyScheme(bindings),windows=isWindows(scheme),jet=opt.airframe==='jet'
  const choose=(id,name,note)=>'<button data-keyset="'+id+'" aria-pressed="'+(scheme===id)+'"><b>'+name+'</b><small>'+note+'</small></button>'
- const presets='<div class="keysets">'+choose('default','默认键位','原键位图 · ↑ / ↓ 俯仰 · 不占用鼠标侧键')+
+ const presets='<div class="keysets">'+choose('pc213','默认键位 · PC','左 Shift 抬头 / 左 Ctrl 压头 · 空格加力')+
+  choose('default','旧版方向键','原键位图 · ↑ / ↓ 俯仰 · 不占用鼠标侧键')+
   choose('author','作者预设 · Kiana','侧键 4 压头 / 5 抬头 · 固定翼 Caps 观察')+
   choose('windows','Windows · 04 A','沿用 02 主映射 · 直升机左 Ctrl 下降')+
   choose('windowsB','Windows · 04 B','直升机左 Shift 左滚 · 左 Ctrl 右滚')+

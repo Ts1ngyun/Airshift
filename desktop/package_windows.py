@@ -34,7 +34,7 @@ def make(runtime, output):
             notice_text = '\n'.join(line.lstrip('# ') for line in (ROOT/'DISCLAIMER.md').read_text(encoding='utf8').splitlines())
             notice_bytes = notice_text.replace('\n','\r\n').encode('utf-8-sig')
             z.writestr(NAME+'游玩须知与免责声明.txt', notice_bytes)
-            notices = [ROOT/'LICENSE', ROOT/'NOTICE.md', ROOT/'DISCLAIMER.md', ROOT/'2.1.0-数据对照.md', ROOT/'assets'/'THREE-LICENSE.txt',
+            notices = [ROOT/'LICENSE', ROOT/'NOTICE.md', ROOT/'DISCLAIMER.md', ROOT/'2.1.0-数据对照.md', ROOT/'2.1.2-资料合并.md', ROOT/'2.1.3-双端更新.md', ROOT/'assets'/'THREE-LICENSE.txt',
                        ROOT/'assets'/'audio'/'README.md', ROOT/'数据与靶标.md', *sorted((ROOT/'LICENSES').glob('*.txt'))]
             for notice in notices:
                 z.write(notice, NAME+'Airshift-Licenses/'+notice.relative_to(ROOT).as_posix())

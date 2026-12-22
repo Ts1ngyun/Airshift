@@ -27,7 +27,7 @@ export function showroom(host,lobby,opt){
   pitch=opt.airframe==='jet'?-.32:-.14;zoom=1;dirty=true
  }
  function refresh(){
-  const frame=opt.airframe,revision=frame+opt.modelDetail+opt.data210+modelRevision()
+  const frame=opt.airframe,revision=frame+opt.modelDetail+opt.data210+opt.data212+modelRevision()
   if(revision===id)return
   id=revision
   if(model)deck.remove(model.group)

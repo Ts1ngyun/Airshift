@@ -1,8 +1,9 @@
+import {station,enhanced} from './client212.js'
 import {floorAt,region} from './region.js'
 import {coastSites,coastFloor} from './coast.js'
 
-export const supplyCooldown=30
-export const supplyHeight=350, supplyRadius=105, supplyDelay=.5, supplyHeal=12, supplyHitPause=3
+export const supplyCooldown=station.cool
+export const supplyHeight=350, supplyRadius=105, supplyDelay=station.delay, supplyHeal=12, supplyHitPause=3
 const site=(name,x,z)=>({name,x,y:floorAt(x,z)+supplyHeight,z})
 // Leave a little room before automatic return starts near the map boundary.
 export const supplySites=[
@@ -13,6 +14,9 @@ export const supplySites=[
 const shoreSites=coastSites.map(([name,x,z])=>({name,x,z,y:coastFloor(x,z)+supplyHeight}))
 export const stationsFor=field=>field?.id==='coast'?shoreSites:supplySites
 
+export function inBox(pos,site,half){
+ return Math.max(Math.abs(pos.x-site.x),Math.abs(pos.y-site.y),Math.abs(pos.z-site.z))<=half
+}
 export function updateSupply(s,dt){
  if(!(dt>0&&Number.isFinite(dt)))return
  const pause=s.supplyPause||0,cool=s.supplyCool||0
@@ -20,7 +24,7 @@ export function updateSupply(s,dt){
  s.supplyPause=pause<=dt+1e-9?0:pause-dt
  let current=null
  for(const spot of s.supplySites||supplySites){
-  if(s.pos.distanceToSquared(spot)<=supplyRadius**2){current=spot;break}
+  if(enhanced(s.opt)?inBox(s.pos,spot,station.half):s.pos.distanceToSquared(spot)<=supplyRadius**2){current=spot;break}
  }
  if(!current||s.supplySite!==current){
   s.supplyTime=0

@@ -10,6 +10,12 @@ Airshift 自有源代码及对应的开发文档使用 [MIT 许可证](LICENSE)�
 
 ## 素材和数据
 
+- 2.1.3 的 `assets/seats213.json`、`assets/rounds213.json`、`tools/seat-regions.json` 和 `assets/audio/alerts213.json` 来自项目方提供的两批补件。座舱、贴图、图集区域、弹体、声音和键位表数据由各自权利人保留权利，相关素材及衍生资源不随 MIT 许可转授。转换和估算范围见《2.1.3 双端更新》。
+
+- `assets/cabins.json` 收录项目方提供的第 64 包小鸟、鱼鹰第一人称网格及鱼鹰屏幕贴图。小鸟沿用配套 Viewer 两张驾驶舱贴图。鱼鹰的座舱照明、数字和运行状态由 Airshift 实现。
+- `assets/finishes.json` 源自项目方提供的 F35N 内外表面 NCE、MRA 纹理。通道换算、强度与光照为本项目的近似处理。
+- `assets/motion/client212.json` 源自项目方的 Flight 16、第 64 包、97 项补件、81 文件批次及既有伤害对照。上述素材、数值、图像及衍生资源均不在 MIT 许可内。详见《2.1.2 资料合并》。
+
 - `assets/motion/client210.json` 来自项目方提供的 97 项补件和先前几批可读导出，仅包含练习用的武器、弹体、驾驶位技能和旋翼曲线。原始与筛选后的数值均不在 MIT 授权内。锁定进度、制导和技能计时的解释见《2.1.0 数据对照》。
 - `assets/f35n.json` 包含项目方提供的固定翼机体、喷口、座舱网格和两张转换后的基础色贴图，相关素材及其衍生内容不在 MIT 授权内。玻璃效果、舵面动作、座舱仪表和渲染逻辑由 Airshift 实现。桌面包不含原始导出文件。
 
@@ -41,6 +47,8 @@ Airshift 自有源代码及对应的开发文档使用 [MIT 许可证](LICENSE)�
 | esbuild 0.25.11 | 构建工具 | [MIT](LICENSES/esbuild.txt) |
 | meshoptimizer 0.25.0 | 可选网格转换工具 | [MIT](LICENSES/meshoptimizer.txt) |
 | texture2ddecoder-wasm 1.2.6 | 可选纹理解码工具 | [MIT 及编解码器声明](LICENSES/texture2ddecoder-wasm.txt) |
+| [ww2ogg-ts 0.2.0](https://www.npmjs.com/package/ww2ogg-ts) | 离线转换工具，未随播放器分发 | BSD-3-Clause |
+| [@wasm-audio-decoders/ogg-vorbis 0.1.20](https://www.npmjs.com/package/@wasm-audio-decoders/ogg-vorbis) | 离线音频解码工具，未随播放器分发 | MIT，所含组件按上游许可 |
 | sharp 0.35.5 | 可选贴图转换工具 | [Apache-2.0](LICENSES/sharp.txt) |
 
 源码包不包含 node_modules。依赖版本和间接依赖记录在根目录及 tools 下的锁文件中。单独分发依赖或运行环境时，需保留其适用的第三方声明。Windows 包内的许可文件位于 Airshift-Licenses 目录，macOS 包内位于 Airshift.app/Contents/Resources/licenses。

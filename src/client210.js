@@ -1,9 +1,10 @@
 // Only normalized client fields live here. Timings not defined in the tables
 // (e.g. lock meter size and protection overlap) are exercise conventions.
+import {trialSkills} from './client212.js'
 import data from '../assets/motion/client210.json' with {type:'json'}
 export const {weapons,curves,frames}=data
 const classic={flare:{seconds:5,cooldown:30},repair:{seconds:2,cooldown:20}}
-export const skillsFor=opt=>opt?.data210?data.skills:classic
+export const skillsFor=opt=>opt?.data210?trialSkills(opt,data.skills):classic
 export function rowFor(opt,id){
  if(!opt?.data210)return null
  return weapons[id==='airMissile'?(opt.airframe==='jet'?'jetAir':'heavyAir'):id]??null

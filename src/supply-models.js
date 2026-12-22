@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {supplySites,supplyCooldown,supplyDelay} from './supply.js'
+import {enhanced,station} from './client212.js'
+import {inBox,supplySites,supplyCooldown,supplyDelay} from './supply.js'
 
 // All beacons share a small, camera-facing disc. Only a centre mark is
 // shown in the world. At close range the HUD provides a precise distance
@@ -99,7 +100,8 @@ export function drawStations(s,{ctx,camera,pt,w,h,text}){
   const above=p.y>92&&!(Math.abs(p.x-w/2)<76&&p.y>h*.5&&p.y<h*.5+62)
   const base=p.y+(above?-1:1)*(r+14)
   ctx.globalAlpha=alpha*Math.min(1,(supplyDisplayRange-distance)/20)
-  text('空中补给站',p.x,base,12,'#f0f3f7','center',500)
+  const near=enhanced(s.opt)&&inBox(s.pos,spot,station.hint)
+  text(near?(s.supplySite?'已进站':'靠近中心'):'空中补给站',p.x,base,12,near?'#92ffda':'#f0f3f7','center',500)
   text(Math.round(distance)+'米',p.x,base+(above?-15:15),13,'#fff','center',500)
   ctx.restore()
  }

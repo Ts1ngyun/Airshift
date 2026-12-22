@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {rotorCabinActive,makeRotorCabin} from './rotor-cabin.js'
+import {enhanced,glintVisible,lensFov} from './client212.js'
+import {hitMotion} from './camera212.js'
 import {cabinActive,makeCabin} from './f35n.js'
 import {wingWake} from './jet-effects.js'
 import {repaint} from './paintwork.js'
@@ -102,7 +105,7 @@ export class World{
  actor(id,opt,role){
   const key=role+':'+id
   if(opt.modelDetail==='viewer'&&id!=='dummy'){
-   const k=(id==='jet'&&opt.data210?'client:':'viewer:')+key
+   const k=(id==='jet'&&opt.data210?(enhanced(opt)?'merged:':'client:'):'viewer:')+key
    if(!this.fleet.has(k)){
     const model=instanceFor(id,opt)
     if(model){
@@ -225,7 +228,7 @@ export class World{
   for(const o of s.threats){
    if(o.delay>0)continue
    const style=incomingModels[incoming[o.type].style]
-   this.projectiles.paint(style,o.pos,o.dir,cam.distanceTo(o.pos),o.traveled,cam,o,s.time)
+   this.projectiles.paint(style,o.pos,o.dir,cam.distanceTo(o.pos),o.traveled,cam,o,s.time,s.opt)
   }
   // The starburst is a short visual accent independent of the effect timer.
   if(!s.phase)this.sparks.length=0
@@ -266,7 +269,7 @@ export class World{
    }
    const glint=this.glints[i],marker=markers[i]
    // The prop persists, but only its own active link lights it up.
-   glint.visible=marker?.linked===true&&marker.respawn===0&&!s.lockProtected
+   glint.visible=glintVisible(s,marker,cam)
    if(!glint.visible)continue
    glint.position.copy(marker.pos)
    const pulse=Math.max(0,Math.cos(s.time*3.6+i*2.4))**8
@@ -278,17 +281,18 @@ export class World{
   const {camera,heli}=this
   const look=s.lessonView?.(s)??cameraView(s),{cam,rot,offset,offsetX}=look
   camera.position.copy(cam);camera.quaternion.copy(rot)
-  camera.fov=look.fov??s.opt.fov*(s.rear?1:1-s.zoom*.49)
+  camera.fov=look.fov??lensFov(s)
   const floor=(s.field?.ground??ground)(cam.x,cam.z)
   camera.near=shoulderView(s)&&s.zoom>.1?Math.min(nearAt(cam.y-floor),.22):nearAt(cam.y-floor)
   camera.setViewOffset(camera.aspect,1,-offsetX,offset,camera.aspect,1)
   if(cam.y<floor+1)camera.position.y=floor+1
   if(s.jetMotion)boostShake(s,camera)
   if(s.opt.shake&&(!recordedJet(s)||s.pilot)){
-   const a=(recordedJet(s)?0:.014)+.32*s.flash
+   const a=(recordedJet(s)?0:.014)+(enhanced(s.opt)?0:.32*s.flash)
    camera.position.y+=Math.cos(s.time*42)*a
    camera.position.x+=Math.sin(s.time*35)*a
   }
+  hitMotion(s,camera)
   heli.group.position.copy(s.pos)
   if(!recordedJet(s)&&s.opt.shake)heli.group.position.y+=Math.sin(s.time*2.6)*.06
   heli.group.rotation.set(s.pitch,-s.yaw,-s.bank,'YXZ')
@@ -314,13 +318,13 @@ export class World{
    head.y+=effect.curve*4*t*(1-t)
    tangent.subVectors(effect.end,effect.start)
    tangent.y+=effect.curve*4*(1-2*t)
-   this.projectiles.paint(effect.duel?playerStyles.cannon25:groundLights[effect.source.kind],head,tangent.normalize(),cam.distanceTo(head),head.distanceTo(effect.start))
+   this.projectiles.paint(effect.duel?playerStyles.cannon25:groundLights[effect.source.kind],head,tangent.normalize(),cam.distanceTo(head),head.distanceTo(effect.start),cam,null,s.time,s.opt)
   }
   this.drawStreaks(s,look)
   for(const o of s.pulses){
    tangent.copy(o.dir).multiplyScalar(o.p.speed)
    tangent.y-=Math.max(0,o.time-(o.p.flat||0)/o.p.speed)*o.p.drop;tangent.normalize()
-   this.projectiles.paint(playerStyles[o.p.id],o.pos,tangent,cam.distanceTo(o.pos),o.travel,cam,o,s.time)
+   this.projectiles.paint(playerStyles[o.p.id],o.pos,tangent,cam.distanceTo(o.pos),o.travel,cam,o,s.time,s.opt)
   }
   this.projectiles.finish()
   if(this.rival)this.rival.group.visible=false
@@ -346,8 +350,14 @@ export class World{
   this.map.tick(camera,s)
   this.renderer.render(this.scene,camera)
   if(cabinActive(s)){
-   this.cabin??=makeCabin()
-   this.cabin(this.renderer,s,camera)
+   const detail=enhanced(s.opt)
+   this.jetSeats??={}
+   this.jetSeats[detail]??=makeCabin(detail)
+   this.jetSeats[detail](this.renderer,s,camera)
+  }else if(rotorCabinActive(s)){
+   this.rotorSeats??={}
+   this.rotorSeats[s.airframe]??=makeRotorCabin(s.airframe)
+   this.rotorSeats[s.airframe](this.renderer,s,camera)
   }
   this.hud.draw(s,camera,look)
  }

@@ -1,3 +1,5 @@
+import {enhanced} from './client212.js'
+import {rotorCabinActive} from './rotor-cabin.js'
 import {cabinActive} from './f35n.js'
 import {skillsFor} from './client210.js'
 import {flightDeck} from './flight-deck.js'
@@ -69,7 +71,7 @@ export class Hud{
   const wide=s.opt.alertLayout==='wide'
   const taped=wide&&!compact&&!touch&&s.pilot
   const glass={ctx,w,h,sx,x,y,line,circle,text,rect}
-  if(!s.rear&&s.pilot&&s.opt.cockpit!==false&&!cabinActive(s))drawCockpit(ctx,s,w,h,1-s.zoom)
+  if(!s.rear&&s.pilot&&s.opt.cockpit!==false&&!cabinActive(s)&&!rotorCabinActive(s))drawCockpit(ctx,s,w,h,1-s.zoom)
   const looking=s.freeLook||s.headReturn
   if(s.tutor){
    if(s.following)drawMap(s,{ctx,w,h,compact,touch,cues:[],text,rect,circle,line})
@@ -560,7 +562,7 @@ export class Hud{
   }
   minimap()
   health()
-  if(s.time<12&&!touch&&!compact&&!s.opt.keyOverlay){
+  if(s.time<12&&!touch&&!compact&&!s.opt.keyOverlay&&!(s.pilot&&enhanced(s.opt))){
    const pair=(a,b)=>key(a)+' / '+key(b)
    const helper=s.vertical?key('Space')+' 悬停':s.airframe==='transport'?key('KeyZ')+' 垂直模式':key('ShiftLeft')+' 加力'
    const hint=pair('KeyW','KeyS')+(s.vertical?' 升降    ':' 变速    ')+pair('KeyA','KeyD')+' 转向    '+(!s.armed?pair('KeyQ','KeyE')+' 横滚':key('Fire')+' 开火    '+key('Zoom')+(!s.pilot&&s.airframe==='jet'?' 越肩':s.opt.zoomMode==='tap'&&!s.pilot?' 进舱':' 放大'))+'    '+key('Spot')+' 标记    '+helper+'    '+key('KeyV')+' 视角'+'    '+key('Rear')+(s.frame.vtol&&s.pilot?' 观察':' 后视')

@@ -1,9 +1,13 @@
+import {sprite} from './seat-art.js'
+import {enhanced,warning} from './client212.js'
 import {alertBearing,originName} from './alert-hud.js'
 import {incoming} from './tuning.js'
 import {alertList,wideTitles} from './alert-state.js'
 
 const tau=2*Math.PI,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-const ink={laser:'#ffdb57',pending:'#ffe271',locked:'#e63340',incoming:'#f02636'}
+const [amberColor,lockColor,attackColor]=warning.colors
+const captured={laser:amberColor,pending:amberColor,locked:lockColor,incoming:attackColor}
+const legacy={laser:'#ffdb57',pending:'#ffe271',locked:'#e63340',incoming:'#f02636'}
 
 // The recorded 720p ring is centred on the viewport (r ≈ 209), independent
 // of chase-camera crop. Split close bearings on the circumference, not radially.
@@ -65,6 +69,8 @@ function glyph(ctx,x,y,angle,stage,d,color,width){
 
 export function drawWarningRing(s,{ctx,w,h,touch,compact,alerts=alertList(s),text,rect,circle}){
  if(!alerts.length)return 0
+ const updated=enhanced(s.opt)
+ const ink=updated?captured:legacy
  const {cx,cy,radius:r,slots,size:d}=ringLayout(s,alerts,w,h)
  const step=d*1.52/r
  const stroke=Math.max(1.5,h*.0033)
@@ -92,17 +98,32 @@ export function drawWarningRing(s,{ctx,w,h,touch,compact,alerts=alertList(s),tex
  }
  const {stage}=alerts[0],c=ink[stage]
  const amber=stage==='laser'||stage==='pending'
- const height=Math.round(Math.max(20,Math.min(29,h*.027)))
- const width=Math.round(height*5.1),x=Math.round(cx-width/2)
+ const {LockWarning:root,DFCanvasPanel_0:plate,LockBg:bg,DFImage_Icon:icon}=warning.layout
+ const scale=Math.min(1.15,Math.max(.4,Math.min(w/2560,h/1440)))
+ const height=Math.round(updated?scale*bg.Bottom:Math.max(20,Math.min(29,h*.027)))
+ const width=Math.round(updated?Math.min(w-20,plate.Right*scale):height*5.1),x=Math.round(cx-width/2)
  const bottom=touch?h-153:s.rear?h-80:s.armed?h-(compact?76:s.time<12?135:90):h-45
- let y=Math.min(Math.floor(h*.80),bottom-height*.5)
+ // The child is bottom-aligned at the centre of the parent.
+ const anchor=h+(root.Top+plate.Top-plate.Bottom*.5)*scale
+ let y=Math.min(Math.floor(updated&&!compact?anchor:h*.80),bottom-height*.5)
  // Very short touch views reserve the lower band for on-screen controls.
  if(y<h*.62)y=Math.max(53,h*.23)
  const top=Math.round(y-height/2)
  ctx.shadowBlur=0
- rect(x,top,width,height,amber?'#855e18ce':'#811b1fd9')
- rect(x,top,height,height,c)
- glyph(ctx,x+height/2,y,-Math.PI/2,stage,height*.295,amber?'#51360d':'#490e15',1.65)
+ if(updated){
+  rect(x,top,width,height,'#110e14b8')
+  if(!sprite(ctx,'HUD_ArmedDriverView_Bg_0'+(amber?'2':'3'),cx,y,width,height))rect(x,top,width,height,c+'ea')
+  const dark=amber?'#342813':'#fff'
+  const ix=x+(icon.Left+icon.Right/2)*scale
+  if(!sprite(ctx,'HUD_Vehicle_Icon_0'+(stage==='laser'?'4':stage==='pending'?'2':'1'),ix,y,height*.83,height*.83))
+   glyph(ctx,ix,y,-Math.PI/2,stage,icon.Bottom*scale*.285,dark,1.7)
+  rect(ix+height*.62,top+4,1,height-8,amber?'#7c632f':'#ffcdbe99')
+  if(stage==='pending')rect(x,top+height-2,width*alerts[0].progress,2,'#fff5c5')
+ }else{
+  rect(x,top,width,height,amber?'#855e18ce':'#811b1fd9')
+  rect(x,top,height,height,c)
+  glyph(ctx,x+height/2,y,-Math.PI/2,stage,height*.295,amber?'#51360d':'#490e15',1.65)
+ }
  if(stage==='incoming'){
   const flash=.45+.55*Math.cos(s.time*9)**2
   ctx.fillStyle='rgba(255,60,49,'+flash+')'
@@ -112,7 +133,7 @@ export function drawWarningRing(s,{ctx,w,h,touch,compact,alerts=alertList(s),tex
   }
  }
  ctx.shadowColor='#0d101891';ctx.shadowBlur=2
- text(wideTitles[stage],cx+height/2,y,Math.round(height*.72),'#fff','center',550,width-height-4)
+ text(updated&&alerts[0].label?alerts[0].label:wideTitles[stage],cx+height/2,y,Math.round(height*(updated?.63:.72)),'#fff','center',updated?700:550,width-height-4)
  if(s.opt.showTypes){
   const names=[...new Set(alerts.filter(a=>a.stage!=='laser').map(({object:o})=>originName(o)+' · '+incoming[o.type].name))]
   if(names.length){

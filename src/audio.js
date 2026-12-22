@@ -1,6 +1,12 @@
+import {enhanced,warning} from './client212.js'
 import {alertList,laserIntro} from './alert-state.js'
 import {flightClips} from '../assets/audio/flight-clips.js'
 import {recording} from './recordings.js'
+
+const clipByEvent={
+ UI_Missile_Aimed_Tracked:'pending',UI_Missile_Aimed_Locked:'locked',
+ UI_Missile_Fired_Warning_Launch:'incoming'
+}
 
 function activeCue(s,laser){
  if(s.phase>0||!s.armed||!s.locked||s.rear||s.lockTime<=0||s.profile?.terminal)return null
@@ -89,8 +95,19 @@ export class Sounds{
   this.enabled=true;this.voices=new Set()
   this.alertStage=null;this.clips=new Map();this.builtins=new Map()
   this.laserFeedback=false
+  this.bank='client'
+  try{
+   const bank=localStorage.getItem('airshift.alertBank')
+   if(['alternate','recorded'].includes(bank))this.bank=bank
+  }catch{}
   this.effects=new Map();this.beat=0
   try{this.laserFeedback=localStorage.getItem('airshift.lockSound')==='laser'}catch{}
+ }
+ setBank(bank){
+  if(!['client','alternate','recorded'].includes(bank))return
+  this.stopPreview();this.clearAlert();this.builtins.clear()
+  this.bank=bank
+  try{localStorage.setItem('airshift.alertBank',bank)}catch{}
  }
  setLaserFeedback(enable){
   this.laserFeedback=enable
@@ -148,7 +165,7 @@ export class Sounds{
  }
  clearAlert(){
   this.stopVoice(this.alertVoice)
-  this.alertVoice=this.alertObject=this.alertStage=null
+  this.alertVoice=this.alertObject=this.alertStage=this.alertEvent=null
  }
  setClip(stage,clip){
   this.stopPreview()
@@ -177,7 +194,7 @@ export class Sounds{
  signal(stage,pan,loop=false){
   let clip=this.clips.get(stage)||this.builtins.get(stage)
   if(!clip){
-   clip=recording(this.ctx,stage)
+   clip=recording(this.ctx,stage,this.bank)
    this.builtins.set(stage,clip)
   }
   const source=this.ctx.createBufferSource(),amp=this.ctx.createGain()
@@ -210,7 +227,8 @@ export class Sounds{
   if(stage!==this.alertStage){
    this.clearAlert()
    this.alertStage=stage
-   this.alertVoice=this.signal(stage,stereo,true)
+   this.alertEvent=enhanced(s.opt)?warning.audio[stage]??null:null
+   this.alertVoice=this.signal(clipByEvent[this.alertEvent]??stage,stereo,true)
   }else{
    const pan=this.alertVoice?.pan
    if(pan)pan.setTargetAtTime(stereo,this.ctx.currentTime,.012)

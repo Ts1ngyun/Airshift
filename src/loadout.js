@@ -1,3 +1,4 @@
+import {enhanced} from './client212.js'
 import {skillsFor} from './client210.js'
 import {pictogram} from './pictograms.js'
 import {makeMagazine} from './magazine.js'
@@ -68,7 +69,7 @@ export function loadoutPanel(opt,keys,duel=false){
  ])
  const utilities=tools.map(([id,label,hint])=>'<div class="rackTool">'+pictogram(id)+
    '<div><strong>'+label+'</strong><small>'+hint+'</small></div><kbd>'+keys(id)+'</kbd></div>').join('')
- return '<div class="rackInfo"><b>'+(opt.data210?'2.1.0　':'')+(frame.model||frame.alias)+'　'+frame.name+'</b><span>驾驶位　 /　 限高 '+frame.ceiling+' m</span></div>'+
+ return '<div class="rackInfo"><b>'+(enhanced(opt)?'2.1.3　':opt.data210?'2.1.0　':'')+(frame.model||frame.alias)+'　'+frame.name+'</b><span>驾驶位　 /　 限高 '+frame.ceiling+' m</span></div>'+
   '<div class="rackColumns"><div class="rackSlots">'+groups+'</div><section class="rackTools"><h3>机载设备</h3>'+utilities+'</section></div>'+
   '<section id="comparison" aria-live="polite">'+comparison(opt,duel)+'</section>'+
   '<div class="tuneBar"><button data-action="feel">调整弹道</button><small role="status" id="loadoutState">按机型保存</small><button class="primary" data-action="close">完成</button></div>'

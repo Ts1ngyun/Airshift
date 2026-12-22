@@ -1,0 +1,233 @@
+{
+  "CommonHud_MapMarker2_Icon_0101": [
+    "CommonHud",
+    987,
+    2991,
+    68,
+    68
+  ],
+  "HUD_Vehicle_TankView_De_26": [
+    "HUD_ArmedDriverView",
+    1075,
+    2282,
+    31,
+    68
+  ],
+  "HUD_Vehicle_Icon_02": [
+    "HUD_ArmedDriverView",
+    676,
+    1723,
+    80,
+    80
+  ],
+  "HUD_VehicleWeapen_Icon_101": [
+    "HUD_ArmedDriverView",
+    1218,
+    2479,
+    96,
+    96
+  ],
+  "HUD_Vehicle_TankView_De_24": [
+    "HUD_ArmedDriverView",
+    900,
+    4,
+    491,
+    38
+  ],
+  "HUD_Vehicle_TankView_De_28": [
+    "HUD_ArmedDriverView",
+    1612,
+    1211,
+    158,
+    391
+  ],
+  "HUD_ArmedDriverView_Bg_03": [
+    "HUD_ArmedDriverView",
+    4,
+    220,
+    265,
+    64
+  ],
+  "HUD_VehicleSight_De_09": [
+    "HUD_ArmedDriverView",
+    1151,
+    660,
+    198,
+    111
+  ],
+  "HUD_Vehicle_TankView_De_32": [
+    "HUD_ArmedDriverView",
+    1345,
+    1618,
+    224,
+    182
+  ],
+  "HUD_VehicleSight_De_17": [
+    "HUD_ArmedDriverView",
+    102,
+    2353,
+    84,
+    84
+  ],
+  "HUD_ArmedDriverView_Icon_0103": [
+    "HUD_ArmedDriverView",
+    421,
+    1166,
+    256,
+    256
+  ],
+  "HUD_Vehicle_Icon_04": [
+    "HUD_ArmedDriverView",
+    1010,
+    2568,
+    96,
+    96
+  ],
+  "HUD_ArmedDriverView_Icon_0101": [
+    "HUD_ArmedDriverView",
+    448,
+    637,
+    256,
+    257
+  ],
+  "HUD_VehicleSight_De_15": [
+    "HUD_ArmedDriverView",
+    268,
+    1210,
+    140,
+    119
+  ],
+  "HUD_ArmedDriverView_De_137": [
+    "HUD_ArmedDriverView",
+    277,
+    220,
+    30,
+    30
+  ],
+  "HUD_VehicleSight_De_07_": [
+    "HUD_ArmedDriverView",
+    1707,
+    249,
+    15,
+    14
+  ],
+  "HUD_Vehicle_TankView_De_39": [
+    "HUD_ArmedDriverView",
+    1756,
+    224,
+    16,
+    16
+  ],
+  "HUD_ArmedDriverView_Icon_0104": [
+    "HUD_ArmedDriverView",
+    1351,
+    943,
+    256,
+    256
+  ],
+  "HUD_Vehicle_Icon_03": [
+    "HUD_ArmedDriverView",
+    1530,
+    2436,
+    96,
+    96
+  ],
+  "HUD_Vehicle_TankView_De_27": [
+    "HUD_ArmedDriverView",
+    4,
+    1827,
+    79,
+    100
+  ],
+  "HUD_Vehicle_TankView_De_25": [
+    "HUD_ArmedDriverView",
+    1585,
+    1610,
+    179,
+    60
+  ],
+  "HUD_Vehicle_Icon_01": [
+    "HUD_ArmedDriverView",
+    102,
+    2618,
+    80,
+    80
+  ],
+  "HUD_Vehicle_TankView_De_37": [
+    "HUD_ArmedDriverView",
+    1755,
+    4,
+    17,
+    100
+  ],
+  "HUD_Vehicle_TankView_De_29": [
+    "HUD_ArmedDriverView",
+    900,
+    50,
+    450,
+    202
+  ],
+  "HUD_Vehicle_Icon_05": [
+    "HUD_ArmedDriverView",
+    102,
+    2497,
+    83,
+    43
+  ],
+  "HUD_ArmedDriverView_Bg_02": [
+    "HUD_ArmedDriverView",
+    4,
+    292,
+    265,
+    64
+  ],
+  "HUD_ArmedDriverView_Icon_0201": [
+    "HUD_ArmedDriverView",
+    4,
+    634,
+    256,
+    257
+  ],
+  "HUD_Vehicle_TankView_De_23": [
+    "HUD_ArmedDriverView",
+    268,
+    1337,
+    138,
+    19
+  ],
+  "HUD_Vehicle_TankView_De_31": [
+    "HUD_ArmedDriverView",
+    268,
+    672,
+    34,
+    34
+  ],
+  "HUD_Vehicle_TankView_De_19": [
+    "HUD_ArmedDriverView",
+    1075,
+    2242,
+    32,
+    32
+  ],
+  "Common_transition": [
+    "Common",
+    700,
+    504,
+    4,
+    4
+  ],
+  "Common_Loading_De_01": [
+    "Common",
+    1957,
+    2334,
+    32,
+    32
+  ],
+  "Common_WhiteBlock": [
+    "Common",
+    698,
+    1300,
+    16,
+    16
+  ]
+}

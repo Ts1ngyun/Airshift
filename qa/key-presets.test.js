@@ -4,10 +4,10 @@ import {actions,initialKeys,authorBindings,makeBindings,flightAction,presetKeys,
 import {Settings,selectFrame,pilotOptions} from '../src/settings.js'
 import {keyPanel} from '../src/key-panel.js'
 
-test('new pilots start with the original layout and never acquire author buttons on reload',()=>{
+test('new pilots start with PC pitch controls and legacy profiles keep their layout and never acquire author buttons on reload',()=>{
  for(const saved of [undefined,{},makeBindings()]){
   const b=initialKeys(saved)
-  assert.equal(keyScheme(b),'default')
+  assert.equal(keyScheme(b),saved?'default':'pc213')
   for(const button of ['Mouse3','Mouse4','CapsLock'])assert.equal(flightAction(b,button,'jet'),'')
   assert.equal(flightAction(b,'ArrowUp','scout'),'ArrowUp')
   assert.equal(flightAction(b,'ArrowDown','jet'),'ArrowDown')

@@ -1,4 +1,4 @@
-import {durationOf} from './recordings.js'
+import {mediaDuration,mediaId} from './recordings.js'
 
 const labels={
  laser:'镭射锁定中',laserHeld:'镭射锁定完成',pending:'即将锁定 · 导弹锁定中',locked:'锁定警告 · 导弹锁定完成',incoming:'导弹来袭',
@@ -49,6 +49,9 @@ export function mountAlertClips(container,audio){
  container.innerHTML=`<details style="background:#102632b5;border:1px solid #9bccdc39;font-size:13px">
   <summary style="cursor:pointer;padding:12px;color:var(--acid);font-weight:650">警报与音效　·　${Object.keys(labels).length} 段原声</summary>
   <div class="tuneBallistics" style="padding:0 12px 4px">
+   <label class="tune">警报音源
+    <select id="alertBank"><option value="client">驾驶位原声</option><option value="alternate">备用原声</option><option value="recorded">旧版录音</option></select>
+   </label>
    <p style="color:#b1c7d2;font-size:13px;line-height:1.6;margin:0 0 12px">来袭警报会打断本机锁定音。可选择本地音频临时替换，每段最多 10 秒、4 MB。刷新后恢复内置原声。</p>
    <div style="${columns}">
     <div>
@@ -69,6 +72,9 @@ export function mountAlertClips(container,audio){
   </div>
  </details>`
  const panel=container.firstElementChild
+ const bank=panel.querySelector('#alertBank'),refresh=[]
+ bank.value=audio.bank
+ bank.onchange=()=>{audio.setBank(bank.value);for(const show of refresh)show()}
  const soundSet=panel.querySelector('#lockSound')
  soundSet.value=audio.laserFeedback?'laser':'missile'
  soundSet.onchange=()=>{audio.stopPreview();audio.setLaserFeedback(soundSet.value==='laser')}
@@ -80,8 +86,9 @@ export function mountAlertClips(container,audio){
   function show(message=''){
    const clip=audio.clips.get(id)
    reset.disabled=!clip
-   note.textContent=message+(clip?clip.name+' · '+clip.buffer.duration.toFixed(2)+' 秒':'内置原声 · '+durationOf(id).toFixed(2)+' 秒')
+   note.textContent=message+(clip?clip.name+' · '+clip.buffer.duration.toFixed(2)+' 秒':(mediaId(id,audio.bank)?'原声':'录音')+' · '+mediaDuration(id,audio.bank).toFixed(2)+' 秒')
   }
+  refresh.push(show)
   open.onclick=()=>{audio.stopPreview();input.click()}
   input.onchange=async()=>{
    const file=input.files?.[0]

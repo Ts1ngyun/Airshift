@@ -1,3 +1,4 @@
+import {enhanced,maps,threat,station,hitParts,zoom,hitData,aircraftKey} from './client212.js'
 import {skillsFor,weaponBase,dropAt,flightTime} from './client210.js'
 import {isWindows,snapshotAxis,snapshotPreview,seatTrial,seatRatio,verticalRatio} from './flight04.js'
 import {padPanel,padLegend} from './pad-panel.js'
@@ -20,11 +21,11 @@ const tabs={flight:'飞行手感',sensitivity:'灵敏度',keys:'键盘＆鼠标'
 const fields={
  pad:['padLayout','padDeadzone','padPitch'],
  flight:['keyMouse','motionCurve','cruise16','rotor64','cameraReturn','zoomMode','axis','aimControl','reverse','autoCorrect','level','scoutKeyRoll','liftPower','descentPower','flightSpeed','sink','inertia','follow','drift'],
- sensitivity:['aspect04','seat04','sensitivity','mousePitchRate','mouseResponse','firstSens','zoomSens','pitchSens','rollSens','yawSens',
+ sensitivity:['aspect04','seat04','sensitivity','mousePitchRate','mouseResponse','firstSens','zoomSens','opticalZoom','zoomTable','pitchSens','rollSens','yawSens',
   'pitchCockpitSens','rollCockpitSens','yawCockpitSens'],
  ballistics:['startRange','rangeScale','dropScale','travelScale','showArc'],
  missiles:['showTypes','lockStrength'],
- practice:['data210','scoring','startHeight','markDelay','groundPace','aaAccuracy','wavePace','waveScale','defense','telemetry'],
+ practice:['data210','data212','mapRule','scoring','startHeight','markDelay','groundPace','aaAccuracy','wavePace','waveScale','defense','telemetry'],
  display:['duration','quality','modelDetail','groundSkin','fov','volume','keyOverlay','alertLayout','mapSpan','mapNorth','shake','cockpit']
 }
 const range=(id,label,min,max,unit='%')=>({id,label,min,max,unit})
@@ -41,9 +42,16 @@ function waveSpeedsFrom(saved){
  }
  return values
 }
-const lobbyOnly=id=>id==='data210'||id==='markDelay'||id==='duration'||id==='scoring'
+const lobbyOnly=id=>id==='data210'||id==='data212'||id==='mapRule'||id==='markDelay'||id==='duration'||id==='scoring'
 const controls=[
- {id:'data210',label:'训练参数',items:[[true,'2.1.0 · 配置表'],[false,'2.0.16 · 原手感']]},
+ {id:'opticalZoom',label:'瞄具倍率',items:[[0,'沿用旧视角'],...Object.keys(zoom).map(n=>[+n,n+' ×'])]},
+ {id:'zoomTable',label:'瞄具灵敏度表',items:zoom[2].gain.map(([gain],i)=>[i+1,'HD'+(i?i+1:'')+' · '+gain+' ×'])},
+ {id:'data212',label:'座舱与规则',items:[[true,'2.1.3 · 合并资料'],[false,'2.1.1 · 原设置']]},
+ {id:'mapRule',label:'地图技能',items:[[0,'基础配置'],...Object.entries(maps).map(([id,rule])=>{
+  const a=rule.flare??rule.repair
+  return [+id,id+' · '+(rule.flare?'热诱':'快修')+' '+a.seconds+' / '+a.cooldown+' s']
+ })]},
+ {id:'data210',label:'训练参数',items:[[true,'配置表'],[false,'2.0.16 · 原手感']]},
  {id:'aspect04',label:'04 纵向微调',items:[[false,'关闭 · 原比例'],[true,'试用 · ×'+verticalRatio.toFixed(3)]]},
  {id:'seat04',label:'04 座舱倍率',items:[[false,'手动设置'],[true,'试用 · '+seatRatio*100+'%']]},
  {id:'keyMouse',label:'键鼠协同',items:[[true,'开启 · 按键优先'],[false,'关闭 · 2.0.10']]},
@@ -54,7 +62,7 @@ const controls=[
  range('mousePitchRate','鼠标俯仰限速',10,55,'°/s'),
  range('mouseResponse','鼠标响应速度',0,100),
  {id:'startHeight',label:'起始离地高度',items:[[0,'按机型'],...[20,30,45,70,120,180,260,320,350,400,500,600,800,1000,1100].map(x=>[x,x+' m'])]},
- {id:'markDelay',label:'高威胁触发',items:[[0,'关闭'],...[15,30,45,60,90].map(n=>[n,'存活 '+n+' 秒'])]},
+ {id:'markDelay',label:'高威胁触发',items:[[0,'关闭'],[-1,'累计 '+threat.threshold+' 分'],...[15,30,45,60,90].map(n=>[n,'存活 '+n+' 秒'])]},
  range('aaAccuracy','AA 准度',0,100),
  range('groundPace','移动靶速度',0,180),
  range('wavePace','来袭频率',50,180),
@@ -216,7 +224,7 @@ function wavePanel(opt,summary){
    '<button type="button" data-reset-wave="'+type+'" aria-label="还原'+spec.name+'来袭速度">还原</button></section>'
  }).join('')
  return '<div class="wavePanel"><div class="waveIntro"><div id="response">'+summary+'</div>'+field(opt,'showTypes')+'</div>'+
-  field(opt,'lockStrength')+(opt.data210?'<p>2.1.0　速度显示标准难度下的基础上限。空空两组数值依次对应武直、固定翼。射程按飞过的路径累计。</p>':'')+'<p>强度调整下一波来袭的跟随程度。直射、线控和固定追踪规则不变。单项速度与「练习」里的全局来袭速度相乘，下一波生效，不改变玩家弹道。圆环指示方向，默认隐藏具体弹种。内圈黄弧表示持续镭射挂锁，范围 500 m。导弹预锁为黄色，锁定与来袭为红色。普通 AT4 始终静默。两种雷达的 '+radarCue+' m 指末段警报距离，发射前没有锁定读条。</p>'+
+  field(opt,'lockStrength')+(opt.data210?'<p>速度显示标准难度下的基础上限。空空两组数值依次对应武直、固定翼。射程按飞过的路径累计。</p>':'')+'<p>强度调整下一波来袭的跟随程度。直射、线控和固定追踪规则不变。单项速度与「练习」里的全局来袭速度相乘，下一波生效，不改变玩家弹道。圆环指示方向，默认隐藏具体弹种。内圈黄弧表示持续镭射挂锁，范围 500 m。导弹预锁为黄色，锁定与来袭为红色。普通 AT4 始终静默。两种雷达的 '+radarCue+' m 指末段警报距离，发射前没有锁定读条。</p>'+
   trailGuide()+'<div class="waveRow waveHeader" aria-hidden="true"><span>代号 / 名称</span><span>来源</span><span>锁定</span><span>射程</span><span>来袭速度　50–200%</span></div>'+rows+'</div>'
 }
 function modelFields(id){
@@ -301,6 +309,21 @@ function response(opt,bindings){
  }).join('')+'<p>基础三轴作用于两种视角。座舱三轴只在第一人称下叠加，适用于键盘、鼠标和触控。</p>'+
   '<p>鼠标上下可以持续俯仰，限速 '+opt.mousePitchRate+'°/秒。'+(opt.aimControl==='body'&&opt.axis==='yaw'?'左右连续偏航，限速约 31°/秒。':'左右单次微调上限 10°。')+'</p>'
 }
+function mapNote(opt){
+ if(!enhanced(opt))return ''
+ const listed=threat.coverage[opt.mapRule]
+ const detail=!opt.mapRule?'默认沿用基础技能。':listed?.includes(opt.airframe)?'此地图有本机型的高威胁记录。':'此地图没有本机型的高威胁记录，沿用通用练习规则。'
+ return '<p>空中补给各轴 ±'+station.half+' m，进入后停留 '+station.delay+' 秒。地图技能按 ID 手选，与练习场地形独立。'+detail+'</p>'
+}
+function breakdown(opt){
+ if(!enhanced(opt)||opt.scoring==='classic')return ''
+ const key=aircraftKey(opt.airframe)
+ return '<div class="tuneTitle">本机受击 <small>直击 ＋ 校准补差</small></div>'+
+  [['aa','AA 30 mm'],['stinger','毒刺'],['aaPair','防空弹 · 单发'],['jetAir','固定翼空空'],['wire','武直线控']].map(([id,title])=>{
+   const p=hitParts(hitData(opt,id),key)
+   return '<div class="measure"><span>'+title+'</span><b>'+p.direct+' ＋ '+p.residual+' ＝ '+p.total+'</b></div>'
+  }).join('')+'<p>按 100 点耐久折算。补差保留原有对照值，爆炸伤害关联仍待核对。</p>'
+}
 function ballistics(opt){
  const ids=loadoutFor(opt)
  if(!ids.length)return '<div class="tuneTitle">运输直升机</div><p>运直无武器，可以练习自由飞行和规避。起始高度可在「练习」中调整。</p>'
@@ -313,7 +336,8 @@ function ballistics(opt){
   return '<div class="rate"><span>'+name+'</span><strong>'+metres(range)+'</strong>'+
    '<i style="--value:'+(100*range/far).toFixed(2)+'%"></i>'+
    '<div class="feelResult">速度 '+percent(speed/base.speed)+(hasDrop(id)?'　下坠 '+percent(drop/base.drop):'')+'</div>'+
-   '<div class="feelResult">'+weaponValues(opt,i)+'</div></div>'
+   '<div class="feelResult">'+weaponValues(opt,i)+'</div>'+
+   (shots[i].hit&&shots[i].viewer?'<div class="feelResult">对小鸟　直击 '+shots[i].hit.direct.air+'　补差 '+shots[i].hit.residual.air+'</div>':'')+'</div>'
  }).join('')
  const samples=shots.map((shot,i)=>{
   const {id,range,lock}=shot
@@ -349,7 +373,7 @@ export class Settings{
   const tool=tab==='flight'?'飞行校准':tab==='sensitivity'?'鼠标校准':''
   const compare=tab==='flight'&&opt.airframe!=='transport'?'<button data-tune="comparison">录屏对照</button>':''
   const strap=tool?'<div class="profileHead"><b>'+craft[opt.airframe].name+'</b><span>此机型单独保存</span>'+compare+'<button data-tune="calibrate">'+tool+'　›</button></div>':''
-  const values=fields[tab].filter(k=>(k!=='cruise16'||jetRecorded(opt))&&(k!=='rotor64'||rotorRecorded(opt))&&(k!=='seat04'||opt.airframe==='jet')&&(k!=='firstSens'||!seatTrial(opt))&&(k!=='scoutKeyRoll'||opt.airframe==='scout')&&(!lobbyOnly(k)||this.lobby))
+  const values=fields[tab].filter(k=>(k!=='data212'||opt.data210)&&(!['opticalZoom','zoomTable','mapRule'].includes(k)||enhanced(opt))&&(k!=='cruise16'||jetRecorded(opt))&&(k!=='rotor64'||rotorRecorded(opt))&&(k!=='seat04'||opt.airframe==='jet')&&(k!=='firstSens'||!seatTrial(opt))&&(k!=='scoutKeyRoll'||opt.airframe==='scout')&&(!lobbyOnly(k)||this.lobby))
   const extra=tab==='display'?modelPanel(opt.airframe)+'<div id="alertClips"></div>':''
   return strap+'<div class="tuneBody'+(tab==='ballistics'?' tuneBallistics':'')+'"><div class="fields">'+intro+values.map(k=>field(opt,k)).join('')+extra+'</div><div id="response">'+this.preview()+'</div></div>'
  }
@@ -364,18 +388,20 @@ export class Settings{
     '<details><summary>垂直模式与操控说明</summary>'+graph(this.opt,this.bindings)+'</details>'
    return graph(this.opt,this.bindings)
   }
-  if(this.tab==='sensitivity')return snapshotPreview(this.opt)+response(this.opt,this.bindings)
+  if(this.tab==='sensitivity')return snapshotPreview(this.opt)+response(this.opt,this.bindings)+(enhanced(this.opt)?'<p>倍率只影响放大瞄准，固定翼越肩保持原视角。灵敏度按参考系数 1.33 换算。HD2 是 3 倍增益，尚未核实各表对应的驾驶位。</p>':'')
   if(this.tab==='practice'){
    const opt=this.opt,aa=groundCard('aa',opt),{flare,repair}=skillsFor(opt)
-   return '<div class="tuneTitle">训练参数 <small>'+(opt.data210?'2.1.0 · 配置表':'2.0.16 · 原手感')+'</small></div>'+
+   return '<div class="tuneTitle">训练参数 <small>'+(enhanced(opt)?'2.1.3 · 合并资料':opt.data210?'2.1.1 · 配置表':'2.0.16 · 原手感')+'</small></div>'+
     '<p>热诱 '+flare.seconds+' 秒，冷却 '+flare.cooldown+' 秒。'+(opt.data210?'技能时长按配置试算，按下即开始冷却。':'')+'</p>'+
     '<div class="tuneTitle">耐久规则 <small>'+(opt.scoring==='classic'?'经典 5.2':'Viewer 对照')+'</small></div>'+
     '<p>规则决定机体和靶标的耐久扣减。快修在 '+repair.seconds+' 秒内逐渐恢复最多 35 点耐久。'+(this.lobby?'':'返回大厅后可切换规则。')+'</p>'+
+    breakdown(opt)+
+    mapNote(opt)+
     '<div class="tuneTitle">练习节奏 <small>限高 '+craft[opt.airframe].ceiling+' m</small></div>'+
     '<div class="measure"><span>移动靶</span><b>'+(opt.groundPace?opt.groundPace+'% 速度':'静止')+'</b></div>'+
     '<div class="measure neutral"><span>每波间隔</span><b>'+ (610/opt.wavePace).toFixed(1)+' s</b></div>'+
     '<div class="measure"><span>'+aa.label+'</span><b>'+aa.reach+' m</b></div>'+
-    (opt.markDelay?'<p>有来袭的模式中，每连续存活 '+opt.markDelay+' 秒会被标记为高威胁目标。随后 30 秒来袭更密集，结束后重新计时。</p>':'<p>本局关闭高威胁标记。</p>')+
+    (opt.markDelay===-1?'<p>本次存活每累计 '+threat.threshold+' 分可触发一次。每 '+threat.interval+' 秒检查，标记 30 秒。标记期间阵亡后冷却 '+threat.death+' 秒。</p>':opt.markDelay?'<p>有来袭的模式中，每连续存活 '+opt.markDelay+' 秒会被标记为高威胁目标。随后 30 秒来袭更密集，结束后重新计时。</p>':'<p>本局关闭高威胁标记。</p>')+
     '<p>AA 弹速 '+aa.speed+' m/s，连续 '+aa.burst+' 发过热，散热 '+aa.coolTime+' 秒。</p>'+
     '<p>每局前 5 秒免受新锁定。综合训练中，两辆 AA 固定停靠，都有机炮，越近越准。混合练习中，每辆 AA 入场时抽取副炮，双发占 75%，雷达占 25%。移动靶速度调为 0 可暂停移动。起始高度按机型保存，更改后按 '+keyName(this.bindings.KeyR[0])+' 复位。</p>'+
     '<p>「仅靠机动」会禁用热诱，仍可快修。改变来袭频率或速度从下一波起生效。飞行数据会显示俯仰、横滚、离地高度和升降趋势。</p>'
@@ -386,7 +412,7 @@ export class Settings{
    auto:'中画质增加远景地形细节，开启动态阴影。',
    high:'高画质保留精细远景地形，开启动态阴影，支持更高渲染分辨率。'
   }
-  return '<div class="tuneTitle">画质与视角</div><p>'+quality[this.opt.quality]+'</p><p>载具模型默认使用三角洲外观，四种飞机、六种地面车与贴图均已内置。'+(this.opt.data210?'固定翼配有 F35N 三维座舱，可按住观察键查看仪表。':'')+'需要更流畅时可选「自建低面」。选择本地 GLB 时，未导入的车型仍跟随画质。</p><p>'+(this.lobby?'不限时训练可在暂停时选择「结束并结算」。':'本轮训练时长已固定。返回大厅后可修改下一轮时长。')+'</p>'
+  return '<div class="tuneTitle">画质与视角</div><p>'+quality[this.opt.quality]+'</p><p>载具模型默认使用三角洲外观，四种飞机、六种地面车与贴图均已内置。'+(enhanced(this.opt)?'小鸟、固定翼和鱼鹰使用三维座舱，武直使用分层座舱。':this.opt.data210?'固定翼配有 F35N 三维座舱，可按住观察键查看仪表。':'')+'需要更流畅时可选「自建低面」。选择本地 GLB 时，未导入的车型仍跟随画质。</p><p>'+(this.lobby?'不限时训练可在暂停时选择「结束并结算」。':'本轮训练时长已固定。返回大厅后可修改下一轮时长。')+'</p>'
  }
  save(){
   const saved=this.onSave()
@@ -510,7 +536,7 @@ export class Settings{
   }else if(b.dataset.tune==='reset'){
    this.pending=null
    if(this.tab==='ballistics'&&!loadoutFor(this.opt).length)return
-   if(this.tab==='keys')return this.chooseKeys('default')
+   if(this.tab==='keys')return this.chooseKeys('pc213')
    else{
     for(const name of fields[this.tab])if(this.lobby||!lobbyOnly(name))this.opt[name]=name==='data210'?true:defaults[name]
     if(this.tab==='flight')Object.assign(this.opt,presets.kiana,{keyMouse:true})
@@ -566,7 +592,7 @@ export class Settings{
    const selected=info.items.find(([v])=>String(v)===a.value)
    if(!selected)return
    this.opt[id]=selected[0]
-   if(id==='seat04'||id==='motionCurve'){
+   if(['seat04','motionCurve','data210','data212'].includes(id)){
     this.refresh()
     this.root.querySelector('#'+id)?.focus({preventScroll:true})
    }

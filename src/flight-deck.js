@@ -1,5 +1,7 @@
+import {sprite} from './seat-art.js'
 // Bottom instrument strip for the wide desktop HUD. Keep the reticle,
 // warning plate and supply timer clear even when the cockpit is hidden.
+import {enhanced} from './client212.js'
 import {skillsFor} from './client210.js'
 import {equipment} from './tuning.js'
 import {paintIcon} from './pictograms.js'
@@ -13,6 +15,15 @@ function planform(s,{ctx,line,circle},x,y){
  ctx.save();ctx.translate(x,y)
  const tint=s.energy<=30?warn:'#e4eaea'
  ctx.globalAlpha*=.78
+ if(enhanced(s.opt)&&!wing&&!twin){
+  const bird=s.airframe==='scout'
+  if(sprite(ctx,'HUD_ArmedDriverView_Icon_'+(bird?'0104':'0101'),0,0,56,56)){
+   ctx.translate(0,bird?-3:-5)
+   ctx.rotate(s.time*8)
+   sprite(ctx,'HUD_ArmedDriverView_Icon_'+(bird?'0103':'0201'),0,0,49,49)
+   ctx.restore();return
+  }
+ }
  if(wing){
   ctx.beginPath()
   for(const [a,b] of [[0,-24],[3,-10],[18,7],[18,10],[5,9],[7,17],[11,21],[1,19],[-1,19],[-11,21],[-7,17],[-5,9],[-18,10],[-18,7],[-3,-10]])ctx.lineTo(a,b)
@@ -46,6 +57,11 @@ export function flightDeck(s,ui,far){
  ctx.save()
  ctx.shadowBlur=4
  ctx.shadowColor='#030e13'
+ ctx.save()
+ if(bare&&enhanced(s.opt)){
+  ctx.translate(0,21)
+  rect(x-173,h-82,380,51,'#06111ac4')
+ }
  planform(s,ui,x,h-53)
  const caption=Number(s.energy.toFixed(2))+'%'
  text('机体耐久',x+35,h-66,11,secondary,'left',500)
@@ -57,11 +73,12 @@ export function flightDeck(s,ui,far){
  text(s.frame.model||s.frame.name,x-34,h-65,13,paper,'right',700)
  const flying=s.vtolBlend>0&&s.vtolBlend<1?'转换中':s.vertical?'垂直':s.boost?'加力':'平飞'
  text(s.frame.vtol?flying+'   '+key('KeyZ'):s.frame.name,x-34,h-46,12,secondary,'right',500,132)
+ ctx.restore()
  const tile=(i,id,label,cool,remaining,span)=>{
   const a=x0+i*tool,c=a+(tool-2)/2,on=remaining>0
   const tint=on?mint:cool>0?'#d4d8d699':paper
   if(bare){
-   const b=y-40
+   const b=y-(enhanced(s.opt)&&!s.armed?0:40)
    rect(a,b,tool-3,35,'#0913199c')
    paintIcon(ctx,id,a+16,b+17,61,tint)
    text(key(id),a+38,b+18,12,paper,'center',650,16)
@@ -100,6 +117,6 @@ export function flightDeck(s,ui,far){
   text(status,end,y+67,12,far?warn:secondary,'right',500,span*.44)
   const other=1-s.slot
   text(key('Digit'+(other+1))+'  '+equipment[s.loadout[other]].name,end,y-(bare?54:13),11,secondary,'right',500,span)
- }else text('无武器',end,y+27,14,secondary,'right')
+ }else if(!bare||!enhanced(s.opt))text('无武器',end,y+27,14,secondary,'right')
  ctx.restore()
 }

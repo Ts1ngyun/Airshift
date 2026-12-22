@@ -1,20 +1,39 @@
-# 掠空 AIRSHIFT 2.1.1
+# 掠空 AIRSHIFT 2.1.3
 
-作者 GitHub [@Ts1ngyun](https://github.com/Ts1ngyun) · [Windows x64 便携包](https://github.com/Ts1ngyun/Airshift/releases/download/v2.1.1/Airshift-v2.1.1-Windows-x64.zip) · [发行说明与校验值](https://github.com/Ts1ngyun/Airshift/releases/tag/v2.1.1) · [单文件离线版](Airshift.html)
+作者 GitHub [@Ts1ngyun](https://github.com/Ts1ngyun) · [双端发行版与校验值](https://github.com/Ts1ngyun/Airshift/releases/tag/v2.1.3) · [操作指南](HANDOFF.md)
 
-**Windows 10 / 11 x64** 请下载发行页的 Windows 压缩包，完整解压到本机，再双击 `Airshift.exe`。无需安装 Node.js。便携包没有 Airshift 发布者签名，Windows 可能提示未知发布者。请先核对文件来源与 [SHA-256](desktop/windows.sha256)。GitHub 自动生成的源码包不含桌面运行库。
+| 平台 | 便携包 | 运行 |
+| --- | --- | --- |
+| Windows 10 / 11 x64 | [Windows ZIP](https://github.com/Ts1ngyun/Airshift/releases/download/v2.1.3/Airshift-v2.1.3-Windows-x64.zip) | 完整解压并保留所有文件，双击 Airshift.exe |
+| macOS Apple Silicon | [Mac ZIP](https://github.com/Ts1ngyun/Airshift/releases/download/v2.1.3/Airshift-v2.1.3-macOS-arm64.zip) | 解压后打开 Airshift.app |
 
-[首次打开时](previews/notice211.jpg)要阅读[游玩须知与免责声明](DISCLAIMER.md)，勾选知悉后进入大厅。窗口较小时请先向下滚动读完正文。须知更新后会再次提示，也可以随时在大厅底部重看。确认仅在本机保存。离线 HTML 和桌面版分别记录。Mac 桌面包仍为 2.1.0。
+两端可离线使用，无需安装 Node.js。Mac 版为本机临时签名，未经公证。Windows 版没有发布者签名。请核实来源并比对压缩包的 SHA-256。
+
+## 2.1.3 · 四机型座舱与告警原声
+
+按 C 进入座舱。武直加入三维驾驶舱和实时仪表，固定翼更新屏幕，鱼鹰和小鸟更新舱内表面。驾驶位警报采用所提供的媒体。「视听」可换回录音。详见[转换内容和模拟范围](2.1.3-双端更新.md)。
+
+新存档默认左 Shift 抬头、左 Ctrl 压头、空格加力。老存档和 Kiana 侧键布局保留。在「操控设置 → 键盘＆鼠标」切换。
+
+![武直座舱](previews/attack-seat-213.jpg)
+
+![鱼鹰座舱与来袭提示](previews/warning-213.jpg)
+
+[首次打开时](previews/notice211.jpg)要阅读[游玩须知与免责声明](DISCLAIMER.md)，勾选知悉后进入大厅。窗口较小时请先向下滚动读完正文。须知更新后会再次提示，也可以随时在大厅底部重看。确认仅在本机保存。离线 HTML 和桌面版分别记录。Mac 版适用于 Apple Silicon。
 
 [MIT 许可](LICENSE)适用于自有代码和配套开发文档。模型、音效、图像、商标和第三方数据的权利单独处理，分享整包前请查看[素材与第三方声明](NOTICE.md)。本项目由玩家独立开发，非官方产品。
 
 离线低空飞行练习，支持四种机型、两张地图和 33 节飞行课。用 Three.js 绘制场景，桌面版自带 Electron 运行环境。
 
-![固定翼三维座舱](previews/f35-seat-210.jpg)
+## 2.1.2 · 驾驶位与训练规则
+
+默认 C 进舱。小鸟和鱼鹰加入三维座舱，固定翼补上表面细节。视角、瞄具、锁定提示、受击震动、补给与伤害已接入新资料。在「操控设置 → 练习 → 座舱与规则」切回 2.1.1 可对照手感。详见[资料合并与边界](2.1.2-资料合并.md)。
+
+![鱼鹰驾驶位](previews/transport-seat-212.jpg)
 
 ## 2.1.0 · 配置表与三维座舱
 
-- 大厅「操控设置 → 练习 → 训练参数」默认启用 2.1.0，可切换到 2.0.16。沿用原来的个人键位与各机型倍率。
+- 大厅「操控设置 → 练习 → 训练参数」默认启用配置表，可切换到 2.0.16。沿用原来的个人键位与各机型倍率。
 - [固定翼新模型](previews/f35-hangar-210.jpg)含独立座舱与可动喷口。按 C 切视角。选择「三角洲 · 载具模型」可使用三维座舱，其他模型保留旧仪表。
 - 本次接入 23 条武器记录和 13 条旋翼曲线。武直线控 100 m/s，间隔 2 秒，逐发补弹 20 秒。武直和固定翼空空锁距分别为 350 / 450 米。热诱按 7 / 25 秒、快修按 5 / 20 秒试算。
 - [训练参数对照](2.1.0-数据对照.md) · [操作指南](HANDOFF.md) · [验证记录](TEST_REPORT.md)。历次变更里的旧数值用于版本比较。
@@ -47,7 +66,7 @@
 
 「操控设置 → 键盘＆鼠标」可选以下三套。已有键位保留，手动改键后可用「我的键位」找回。
 
-- [默认键位](previews/keys212.jpg)沿用最早的键位图。新存档和重置本页均使用这一套。不占用鼠标侧键。
+- [默认键位 · PC](previews/pc-keys-213.jpg)用于新存档和重置本页。旧版方向键布局可单独选择。
 - 「作者预设 · Kiana」独立保留鼠标 4 压头、鼠标 5 抬头和固定翼 Caps 观察。
 - [Windows 主映射 · 02](previews/pc212.jpg)来自通用配置快照，未确认出厂状态。直升机空格与 W 都增加升力，辅助悬停用 F。固定翼鼠标左右微调横滚，直升机微调偏航。切回其他预设会恢复之前的鼠标方向，保留灵敏度。
 
@@ -116,7 +135,7 @@
 Airshift 自有代码采用 [MIT 许可证](LICENSE)，保留版权与许可声明后可以修改、分发和商用代码。作者用于非商业交流。模型、贴图、游戏录音、结算配图、第三方游戏数据及其他媒体独立授权。详见[素材与第三方声明](NOTICE.md)。
 
 <details>
-<summary>历史说明与旧版截图，操作以 2.1.1 指南为准</summary>
+<summary>历史说明与旧版截图，操作以 2.1.3 指南为准</summary>
 
 历史版本 6.3　[Windows x64 试玩包](https://github.com/Ts1ngyun/Airshift/releases/download/v6.3.0/Airshift-v6.3-Windows-x64.zip) · [历史发行文件](https://github.com/Ts1ngyun/Airshift/releases/tag/v6.3.0)
 
@@ -298,7 +317,7 @@ Windows 开发时可把最后一步换成双击 Airshift.html。请让 npm 安�
 
 ```sh
 npm run build
-python3 desktop/package_windows.py .work/electron-v45.7.0-win32-x64.zip ../Airshift-v2.1.1-Windows-x64.zip
+python3 desktop/package_windows.py .work/electron-v45.7.0-win32-x64.zip ../Airshift-v2.1.3-Windows-x64.zip
 ```
 
 ### 生成 Mac 应用
@@ -308,7 +327,7 @@ python3 desktop/package_windows.py .work/electron-v45.7.0-win32-x64.zip ../Airsh
 ```sh
 bash desktop/package_mac.sh .work/electron-v45.7.0-darwin-arm64.zip ../Airshift.app
 codesign --verify --deep --strict ../Airshift.app
-ditto -c -k --sequesterRsrc --keepParent ../Airshift.app ../Airshift-v2.1.1-macOS-arm64.zip
+ditto -c -k --sequesterRsrc --keepParent ../Airshift.app ../Airshift-v2.1.3-macOS-arm64.zip
 ```
 
 ### 开发预览

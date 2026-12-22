@@ -525,6 +525,11 @@ export function drawCockpit(ctx,s,w,h,alpha=1){
   ctx.translate(w/2+offset,h/2+pitch+shake)
   ctx.rotate(roll)
   ctx.scale(scale,scale);ctx.translate(-w/2,-h/2)
+ }else if(s.seatMotion){
+  const v=s.seatMotion,k=s.opt.follow*.01*(1-s.zoom*.76)
+  ctx.translate(w*.5-clamp(v.dx*h*.58*k,-8,8),h*.5+clamp(v.dy*h*.52*k,-8,8))
+  const scale=1+clamp((.027+(v.dz||0)*.32)*k,0,.065)
+  ctx.scale(scale,scale);ctx.translate(-w*.5,-h*.5)
  }else ctx.translate(dx,dy)
  const pan=looking?-w*.91*Math.tanh(s.lookYaw*.78):0
  if(looking){

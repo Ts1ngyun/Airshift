@@ -1,3 +1,5 @@
+import {checkScore,nextCheck,threat,lensGain,predictionRule} from './client212.js'
+import {updateSeat} from './camera212.js'
 import {skillsFor,dropAt,distanceAt,flightTime,steer,turnRate} from './client210.js'
 import {motion64,chaseArm210,rotorLag64,transportDrive64,balance64,pointer64,advanceRotor64,rotorForces64,transportCruise64} from './rotor64.js'
 import {pilotOffsets16} from './jet-camera.js'
@@ -37,7 +39,7 @@ export const presets={
  stable:{motionCurve:'classic',zoomMode:'hold',aimControl:'world',scoutKeyRoll:100,axis:'yaw',reverse:false,inertia:25,autoCorrect:true,level:78,sink:35},
  manual:{motionCurve:'classic',zoomMode:'hold',aimControl:'world',scoutKeyRoll:100,axis:'roll',reverse:true,inertia:62,autoCorrect:false,level:0,sink:120}
 }
-export const defaults={...presets.classic,...padDefaults,data210:false,cruise16:true,rotor64:true,aspect04:false,seat04:false,keyMouse:false,loadouts:{},cockpit:true,cameraReturn:true,terrain:'valley',alertLayout:'wide',mapSpan:300,mapNorth:true,telemetry:false,startHeight:0,mousePitchRate:32,mouseResponse:65,drift:100,groundPace:100,wavePace:100,defense:true,airframe:'scout',startRange:0,rangeScale:100,dropScale:100,travelScale:100,lockStrength:100,waveScale:100,waveSpeeds:{},showTypes:false,showArc:true,
+export const defaults={...presets.classic,...padDefaults,data210:false,data212:true,mapRule:0,opticalZoom:2,zoomTable:1,cruise16:true,rotor64:true,aspect04:false,seat04:false,keyMouse:false,loadouts:{},cockpit:true,cameraReturn:true,terrain:'valley',alertLayout:'wide',mapSpan:300,mapNorth:true,telemetry:false,startHeight:0,mousePitchRate:32,mouseResponse:65,drift:100,groundPace:100,wavePace:100,defense:true,airframe:'scout',startRange:0,rangeScale:100,dropScale:100,travelScale:100,lockStrength:100,waveScale:100,waveSpeeds:{},showTypes:false,showArc:true,
  sensitivity:100,pitchSens:100,rollSens:100,yawSens:100,firstSens:100,zoomSens:52,
  pitchCockpitSens:100,rollCockpitSens:100,yawCockpitSens:100,
  descentPower:100,flightSpeed:100,
@@ -103,7 +105,7 @@ export function axisRate(opt,axis,wing=0,pilot=false){
 export const mouseTravel=.00074
 export function pointerScale(s){
  const {opt}=s
- return opt.sensitivity*.01*mouseTravel*(s.pilot?seatGain(opt):1)*(1+s.zoom*(opt.zoomSens*.01-1))
+ return lensGain(s)*opt.sensitivity*.01*mouseTravel*(s.pilot?seatGain(opt):1)*(1+s.zoom*(opt.zoomSens*.01-1))
 }
 export const pointerRange={pitch:Infinity,roll:10*Math.PI/180,yaw:10*Math.PI/180}
 export const lookLimits={
@@ -155,9 +157,10 @@ export function aim(s){
  // The jet uses a centred chase camera in cruise. Morph continuously
  // back to the higher rotorcraft sight line as the aircraft transitions.
  const cruise=s.airframe==='jet'?1-s.vtolBlend:0
- const offset=(.11*(1-cruise)-orbit*(.154*(1-tilt)-.033*side*side))*(1-blend)
- const offsetX=(.014*side+.145*s.armLag)*orbit*(1-blend)
- const arm=chaseArm210(s,({scout:19,heavy:23.8,jet:27+16*cruise,transport:38})[s.airframe])
+ const followSeat=(1-blend)*s.opt.follow*.01*(1-smooth(.36,.9,s.chaseIdle??0))
+ const offset=(s.seatMotion?.up??0)*followSeat+(.11*(1-cruise)-orbit*(.154*(1-tilt)-.033*side*side))*(1-blend)
+ const offsetX=(s.seatMotion?.side??0)*followSeat+(.014*side+.145*s.armLag)*orbit*(1-blend)
+ const arm=(s.seatMotion?.arm??0)*followSeat+chaseArm210(s,({scout:19,heavy:23.8,jet:27+16*cruise,transport:38})[s.airframe])
  const focal=2*Math.tan(s.opt.fov*Math.PI/360)*arm
  // In the scout nose-up pass the belly rises into view before
  // the chase horizon completes its turn. Fade the effect on inversion.
@@ -262,9 +265,13 @@ export function prediction(s,look){
   point.y-=dropAt(p,d)
   return point.y<=(s.floor??floorAt)(point.x,point.z)||s.collide?.(point)
  }
- for(let distance=10;distance<=p.range+10;distance+=10){
-  if(sample(Math.min(distance,p.range))){
-   let lo=distance-10,hi=Math.min(distance,p.range)
+ const rule=predictionRule(p.hit)
+ const max=rule?Math.min(p.range,p.speed*rule[1]):p.range
+ // Respect the 10 Hz predictor, substep long segments for narrow obstacles.
+ const step=rule&&p.speed>0?p.speed/rule[0]/Math.ceil(p.speed/rule[0]/10):10
+ for(let distance=step;distance<=max+step;distance+=step){
+  if(sample(Math.min(distance,max))){
+   let lo=distance-step,hi=Math.min(distance,max)
    for(let i=0;i<6;i++){
     const mid=(lo+hi)*.5
     if(sample(mid))hi=mid;else lo=mid
@@ -300,10 +307,10 @@ export class Flight{
   this.castAngle=(Math.random()-.5)*.72
  }
  spawn(){
-  this.death=null;this.losses=[]
+  this.death=null;this.losses=[];this.hitAt=-Infinity;this.seatMotion=null;this.markBase=this.score
   this.vehicleTags=new VehicleTags()
   this.markedLeft=0
-  this.nextMarkAt=this.time+(this.opt.markDelay||Infinity)
+  this.nextMarkAt=nextCheck(this)
   clearLasers(this)
   this.footmen.length=0;this.effects.length=0;this.aaTime=4.5;this.roadTime=3.9;this.lastSource=null;this.pendingType=0
   for(const t of this.targets)t.sceneTurn=null
@@ -400,6 +407,7 @@ export class Flight{
  damagePlayer(amount,source,sourceLabel,detail,locked=false){
   if(!(amount>0)||this.invulnerable>0||this.death)return
   recordLoss(this,amount,source,detail||sourceLabel||'受击',locked)
+  this.hitAt=this.time
   this.supplyPause=supplyHitPause
   this.flash=.6;this.damage++;this.streak=0;this.energy=Math.max(0,this.energy-amount);this.invulnerable=.15
   if(source)this.lastSource={until:this.time+1.8,name:sourceLabel??(source.kind==='ground'?'步兵':unitName(source)),value:concise(amount)}
@@ -410,7 +418,8 @@ export class Flight{
   if(this.death)return
   if(this.energy>0)recordLoss(this,this.energy,null,cause)
   this.crashes++;this.streak=0;this.score=Math.max(0,this.score-200)
-  this.energy=0;this.markedLeft=0;this.nextMarkAt=this.time+(this.opt.markDelay||Infinity)
+  if(this.opt.markDelay===-1&&this.markedLeft>0)this.threatCooldown=this.time+threat.death
+  this.energy=0;this.markedLeft=0;this.nextMarkAt=nextCheck(this)
   this.death=reportFor(this)
   this.reports.push(this.death)
   this.threats.length=0;this.effects.length=0;this.vehicleTags=new VehicleTags()
@@ -654,8 +663,8 @@ export class Flight{
   if(this.duel&&this.opt.enemyFire===true){this.duelBeats(dt);if(this.death)return}
   if(this.markedLeft>0){
    this.markedLeft=this.markedLeft<=dt+1e-8?0:this.markedLeft-dt
-   if(!this.markedLeft)this.nextMarkAt=this.time+(this.opt.markDelay||Infinity)
-  }else if(this.time+1e-8>=this.nextMarkAt&&!this.ended){
+   if(!this.markedLeft)this.nextMarkAt=nextCheck(this)
+  }else if(this.time+1e-8>=this.nextMarkAt&&!this.ended&&checkScore(this)){
    this.markedLeft=markedDuration
    this.event('marked')
   }
@@ -929,6 +938,7 @@ export class Flight{
   this.wingLag=cruise?damp(this.wingLag,rollLag16(this.appliedRoll),rollFollow16,dt):
    damp(this.wingLag,clamp(this.rollRate*(jet?.145:.102),jet?-.38:-.255,jet?.38:.255),jet?6.8:9,dt)
   if(this.jetMotion)updateChase(this,dt)
+  else updateSeat(this,dt)
   const rig=this.jetMotion?.rig
   if(rig)this.wingLag=damp(this.wingLag,rig.RollRotationOffset*radians,.1*rig.weight*rollFollow16,dt)
   // Only the chase camera seeks the upright horizon. In the cockpit
