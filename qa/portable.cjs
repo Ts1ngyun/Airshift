@@ -15,7 +15,8 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(),'airshift-check-'))
 const args = ['--user-data-dir='+profile, '--mute-audio']
 if (!windows) args.unshift(appDir)
 // Hosted Windows runners have no discrete GPU. This flag is test-only.
-if (windows && process.env.CI) args.push('--use-angle=swiftshader')
+const software = windows && !!process.env.CI
+if (software) args.push('--use-angle=swiftshader')
 ;(async () => {
  assert.equal(require(path.join(appDir,'package.json')).version,version)
  for(const name of ['LICENSE','DISCLAIMER.md','NOTICE.md','LICENSES/fflate.txt']) {
@@ -27,7 +28,13 @@ if (windows && process.env.CI) args.push('--use-angle=swiftshader')
  const errors = []
  try {
   const p = await app.firstWindow({timeout:60000})
-  p.setDefaultTimeout(35000)
+  // A hosted CPU renderer compiles the first terrain and fleet shaders
+  // synchronously. Bound its viewport and time that cold start separately.
+  p.setDefaultTimeout(software ? 90000 : 35000)
+  if (software) await app.evaluate(({BrowserWindow})=>{
+   BrowserWindow.getAllWindows()[0].setContentSize(1024,640)
+  })
+  p.on('crash',()=>console.error('Renderer crashed during flight check'))
   p.on('pageerror', err=>errors.push(err.message))
   p.on('console', msg=>{if(msg.type()==='error')console.error(msg.text().slice(0,320))})
   p.on('request', req=>{if(/^https?:/.test(req.url()))errors.push(req.url())})
@@ -39,12 +46,16 @@ if (windows && process.env.CI) args.push('--use-angle=swiftshader')
   await p.click('#typeRow')
   await p.click('[data-all=no]')
   await p.click('#donePicking')
-  await p.click('#launch')
+  console.log('Starting flight',await p.evaluate(()=>[innerWidth,innerHeight,devicePixelRatio]))
+  const start = Date.now()
+  await p.click('#launch',{timeout:software ? 150000 : 35000})
   await p.waitForSelector('#arena')
   await p.waitForFunction(()=>document.querySelector('#view').width>300 && document.querySelector('#hud').height>200)
   assert(await p.evaluate(()=>!!document.querySelector('#view').getContext('webgl2')))
+  console.log('First WebGL scene ready in',Date.now()-start,'ms')
   await p.keyboard.press('c')
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(1)))))
+  console.log('Two cockpit frames rendered')
   await p.keyboard.press('Escape')
   await p.waitForSelector('#quickControls')
   await p.click('[data-action=resume]')
