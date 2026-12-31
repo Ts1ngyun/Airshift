@@ -1,5 +1,6 @@
 // Airshift | map workshop. All resources are local and user-selected.
 #include "MapLab.h"
+#include "../DeckLanguage.h"
 #include "../../Desktop/PackSession.h"
 #include "Terrain.h"
 #include "Vendor/ufbx.h"

@@ -115,7 +115,7 @@ static void Traverse(Paint& P,double A,double B,double Width){
     // Fully settled optics, stationary hull, uniform horizontal input.
     // Match Drills::drive's demand gain and rate-limited 120 Hz servo.
     constexpr int Held=48,Frames=Held+36;
-    const double Alpha=1.-std::exp(-36.*air::dt);
+
     const double Bare=.108*Counts*Setup.sensitivity*.01;
     const double Scoped=Bare*Setup.scopeSensitivity*.01;
     const double Limit=std::max(Bare,Scoped);
@@ -136,11 +136,9 @@ static void Traverse(Paint& P,double A,double B,double Width){
     for(int I=3;I>=0;--I){
         const double Rate=(I>=2?45.:120.)*air::dt;
         const double Goal=I%2?Scoped:Bare;
-        double Angle=0.,Demand=0.,AtRelease=0.,LastY=Base;
+        double Angle=0.,AtRelease=0.,LastY=Base;
         for(int K=1;K<=Frames;++K){
-            if(K<=Held)Demand+=Goal/Held;
-            if(I%2)Angle+=air::clamp((Demand-Angle)*Alpha,-Rate,Rate);
-            else Angle=Demand;
+            if(K<=Held)Angle+=std::min(Goal/Held,Rate);
             if(K==Held)AtRelease=Angle;
             const double NowY=Base-82.*Angle/Limit;
             // The dashed missile trace remains readable where both coincide.
@@ -246,7 +244,7 @@ void Paint::Notice(){
     menu_detail::KeyButton(*this,64.,T+780.,Size-284.,TEXT("已阅读，进入机库"),TEXT("Enter"),EHot::Resume,true,0,77.);
     menu_detail::KeyButton(*this,Size-205.,T+780.,149.,TEXT("退出"),TEXT("Esc"),EHot::Exit);
     Text(TEXT("作者   GitHub  @Ts1ngyun"),L,T+881,18,Muted);
-    Right(TEXT("AIRSHIFT   /   0.2.15"),E,T+883,16,Quiet,true);
+    Right(TEXT("AIRSHIFT   /   0.2.16"),E,T+883,16,Quiet,true);
 
     // Let the aircraft itself be the cover. Ground detail fades behind its caption.
     Fade(Size,H-312.,W-Size,312.,Dim(Dark,0.),Dim(Dark,.79));

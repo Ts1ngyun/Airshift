@@ -21,21 +21,24 @@ using int32=std::int32_t;
 using TCHAR=char;
 struct FString {
     std::string value;
+    bool verbatim=false;
     FString()=default;
     FString(const char* t):value(t?t:""){}
     FString(std::string s):value(std::move(s)){}
     bool IsEmpty() const{return value.empty();}
-    int Len() const{return int([NS(value) length]);}
+    std::string displayed()const{return verbatim||!air_copy::book.active()?value:air_copy::book.render(value);}
+    int Len() const{return int([NS(displayed()) length]);}
     static FString FromInt(int i){return std::to_string(i);}
     template<class...T> static FString Printf(const char* fmt,T...args){
         char buffer[512];int n=snprintf(buffer,sizeof(buffer),fmt,args...);
         check(n>=0&&n<int(sizeof(buffer)),"invalid display string");
         return buffer;
     }
-    FString& operator+=(const FString& other){value+=other.value;return *this;}
-    friend FString operator+(const FString& a,const FString& b){return a.value+b.value;}
+    FString& operator+=(const FString& other){value+=other.value;verbatim|=other.verbatim;return *this;}
+    friend FString operator+(FString a,const FString& b){a+=b;return a;}
 };
 inline FString FlightString(const std::string& s){return s;}
+inline FString PilotString(const std::string& s){FString value(s);value.verbatim=true;return value;}
 struct FColor {uint8 r,g,b;};
 struct FLinearColor {
     CGFloat R,G,B,A;
@@ -156,14 +159,15 @@ struct AAirshiftHUD {
     }
     double text(const FString& s,double x,double y,double size,FLinearColor c,double align,bool bold,bool shade){
         ++items;
-        NSString* str=NS(s.value);
+        const auto caption=s.displayed();
+        NSString* str=NS(caption);
         const auto weight=bold?(size>34?NSFontWeightHeavy:size>19?NSFontWeightBold:NSFontWeightSemibold):NSFontWeightRegular;
         auto* font=[NSFont systemFontOfSize:std::max(8.,size) weight:weight];
         NSDictionary* attrs=@{NSFontAttributeName:font,NSForegroundColorAttributeName:c.color()};
         NSSize dim=[str sizeWithAttributes:attrs];
         NSPoint at=NSMakePoint(std::round(x-align*dim.width),std::round(y));
         check(std::isfinite(at.x+at.y+size),"non-finite text location");
-        texts.emplace_back(s.value,NSMakeRect(at.x,at.y,dim.width,dim.height));
+        texts.emplace_back(caption,NSMakeRect(at.x,at.y,dim.width,dim.height));
         if(shade){
             auto* black=[NSColor colorWithSRGBRed:.01 green:.045 blue:.06 alpha:.76];
             [str drawAtPoint:NSMakePoint(at.x+1,at.y+1) withAttributes:@{NSFontAttributeName:font, NSForegroundColorAttributeName:black}];

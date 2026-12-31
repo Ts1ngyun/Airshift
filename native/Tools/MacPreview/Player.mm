@@ -97,12 +97,15 @@ struct Live {
     NSBitmapImageRep* layer=nil;
     GCController* pad=nil;
     int device=0,surfaces=0;
-    bool silent=false;
+    bool silent=false,deckVisible=false;
+    Tex blank=nil;
     double stamp=0;
     Live():host(video.game,video.pilot,video.c,video.viewer){}
     void init(const fs::path& content,const fs::path& shaders,const fs::path& profile,bool muted){
         video.content=content;video.folder=shaders;video.mapHome=profile;video.init();
         check(video.pilot.load(content/"Flight",profile/"settings.cfg"),"Unable to load control profile");
+        video.pilot.languageMenu=air_copy::book.load(shaders/"Deck"/"zh-cat.json");
+        air_copy::book.selected=video.pilot.catChinese;
         video.viewer.update(video.c,video.game,content);
         auto picked=air_maplab::choose(profile,content/"Flight");
         host.PersonalMap=std::move(picked.map);
@@ -121,7 +124,10 @@ struct Live {
         air_packs::refresh(host);
         if(!host.Installed[1])host.Pilot.opt.training.iceland=false;
         if(!host.Installed[2])host.Pilot.opt.spaceSwarm=false;
-        if(picked.failed)host.Toast("地图未安装或损坏，按 I 导入 ZIP");
+        if(picked.failed){
+            auto fallback=air_maplab::choose(profile,content/"Flight",0);
+            host.Toast(fallback.failed?"已临时使用霜湾，请检查地图及本机存档。":"已切回霜湾。旧部署已保留，按 G 安装所需地图。");
+        }
         air_livery::load(video,profile);
         silent=muted;
         if(!muted){
@@ -187,6 +193,7 @@ struct Live {
         if(host.Page==Page::Fly)video.viewer.update(video.c,video.game,video.content);
     }
     void canvas(bool inspect=false){
+        air_copy::book.selected=(host.Page==Page::Settings?host.Draft:host.Pilot).catChinese;
         if(host.Page==Page::Fly)video.glass.poll(host.Game,host.Eye);else video.glass.reset();
         const int w=video.w,h=video.h;
         if(!layer||w!=layer.pixelsWide||h!=layer.pixelsHigh)
@@ -211,10 +218,24 @@ struct Live {
         return hud;
     }
     void render(id<CAMetalDrawable> d){
+        if(deckVisible&&!installer.busy()&&(host.Page==Page::Hangar||host.Page==Page::LessonNotice)){
+            host.Hot.clear();video.glass.reset();
+            if(!blank){
+                blank=video.texture(1,1,MTLPixelFormatRGBA8Unorm);uint32_t zero=0;
+                [blank replaceRegion:MTLRegionMake2D(0,0,1,1) mipmapLevel:0 withBytes:&zero bytesPerRow:4];
+            }
+            video.draw(true,d,blank,host.Fraction);return;
+        }
         @autoreleasepool {canvas();}
         video.draw(host.Preview(),d,upload(),host.Fraction);
     }
 };
+#ifdef AIRSHIFT_DECK_QA
+static bool deckQA=true;
+static fs::path qaHome;
+#else
+static constexpr bool deckQA=false;
+#endif
 static bool automation=false;
 static bool openArcade=false,openDrills=false,openGunner=false,openDuel=false;
 static bool failed=false;
@@ -226,11 +247,15 @@ static std::string lastFailure;
 #include "Script.h"
 #ifndef AIRSHIFT_COMPONENT_TEST
 #include "Reel.h"
+#include "FlightDeck.h"
 #endif
 
 @interface FlightView : MTKView<MTKViewDelegate,NSWindowDelegate> {
 @public
     std::unique_ptr<Live> game;
+#ifndef AIRSHIFT_COMPONENT_TEST
+    ASFlightDeck* deck;
+#endif
     bool grabbed;
     int frames;
     double startTime;
@@ -245,6 +270,9 @@ static std::string lastFailure;
     if(!game||game->host.Page!=Page::Hangar||game->installer.busy()||self.window.attachedSheet)return nil;
     NSArray* files=[sender.draggingPasteboard readObjectsForClasses:@[NSURL.class]
         options:@{NSPasteboardURLReadingFileURLsOnlyKey:@YES}];
+#ifndef AIRSHIFT_COMPONENT_TEST
+    if(deck&&deck->showing)return [deck dropFiles:files apply:NO]?files:nil;
+#endif
     if(files.count==1&&[[[files.firstObject pathExtension] lowercaseString] isEqualToString:@"flight"])return files;
     for(NSURL* file in files)if(![file.pathExtension.lowercaseString isEqualToString:@"zip"])return nil;
     return files;
@@ -263,6 +291,9 @@ static std::string lastFailure;
 }
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender{
     auto* urls=[self mapURLs:sender];if(!urls.count)return NO;
+#ifndef AIRSHIFT_COMPONENT_TEST
+    if(deck&&deck->showing)return [deck dropFiles:urls apply:YES];
+#endif
     [self startURLs:urls];return YES;
 }
 - (void)pickFilm{
@@ -272,7 +303,7 @@ static std::string lastFailure;
     if(UTType* type=[UTType typeWithFilenameExtension:@"flight"])panel.allowedContentTypes=@[type];
     panel.canChooseDirectories=NO;panel.allowsMultipleSelection=NO;
     panel.title=@"打开 Airshift 回放";panel.prompt=@"回放";
-    panel.message=@"选择 .flight 记录。狗斗自动进入双机观察，文件不会覆盖上局或手动存档。";
+    panel.message=air_copy::label(@"选择 .flight 记录。狗斗自动进入双机观察，文件不会覆盖上局或手动存档。");
     auto* movies=[NSFileManager.defaultManager URLsForDirectory:NSMoviesDirectory inDomains:NSUserDomainMask].firstObject;
     auto* archive=[movies URLByAppendingPathComponent:@"Airshift 回放" isDirectory:YES];
     if([NSFileManager.defaultManager fileExistsAtPath:archive.path])panel.directoryURL=archive;
@@ -318,7 +349,7 @@ static std::string lastFailure;
 - (BOOL)acceptsFirstResponder{return YES;}
 - (BOOL)acceptsFirstMouse:(NSEvent*)event{return YES;}
 - (void)grab:(BOOL)active{
-    if(automation)active=NO;
+    if(automation||deckQA)active=NO;
     if(active==grabbed)return;
     if(active){
         if(CGAssociateMouseAndMouseCursorPosition(false)!=kCGErrorSuccess)return;
@@ -337,14 +368,29 @@ static std::string lastFailure;
     if(r.Page==Page::Fly)r.Change(Page::Pause);
     game->stamp=0;
 }
+- (BOOL)windowShouldClose:(NSWindow*)window{
+#ifndef AIRSHIFT_COMPONENT_TEST
+    if(deck&&!deckQA){
+        if(deck->market.busy()){
+            deck->market.requestStop();
+            [deck emit:air_deck::Json{{"message","工坊正在处理文件，完成后可以退出。"}}];
+            return NO;
+        }
+        if(deck->showing&&deck->editor.dirty){
+            [deck emit:air_deck::Json{{"exitDraft",true}}];return NO;
+        }
+    }
+#endif
+    return YES;
+}
 - (void)windowWillClose:(NSNotification*)note{[self grab:NO];}
 - (void)keyDown:(NSEvent*)e{
     if(e.modifierFlags&NSEventModifierFlagCommand){[super keyDown:e];return;}
-    if(!e.isARepeat&&game)game->host.Input.key(virtualKey(e.keyCode),true,e.timestamp);
+    if(!e.isARepeat&&game&&!game->deckVisible)game->host.Input.key(virtualKey(e.keyCode),true,e.timestamp);
 }
-- (void)keyUp:(NSEvent*)e{if(game)game->host.Input.key(virtualKey(e.keyCode),false,e.timestamp);}
+- (void)keyUp:(NSEvent*)e{if(game&&!game->deckVisible)game->host.Input.key(virtualKey(e.keyCode),false,e.timestamp);}
 - (void)flagsChanged:(NSEvent*)e{
-    if(!game)return;
+    if(!game||game->deckVisible)return;
     const int k=virtualKey(e.keyCode);
     const auto flags=e.modifierFlags;
     if(k==20)game->host.Input.key(k,(flags&NSEventModifierFlagCapsLock)!=0,e.timestamp);
@@ -354,7 +400,7 @@ static std::string lastFailure;
     input.key(k,(flags&mask)!=0&&!input.down[k],e.timestamp);
 }
 - (void)pointer:(NSEvent*)e moving:(BOOL)moving {
-    if(!game)return;
+    if(!game||game->deckVisible)return;
     auto& r=game->host;
     if(r.Page==Page::Fly){
         if(moving&&self.window.keyWindow)r.Input.move(e.deltaX,e.deltaY,e.timestamp);
@@ -371,20 +417,20 @@ static std::string lastFailure;
 - (void)mouseDragged:(NSEvent*)e {[self pointer:e moving:YES];}
 - (void)rightMouseDragged:(NSEvent*)e {[self pointer:e moving:YES];}
 - (void)otherMouseDragged:(NSEvent*)e {[self pointer:e moving:YES];}
-- (void)mouseDown:(NSEvent*)e {[self pointer:e moving:NO];if(game)game->host.Input.key(mouseKey(e.buttonNumber),true,e.timestamp);}
-- (void)mouseUp:(NSEvent*)e {[self pointer:e moving:NO];if(game)game->host.Input.key(mouseKey(e.buttonNumber),false,e.timestamp);}
+- (void)mouseDown:(NSEvent*)e {[self pointer:e moving:NO];if(game&&!game->deckVisible)game->host.Input.key(mouseKey(e.buttonNumber),true,e.timestamp);}
+- (void)mouseUp:(NSEvent*)e {[self pointer:e moving:NO];if(game&&!game->deckVisible)game->host.Input.key(mouseKey(e.buttonNumber),false,e.timestamp);}
 - (void)rightMouseDown:(NSEvent*)e {[self mouseDown:e];}
 - (void)rightMouseUp:(NSEvent*)e {[self mouseUp:e];}
 - (void)otherMouseDown:(NSEvent*)e {[self mouseDown:e];}
 - (void)otherMouseUp:(NSEvent*)e {[self mouseUp:e];}
 - (void)scrollWheel:(NSEvent*)e {
     [self pointer:e moving:NO];
-    if(game&&e.scrollingDeltaY!=0)game->host.Input.wheel=e.scrollingDeltaY>0?1:-1;
+    if(game&&!game->deckVisible&&e.scrollingDeltaY!=0)game->host.Input.wheel=e.scrollingDeltaY>0?1:-1;
 }
 - (void)mtkView:(MTKView*)view drawableSizeWillChange:(CGSize)size{}
 - (void)drawInMTKView:(MTKView*)view {
     if(!game)return;
-    const bool foreground=automation||(self.window.keyWindow&&NSApp.active);
+    const bool foreground=automation||deckQA||(self.window.keyWindow&&NSApp.active);
     // Finder and LaunchServices can present a non-key window. Give the
     // first frame a valid drawable even when another app keeps the focus.
     // Don't run the pilot, sample a pad or advance the tape in background.
@@ -425,8 +471,8 @@ static std::string lastFailure;
                 }
                 if(!batch.error.empty()){
                     auto* alert=[NSAlert new];
-                    alert.messageText=ok?@"部分地图未导入":@"无法导入这张地图";
-                    alert.informativeText=NS(batch.error);[alert beginSheetModalForWindow:self.window completionHandler:nil];
+                    alert.messageText=ok?air_copy::label(@"部分地图未导入"):air_copy::label(@"无法导入这张地图");
+                    alert.informativeText=air_copy::label(NS(batch.error));[alert beginSheetModalForWindow:self.window completionHandler:nil];
                 }
                 game->render(drawable);return;
             }
@@ -441,6 +487,11 @@ static std::string lastFailure;
                 r.Eye=r.CurrentView();
                 if(r.Preview())r.Eye=air::hangar::preview(r.Eye,r.Game.opt.aircraft,double(width)/height,r.UISeconds,r.Showroom,r.Pilot.opt.course>=5);
             }
+#ifndef AIRSHIFT_COMPONENT_TEST
+            game->deckVisible=[deck tick];
+            game->video.deckFrame.shown=game->deckVisible;
+            game->video.deckFrame.scale=r.Showroom.scale;
+#endif
             [self grab:r.Page==Page::Fly&&self.window.keyWindow&&NSApp.active];
             if(r.Quit){[self grab:NO];[NSApp terminate:nil];return;}
             game->render(drawable);
@@ -454,7 +505,7 @@ static std::string lastFailure;
                     [ASLiveryWindow openFor:&game->video home:r.Home parent:self.window];
                 }
             }
-            if(!automation&&r.Page==Page::Hangar&&!self.window.attachedSheet&&(frames%90)==0)
+            if(!automation&&!game->deckVisible&&r.Page==Page::Hangar&&!self.window.attachedSheet&&(frames%90)==0)
                 air_packs::refresh(r);
             if(r.RequestMap){
                 r.RequestMap=false;
@@ -509,7 +560,7 @@ static std::string lastFailure;
         }catch(const std::exception& e){
             [self grab:NO];self.paused=YES;failed=true;lastFailure=e.what();
             std::cerr<<e.what()<<"\n"<<std::flush;
-            if(!automation){NSAlert* a=[NSAlert new];a.messageText=@"Airshift 无法继续试飞";a.informativeText=NS(lastFailure);[a runModal];}
+            if(!automation&&!deckQA){NSAlert* a=[NSAlert new];a.messageText=air_copy::label(@"Airshift 无法继续试飞");a.informativeText=air_copy::label(NS(lastFailure));[a runModal];}
             [NSApp terminate:nil];
         }
     }
@@ -526,10 +577,16 @@ static std::string lastFailure;
     @autoreleasepool {
         try{
             auto bundle=fs::path(NSBundle.mainBundle.resourcePath.fileSystemRepresentation);
-            auto root=automation?automationFolder:fs::path([NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,NSUserDomainMask,YES).firstObject fileSystemRepresentation])/"Airshift-Metal-0215";
+            auto root=automation?automationFolder:fs::path([NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,NSUserDomainMask,YES).firstObject fileSystemRepresentation])/"Airshift-Metal-0216";
             // The profile is initialized and locked before launch.
             auto state=std::make_unique<Live>();
-            state->init(bundle/"Content",bundle,root,automation);
+            #ifdef AIRSHIFT_DECK_QA
+            root=qaHome/"Profile";
+#endif
+            state->init(bundle/"Content",bundle,root,automation||deckQA);
+#ifdef AIRSHIFT_DECK_QA
+            if(state->host.Page==Page::Notice)state->host.Activate(inspection::EHot::Resume);
+#endif
             if(openArcade){
                 auto& session=state->host;
                 // Do not skip the notice on a fresh installation. All pilot
@@ -552,7 +609,8 @@ static std::string lastFailure;
             NSRect frame=NSMakeRect(0,0,w,std::round(w*9./16.));
             self.window=[[NSWindow alloc] initWithContentRect:frame styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|
                     NSWindowStyleMaskResizable|NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
-            self.window.title=@"Airshift  ·  掠空    0.2.15    /    Mac 试飞";
+            self.window.title=@"Airshift  ·  掠空    0.2.16    /    Mac 试飞";
+            self.window.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
             self.window.releasedWhenClosed=NO;
             self.window.acceptsMouseMovedEvents=YES;
             self.window.contentMinSize=NSMakeSize(900,520);
@@ -567,24 +625,36 @@ static std::string lastFailure;
             self.surface.delegate=self.surface;
             self.window.contentView=self.surface;
             self.window.delegate=self.surface;
+#ifndef AIRSHIFT_COMPONENT_TEST
+            if(!automation){
+                self.surface->deck=[ASFlightDeck new];
+                [self.surface->deck attach:self.surface live:self.surface->game.get() folder:bundle];
+            }
+#endif
             [self.window center];
-            if(automation)[self.window orderBack:nil];else{
+            if(automation||deckQA)[self.window orderBack:nil];else{
                 [self.window makeKeyAndOrderFront:nil];[self.window makeFirstResponder:self.surface];
                 [NSApp activateIgnoringOtherApps:YES];
             }
             self.surface.paused=NO;
         }catch(const std::exception& e){
             failed=true;lastFailure=e.what();std::cerr<<lastFailure<<"\n";
-            if(!automation){auto* a=[NSAlert new];a.messageText=@"无法载入 Airshift";a.informativeText=NS(lastFailure);[a runModal];}
+            if(!automation&&!deckQA){auto* a=[NSAlert new];a.messageText=air_copy::label(@"无法载入 Airshift");a.informativeText=air_copy::label(NS(lastFailure));[a runModal];}
             [NSApp terminate:nil];
         }
     }
+}
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication*)app{
+    return !self.surface||!self.window.isVisible||[self.surface windowShouldClose:self.window]?NSTerminateNow:NSTerminateCancel;
 }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication*)app{return YES;}
 - (void)applicationWillTerminate:(NSNotification*)note {
     [self.surface grab:NO];
     if(self.surface&&self.surface->game){
         self.surface.paused=YES;
+#ifndef AIRSHIFT_COMPONENT_TEST
+        [self.surface->deck detach];self.surface->deck=nil;
+#endif
         auto& r=self.surface->game->host;
         if(!r.Quit){r.SaveTape();r.SaveProfile();}
         self.surface->game.reset();
@@ -595,17 +665,22 @@ static std::string lastFailure;
 #ifndef AIRSHIFT_COMPONENT_TEST
 int main(int argc,char** argv){
     @autoreleasepool {
+#ifdef AIRSHIFT_DECK_QA
+        if(argc!=2||!fs::is_directory(argv[1]))return 8;
+        qaHome=fs::canonical(argv[1]);
+        if(!qaHome.string().starts_with("/private/tmp/Airshift")||!fs::exists(qaHome/".airshift-test"))return 8;
+#endif
         const bool workshop=argc>=2&&string(argv[1])=="--workshop";
-        const bool testing=argc>=2&&(string(argv[1])=="--exercise"||string(argv[1])=="--reel"||
+        const bool testing=deckQA||(argc>=2&&(string(argv[1])=="--exercise"||string(argv[1])=="--reel"||
                       string(argv[1])=="--wire"||string(argv[1])=="--effects"||
-                      string(argv[1]).ends_with("-film"));
+                      string(argv[1]).ends_with("-film")));
         try{
             air_seal::setup();
             const auto bundle=fs::path(NSBundle.mainBundle.resourcePath.fileSystemRepresentation);
             air_seal::loadFlight(bundle/"Content"/"Flight");
             if(!testing){
                 auto home=fs::path([NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
-                                  NSUserDomainMask,YES).firstObject fileSystemRepresentation])/"Airshift-Metal-0215";
+                                  NSUserDomainMask,YES).firstObject fileSystemRepresentation])/"Airshift-Metal-0216";
                 if(!workshop||(argc>2&&string(argv[2])!="help"&&string(argv[2])!="--help"&&
                              string(argv[2])!="notice"&&string(argv[2])!="validate"))
                     air_profile::importPrevious(home,air_livery::keys);
@@ -614,13 +689,13 @@ int main(int argc,char** argv){
                 // This descriptor is held for the lifetime of the player. Never
                 // remove/update a map while Metal is streaming its surfaces.
                 const int fd=::open(home.c_str(),O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
-                air_packs::require(fd>=0&&::flock(fd,LOCK_SH|LOCK_NB)==0,"工坊正在更新存档，请稍后再启动。");
+                air_packs::require(fd>=0&&::flock(fd,LOCK_EX|LOCK_NB)==0,"此版本正在运行或更新存档，请先关闭另一个窗口。");
             }
         }catch(const std::exception& e){
             std::cerr<<"Airshift  "<<e.what()<<"\n";
             if(!testing&&!workshop){
                 [NSApplication sharedApplication];
-                auto* box=[NSAlert new];box.messageText=@"Airshift 暂时无法启动";
+                auto* box=[NSAlert new];box.messageText=air_copy::label(@"Airshift 暂时无法启动");
                 box.informativeText=[NSString stringWithUTF8String:e.what()];[box runModal];
             }
             return 4;
@@ -640,7 +715,7 @@ int main(int argc,char** argv){
             fs::create_directories(automationFolder);
         }
         NSApplication* app=[NSApplication sharedApplication];
-        [app setActivationPolicy:automation?NSApplicationActivationPolicyAccessory:NSApplicationActivationPolicyRegular];
+        [app setActivationPolicy:(automation||deckQA)?NSApplicationActivationPolicyAccessory:NSApplicationActivationPolicyRegular];
         auto* bar=[NSMenu new];
         auto* holder=[NSMenuItem new];[bar addItem:holder];
         auto* menu=[NSMenu new];

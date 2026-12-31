@@ -172,11 +172,13 @@ struct Page {
             }else if(field==&WeaponFeel::scatter)help="倍率只作用于离架散布。100% 读表，0% 关闭随机散布，保留挂点。";
             if(field==&WeaponFeel::speed||field==&WeaponFeel::lockDistance)help=rangesText;
             if(Weapon(k)==Weapon::Wire&&field==&WeaponFeel::speed)help="线控无下坠，切出后飞向最后瞄点。切回可继续引导。";
-            item(label+name,value,help,
-                 [=](Pilot& p,int d){
-                     const int next=std::clamp(shown+d,lo,hi);
-                     p.opt.feelFor(k).*field=absolute&&next==initial?0:next;
-                 });
+            const auto set=[=](Pilot& p,int amount){
+                const int next=std::clamp(amount,lo,hi);
+                p.opt.feelFor(k).*field=absolute&&next==initial?0:next;
+            };
+            if(target&&index==ui.row&&rail>=0.&&hi>lo)set(*target,lo+int(std::round(rail*(hi-lo))));
+            item(label+name,value,help,[=](Pilot& p,int d){set(p,shown+d);});
+            if(!target&&hi>lo)list.back().proportion=sat(double(shown-lo)/(hi-lo));
         };
         axis("弹体速度",&WeaponFeel::speed,50,150);
         axis("射速",&WeaponFeel::rate,50,200);
@@ -436,10 +438,12 @@ struct Page {
         level("来袭锁定强度",&Options::lockStrength,150,1,"100% 使用表值作为转向基准。百分比属于练习设置，作用于下一波。",50);
         for(int type=1;type<=9;++type){
             if(o.course==Arcade::swarm&&type!=1)continue;
+            if(target&&index==ui.row&&rail>=0.)target->opt.waveSpeeds[type]=50+int(std::round(rail*150.));
             item(string(threatNames[type-1])+"速度",std::to_string(o.waveSpeeds[type])+"%",
                  rangeForThreat(type),[type](Pilot& p,int d){
                      int& v=p.opt.waveSpeeds[type];v=std::clamp(v+d,50,200);
                  });
+            if(!target)list.back().proportion=sat((o.waveSpeeds[type]-50)/150.);
         }
     }
 
@@ -468,12 +472,14 @@ struct Page {
         string label;
         if(std::string_view(suffix)=="%") label=percent(int(std::round(scale*value)));
         else label=decimals(value,scale==100?2:0)+suffix;
-        item(name,label,note,[=](Pilot& p,int d){
+        const auto set=[=](Pilot& p,int amount){
             auto& setting=p.opt.craft[p.opt.aircraft].*field;
-            const int now=int(std::round(setting*scale));
-            setting=double(std::clamp(now+d*step,lo,hi))/scale;
+            setting=double(std::clamp(amount,lo,hi))/scale;
             if(field==&JetConfig::fov)for(auto& frame:p.opt.craft)frame.fov=setting;
-        });
+        };
+        if(target&&index==ui.row&&rail>=0.)set(*target,lo+int(std::round(rail*(hi-lo)/step))*step);
+        item(name,label,note,[=](Pilot& p,int d){set(p,int(std::round(value*scale))+d*step);});
+        if(!target)list.back().proportion=sat((value*scale-lo)/(hi-lo));
     }
 
     void flight() {
@@ -619,6 +625,9 @@ struct Page {
         aircraftBool("镜头晃动",&JetConfig::shake,"四架飞机共用镜头震动设置。","开启","关闭",true);
         item("快速抗锯齿",pilot.fxaa?"FXAA":"关闭","FXAA 平滑边缘。关闭后保留原生像素，细线可能出现锯齿。",
              [](Pilot& p,int){p.fxaa=!p.fxaa;});
+        if(pilot.languageMenu)
+            item("界面语言",pilot.catChinese?"极其猫中文":"简体中文","更换机库、教学、局内提示和工坊的文字。按键、数值和语音不变。",
+                 [](Pilot& p,int){p.catChinese=!p.catChinese;});
     }
 
     void assist() {

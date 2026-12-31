@@ -32,6 +32,19 @@
 namespace air_packs {
 namespace fs=std::filesystem;
 using std::string;
+// A previously shipped Space Center terrain has the same ground mesh and
+// coordinate system, with an earlier wall layout. Recognise it only for
+// deployment compatibility and export restrictions. Package verification
+// and the high-detail renderer still require the exact current content.
+inline constexpr std::string_view campusDraftV1="6ba5c47adee6d8d36f7737140026ecd4f86d42d250fa84cdbf42ec40f5d2fa03";
+inline int deploymentBase(std::string_view key){
+    if(key==campusDraftV1)return 2;
+    for(int i=0;i<2;++i)if(key==catalog[i].key)return i+1;
+    return 0;
+}
+inline bool deploymentMatches(std::string_view base,std::string_view overlay){
+    return base==overlay||(base==catalog[1].key&&overlay==campusDraftV1);
+}
 using ByteVec=std::vector<unsigned char>;
 using Progress=std::function<void(int,const string&)>;
 constexpr uint64_t M=1u<<20;

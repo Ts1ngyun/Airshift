@@ -24,7 +24,7 @@ void printNotice(){
              <<shareNotice<<"\n侵权反馈或申请下架  "<<contact<<"\n";
 }
 void help(){
-    std::cout<<R"(AIRSHIFT 0.2.15  工坊命令
+    std::cout<<R"(AIRSHIFT 0.2.16  工坊命令
   --workshop notice
   --workshop list | verify | catalog
   --workshop sync --accept-notice --allow-network
@@ -68,7 +68,7 @@ int run(const fs::path& home,int argc,char** argv){
             else{
                 require(f.extension()==".airmap","仅支持 .airpaint 或 .airmap。");
                 auto map=verify(doc::read,f,4);
-                require(air::detailSet(*map).empty()&&clean(map->name,96),"请仅投稿个人原创地图。");
+                require(!air_packs::deploymentBase(map->geometryKey)&&clean(map->name,96),"请仅投稿个人原创地图。");
                 out={{"type","map"},{"title",map->name},{"routes",map->routes.size()}};
             }
             out["bytes"]=fs::file_size(f);out["sha256"]=fingerprint(f);

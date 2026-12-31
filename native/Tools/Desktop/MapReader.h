@@ -171,6 +171,8 @@ inline Layout overlay(const Layout& base,const fs::path& p){
         auto file=bytes(p,4*M);auto root=parse(file.data(),file.size());
         auto m=base?std::make_shared<MapLayout>(*base):std::make_shared<MapLayout>();
         if(!base)m->geometryKey="frost-bay";
+        if(m->geometryKey==catalog[1].key&&root.at("geometry")==campusDraftV1)
+            root["geometry"]=m->geometryKey;
         plan(*m,root);return m;
     }catch(const Json::exception&){throw std::runtime_error("请检查个人部署文件的字段。");}
 }

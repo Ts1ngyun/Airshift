@@ -66,11 +66,12 @@ Draft openDocument(const fs::path& path,Land stock,std::shared_ptr<const Ground>
     const auto modelId=geometryId(config);
     auto ground=std::move(existing);
     if(modelId=="frost-bay"&&(!ground||ground->custom()))ground=std::make_shared<Ground>(nullptr,std::move(stock));
-    ensure(ground&&ground->modelId==modelId,"此配置属于另一张地图，请先导入对应模型或打开完整 .airmap 文件。");
+    ensure(ground&&air_packs::deploymentMatches(ground->modelId,modelId),"此配置属于另一张地图，请先导入对应模型或打开完整 .airmap 文件。");
     auto doc=std::make_shared<Document>(ground);
-    doc->plan=parsePlan(config,ground->modelId);
+    doc->plan=parsePlan(config,modelId);
     ground->groundPlan(doc->plan);
-    doc->note="已载入个人配置。模型和部署匹配。";
+    doc->note=ground->modelId==modelId?"已载入个人配置。模型和部署匹配。":
+        "已载入旧版航天基地部署。部分围墙位置有变化，保存前请检查路线。";
     return doc;
 }
 // Both factory documents use the same validation as personal imports. Always
@@ -98,8 +99,7 @@ Draft importDocument(const fs::path& path,Land stock,ImportSettings options){
 }
 void exportDocument(const fs::path& out,const Document& doc,bool complete){
     if(complete){
-        for(auto& pack:air_packs::catalog)
-            ensure(doc.ground->modelId!=pack.key,"预设地图只导出个人部署，请选择 JSON。");
+        ensure(!air_packs::deploymentBase(doc.ground->modelId),"预设地图只导出个人部署，请选择 JSON。");
         ensure(ext(out)==".airmap","完整地图请使用 .airmap 扩展名。");
         atomicSave(out,encodeProject(*doc.publish()));
     }else{

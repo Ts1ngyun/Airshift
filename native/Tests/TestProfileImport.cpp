@@ -19,6 +19,14 @@ std::string read(const fs::path& path) {
 }
 void test(const fs::path& scratch) {
     check(fs::create_directories(scratch),"expected an empty, new sample directory");
+#ifdef __APPLE__
+    namespace pack=air_packs;
+    check(pack::deploymentBase(pack::catalog[0].key)==1&&pack::deploymentBase(pack::catalog[1].key)==2,"preset identities");
+    check(pack::deploymentBase(pack::campusDraftV1)==2&&pack::deploymentBase("航天基地")==0,"legacy project is data, not a title match");
+    check(pack::deploymentMatches(pack::catalog[1].key,pack::campusDraftV1)&&
+          !pack::deploymentMatches(pack::catalog[0].key,pack::campusDraftV1)&&
+          !pack::deploymentMatches("frost-bay",pack::campusDraftV1),"deployment compatibility only");
+#endif
     const auto a=scratch/"Airshift-Metal-0212",b=scratch/"Airshift-Metal-029",c=scratch/"probe-0214";
     air_profile::importPrevious(c,keys);
     check(!fs::exists(c),"no root on fresh install");
@@ -61,6 +69,33 @@ void test(const fs::path& scratch) {
     check(read(latest/"settings.cfg")=="edited"&&!fs::exists(latest/"Maps")&&
           read(latest/"MapLab/project.airmap")=="my map"&&read(scratch/"Airshift-Metal-0214/Maps/untouched")=="private",
           "0215 profile, explicit map install only");
+    auto mac216=scratch/"Airshift-Metal-0216";
+    save(latest/"settings.cfg","0215");
+    save(latest/"Workshop/Items/paint-local-test/content.airpaint","sample");
+    save(latest/"Workshop/Items/paint-local-test/receipt.json","receipt");
+    save(latest/"Workshop/Items/paint-local-test/private.txt","unrelated");
+    save(latest/"Workshop/accepted.txt","old declaration");
+    save(latest/"Workshop/catalog.json","catalog");
+    save(latest/"Workshop/Previous/aa.json","marker");
+    save(latest/"Workshop/Previous/unlisted.cache","ignore");
+    save(latest/"Workshop/Previous"/(std::string(64,'a')+".airpaint"),"prior");
+    save(latest/"Maps/unverified/old.airmap","untouched");
+    save(latest/"MapLab/imported.txt","import");
+#ifndef _WIN32
+    fs::create_directory_symlink(latest/"Workshop/Items/paint-local-test",latest/"Workshop/Items/paint-linked");
+#endif
+    air_profile::importPrevious(mac216,keys);
+    check(read(mac216/"settings.cfg")=="0215","0215 must be preferred");
+    check(read(mac216/"Workshop/catalog.json")=="catalog"&&read(mac216/"Workshop/Previous/aa.json")=="marker"&&
+        read(mac216/"Workshop/Previous"/(std::string(64,'a')+".airpaint"))=="prior","backups");
+    check(read(mac216/"Workshop/Items/paint-local-test/content.airpaint")=="sample"&&
+        read(mac216/"Workshop/Items/paint-local-test/receipt.json")=="receipt","items");
+    check(!fs::exists(mac216/"Workshop/Items/paint-local-test/private.txt")&&
+          !fs::exists(mac216/"Workshop/Previous/unlisted.cache")&&!fs::exists(mac216/"Workshop/accepted.txt")&&
+          !fs::exists(mac216/"Workshop/Items/paint-linked")&&!fs::exists(mac216/"Maps/unverified"),
+          "never inherit consent, symlinks or unlisted files");
+    save(mac216/"settings.cfg","0216");air_profile::importPrevious(mac216,keys);
+    check(read(mac216/"settings.cfg")=="0216"&&read(latest/"settings.cfg")=="0215","v216 independent");
     auto d=scratch/"fallback";
     auto interim=scratch/"prior";
     save(interim/"Airshift-Metal-028"/"settings.cfg","028");
@@ -77,7 +112,7 @@ void test(const fs::path& scratch) {
     fs::create_directory_symlink(a/"Liveries",d/"Airshift-Metal-025/Liveries");
     fs::create_symlink(a/"last.flight",d/"Airshift-Metal-025/last.flight");
 #endif
-    const auto next=d/"Airshift-Metal-0215";
+    const auto next=d/"Airshift-Metal-0216";
     air_profile::importPrevious(next,keys);
     check(read(next/"settings.cfg")=="025"&&read(next/"MapLab/project.airmap")=="active","fallback and active map");
     check(!fs::exists(next/"MapLab/disabled")&&!fs::exists(next/"Liveries")&&!fs::exists(next/"last.flight"),"unsafe link");

@@ -49,7 +49,7 @@
         if(scriptName)return std::exchange(scriptName,std::nullopt);
         auto* alert=[[NSAlert alloc] init];
         alert.messageText=@"方案名称";
-        alert.informativeText=@"请输入 1 到 12 个字符。同一类方案不能重名。";
+        alert.informativeText=air_copy::label(@"请输入 1 到 12 个字符。同一类方案不能重名。");
         auto* edit=[[NSTextField alloc] initWithFrame:NSMakeRect(0,0,316,27)];
         edit.stringValue=[NSString stringWithUTF8String:initial.c_str()];
         edit.maximumNumberOfLines=1;

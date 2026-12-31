@@ -152,6 +152,10 @@ def interface(folder):
     pages=[]
     for name in ['FlightHUD','FlightMenu','FlightHangar']:
         body=(src/(name+'.cpp')).read_text()
+        # User-assigned names must stay literal in either language.
+        for expr in ('Slot.name','R.Draft.plan(M.group(),M.planSlot).name','P.currentPlan(',
+                     'Pilot.currentPlan(','R.Pilot.currentPlan('):
+            body=body.replace('FlightString('+expr,'PilotString('+expr)
         pages.append(body[body.index('namespace air_ui'):body.index('} // namespace air_ui')+1])
     stub="""
 struct FAirshiftRun {

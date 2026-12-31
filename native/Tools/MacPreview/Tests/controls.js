@@ -1,0 +1,58 @@
+const bind=async(code,key,more={})=>{document.body.dispatchEvent(new KeyboardEvent('keydown',{code,key,bubbles:true,cancelable:true,...more}));await wait(100)};
+const name=async(text)=>{get('plan-name').value=text;await click('plan-ok');};
+await changeCourse(3);await pick('craft',0);
+await click('foot-controls');
+const p=()=>st.editing;
+await log(['open',p().keys.length,p().schemes.map(s=>s.current),p().keys.slice(0,2)]);
+check(p().tab===4&&p().keys.length===26&&!p().gunner,'air bindings');
+if(p().schemes[1].slots[2].used){
+ check(p().schemes[1].current==='我的飞行方案','saved scheme lost');
+ check(p().keys[0].vk[0]===83,'first key lost on restart');
+ await click('scope-1');
+ check(p().schemes[0].current==='炮塔快转','lost turret');
+ await log(['restored',p().schemes.map(s=>s.current),p().keys[0].vk]);
+ await click('return-hangar');
+ check(st.page==='hangar'&&st.live.course===3,'return hangar');
+ await qa('done',{value:'restarted profiles'});return;
+}
+await snap('keys');
+await click('bind-0-0');await bind('Escape','Escape');check(!st.overlay&&!st.capture&&!p().dirty,'cancel bind');
+await click('bind-0-0');await bind('KeyS','s');check(st.overlay==='keyConflict','conflict');
+await snap('conflict');await click('swap-keys');
+check(p().keys[0].vk[0]===83&&p().keys[1].vk[0]===87,'exchange');
+await click('bind-0-1');await bind('ControlRight','Control',{ctrlKey:true});
+if(st.overlay==='keyConflict')await click('edit-cancel');else check(p().keys[0].vk[1]===163,'right ctrl');
+await click('bind-0-1');await bind('Delete','Delete');check(p().keys[0].vk[1]===0,'clear secondary');
+await click('bind-0-1');document.body.dispatchEvent(new PointerEvent('pointerdown',{button:4,bubbles:true,cancelable:true}));await wait(120);
+if(st.overlay==='keyConflict')await press('Escape');else check(p().keys[0].vk[1]===6,'mouse5');
+await wait(820);
+await click('plan-1-2');await name('默认');check(st.overlay==='plan','duplicate name');
+await name('我的飞行控键十一二三四五');check(!st.overlay,'accept twelve character name');
+await click('manage-1-2');await click('plan-rename');await name('我的飞行方案');check(p().schemes[1].current==='我的飞行方案','rename');
+await click('edit-tab-7');
+await log(['measure',p().meter.map(m=>[m.name,m.peak]),p().rows.map(v=>v.name)]);
+await snap('meter');await click('test-count-2');await click('test-mode-1');
+await click('test-axis-4');check(p().meter.every(m=>m.speed.length===84),'trace shape');
+await snap('keymeter');
+await click('scope-1');await snap('aa');await log(['aa',p().rows.map(r=>[r.name,r.level]),p().meter.map(m=>m.peak)]);
+check(p().gunner&&p().meter.length===4&&p().keys.length===18,'aa layout');
+const row=p().rows.findIndex((v,i)=>v.level>=0);
+await click('setting-'+row+'-up');await click('plan-0-3');await name('炮塔快转');
+check(p().schemes[0].current==='炮塔快转','turret profile');
+await click('edit-tab-4');await snap('aakeys');
+await click('scope-0');check(p().schemes[1].current==='我的飞行方案','air map preserved');
+await resize(1024,576);
+for(const i of [0,1,2,3,4,5,6,7]){
+ await click('edit-tab-'+i);
+ check(p().tab===i,'tab '+i);
+ const scroll=document.querySelector('.option-rows');
+ await log([i,scroll.scrollWidth,scroll.clientWidth,p().rows.length]);
+ await snap('t'+i,160);
+}
+await press('Escape');check(st.overlay==='leaveSettings','save prompt');await click('settings-stay');
+await click('settings-save');check(st.page==='hangar'&&st.live.schemes[1].current==='我的飞行方案'&&st.live.course===3,'dirty save');
+await click('foot-controls');await click('plan-1-0');check(p().schemes[1].active===0,'apply factory');
+await click('manage-1-2');await click('plan-reset');await click('plan-ok');check(!p().schemes[1].slots[2].used,'delete');
+await press('Escape');await click('settings-discard');
+check(st.live.schemes[1].current==='我的飞行方案','discard restored');
+await qa('done',{value:'controls, independent AA, conflict, 8 tabs, apply and discard'});

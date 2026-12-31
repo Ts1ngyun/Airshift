@@ -86,7 +86,7 @@ class Store {
             l.title=item?item->title:l.body;
         }else{
             auto map=verify(validateMap,payload,4);
-            require(air::detailSet(*map).empty(),"预设地形请通过对应地图包安装。");
+            require(!air_packs::deploymentBase(map->geometryKey),"预设地形请通过对应地图包安装。");
             l.title=item?item->title:map->name;
             require(clean(l.title,96),"地图名无效。");
         }
@@ -266,7 +266,7 @@ public:
         }
         auto result=air_packs::install(home,input,[&](const auto& p,int slot){
             auto map=verify(validateMap,p,slot);
-            if(slot==4)require(air::detailSet(*map).empty()&&clean(map->name,96),"个人地图名称或地形无效。");
+            if(slot==4)require(!air_packs::deploymentBase(map->geometryKey)&&clean(map->name,96),"个人地图名称或地形无效。");
         },tick);
         if(result.slot==4){
             auto value=add(result.file,false,nullptr);
@@ -405,7 +405,7 @@ public:
             require(vehicle(body)&&(!id.starts_with("vehicle-")||id.substr(8)==body),"涂装车型不符。");
         }else{
             auto map=verify(validateMap,input,4);
-            require(air::detailSet(*map).empty(),"预设地形只导出个人部署，请选择 .json。");
+            require(!air_packs::deploymentBase(map->geometryKey),"预设地形只导出个人部署，请选择 .json。");
         }
         copyNew(input,output);
     }

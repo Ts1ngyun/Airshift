@@ -73,8 +73,8 @@ using namespace air_maplab::ui;
     auto& e=*editor;
     if(e.closing||e.busy)return;
     if(!e.dirty){proceed();return;}
-    auto prompt=[NSAlert new];prompt.messageText=@"有尚未启用的更改";
-    prompt.informativeText=@"继续会替换当前草稿。可先取消，再用「导出方案」另存。";
+    auto prompt=[NSAlert new];prompt.messageText=air_copy::label(@"有尚未启用的更改");
+    prompt.informativeText=air_copy::label(@"继续会替换当前草稿。可先取消，再用「导出方案」另存。");
     [prompt addButtonWithTitle:@"取消"];[prompt addButtonWithTitle:label];
     [prompt beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result){
         if(result==NSAlertSecondButtonReturn&&!self->editor->closing)proceed();
@@ -85,7 +85,7 @@ using namespace air_maplab::ui;
     if(e.closing)return;
     e.message(utf(message),true,12.);
     auto alert=[NSAlert new];alert.messageText=@"地图工坊";
-    alert.informativeText=message;[alert addButtonWithTitle:@"知道了"];
+    alert.informativeText=air_copy::label(message);[alert addButtonWithTitle:@"知道了"];
     [alert beginSheetModalForWindow:self.window completionHandler:nil];
     [self redraw];
 }

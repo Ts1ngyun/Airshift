@@ -530,7 +530,7 @@ bool Pilot::load(const std::filesystem::path& dir,const std::filesystem::path& p
         for(int j=0;j<2;++j)for(int& k:bindings[j][i])if(!(f>>k)||!validKey(k))return false;
     }
     if(!validLayout(bindings[0])||!validLayout(bindings[1])||(f>>name))return false;
-    bindings[2]=bindings[0];custom=false;fxaa=true;skipLessonNotice=false;opt=Options{};detachPad();
+    bindings[2]=bindings[0];custom=false;fxaa=true;skipLessonNotice=false;catChinese=false;opt=Options{};detachPad();
     if(!practiceDefaults(dir/"profile.dat",*this))return false;
     // The differences relative to authorBindings() below are the resolved
     // applySnapshot() values for Project/assets/motion/flight04.json A/B.
@@ -567,7 +567,11 @@ bool Pilot::load(const std::filesystem::path& dir,const std::filesystem::path& p
     opt.course=Training::defence;
     readGroundPlans(in);
     bool hide=false;
-    if(in>>name>>hide&&name=="SCHOOL_NOTICE1")skipLessonNotice=hide;
+    if(in>>name>>hide&&name=="SCHOOL_NOTICE1"){
+        skipLessonNotice=hide;
+        std::string code;
+        if(in>>name>>code&&name=="LANGUAGE1")catChinese=(code=="zh-Cat");
+    }
     opt.course=savedCourse;
     return true;
 }
@@ -580,6 +584,7 @@ bool Pilot::save(const std::filesystem::path& file) const{
     writePlans(out);
     writeGroundPlans(out);
     out<<"SCHOOL_NOTICE1 "<<skipLessonNotice<<'\n';
+    if(catChinese)out<<"LANGUAGE1 zh-Cat\n";
     out.close();return out&&replaceFile(temp,file);
 }
 const Keys& Pilot::mapping()const{

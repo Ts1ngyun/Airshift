@@ -1,0 +1,89 @@
+/* AIRSHIFT 掠空 · 设计变量（与 data/tokens.json 一一对应） */
+:root {
+  --apron-900: #0B0F12;
+  --apron-800: #11171C;
+  --apron-700: #182026;
+  --bg-none: #1A2026;
+  --grid-none: #232C33;
+
+  --plate-rgb: 16, 23, 28;
+  --plate-alpha: 0.84;
+  --plate: rgba(var(--plate-rgb), var(--plate-alpha));
+  --plate-raised: rgba(24, 34, 42, 0.96);
+  --plate-hover: rgba(30, 42, 51, 0.96);
+  --plate-line: #2B3741;
+  --plate-line-strong: #3C4A55;
+
+  --text-1: #EEF2F4;
+  --text-2: #A7B3BC;
+  --text-3: #7E8B95;
+  --text-disabled: #55616A;
+
+  --self: #3DDBB0;
+  --self-dim: #1F6E5A;
+  --self-ink: #04231B;
+  --opp: #FF8A3D;
+  --fire-on: #FF5B3A;
+  --fire-off: #8A96A0;
+  --ground-yellow: rgba(217, 174, 53, 0.60);
+  --ground-black: rgba(22, 26, 29, 0.80);
+
+  --focus: #FFFFFF;
+  --focus-halo: #05080A;
+  --warn: #F2B544;
+  --error: #FF6159;
+  --ok: #3DDBB0;
+  --info: #79B6E8;
+  --scrim: rgba(5, 8, 10, 0.72);
+
+  --font-cn: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-num: "Barlow Semi Condensed", "DIN Alternate", "Bahnschrift", "Helvetica Neue", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Menlo", monospace;
+
+  --u: 1;
+  --margin: 48px;
+  --topbar-h: 64px;
+  --max-content-w: 2240px;
+  --rail-w: 320px;
+  --card-w: 368px;
+  --strip-h: 112px;
+  --start-w: 360px;
+  --footer-h: 40px;
+  --row-h: 76px;
+  --thumb-w: 120px;
+  --thumb-h: 48px;
+
+  --ease-std: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --t-tint: 80ms;
+  --t-fast: 120ms;
+  --t-drawer: 200ms;
+  --t-cam: 320ms;
+}
+
+.tier-s {
+  --rail-w: 272px;
+  --card-w: 320px;
+  --strip-h: 96px;
+  --start-w: 300px;
+  --row-h: 64px;
+  --thumb-w: 96px;
+  --thumb-h: 38px;
+}
+
+.scene-snow {
+  --plate-alpha: 0.92;
+}
+
+.scene-none {
+  --plate-alpha: 1;
+}
+
+.reduced-motion, .reduced-motion * {
+  --t-tint: 0ms;
+  --t-fast: 60ms;
+  --t-drawer: 0ms;
+  --t-cam: 0ms;
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+}

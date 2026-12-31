@@ -235,9 +235,8 @@ MapLayoutPtr decodeProject(NSData* file){
 }
 fs::path storage(const fs::path& home){return home/"MapLab";}
 static void checkInstalled(const fs::path& home,const air::MapLayout& map){
-    for(int slot=1;slot<=2;++slot)
-        if(map.geometryKey==air_packs::catalog[slot-1].key)
-            ensure(air_packs::ready(home,slot),"请先安装此部署对应的地图包。草稿已保留。");
+    if(const int slot=air_packs::deploymentBase(map.geometryKey))
+        ensure(air_packs::ready(home,slot),"请先安装此部署对应的地图包。草稿已保留。");
 }
 MapLayoutPtr load(const fs::path& home) noexcept{
     @autoreleasepool {

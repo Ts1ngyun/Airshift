@@ -4,6 +4,7 @@
 #import <Metal/Metal.h>
 #import <MetalKit/MetalKit.h>
 #include "Sim/RangeSession.h"
+#include "DeckLanguage.h"
 #include "Sim/Panel.h"
 #include "Sim/AirShadow.h"
 #include "Sim/Showroom.h"
@@ -36,7 +37,9 @@ struct Uniforms {F4 eye,forward,right,up,lens,origin,x,y,z,anchor,eyeOffset,flas
 static constexpr auto colour=MTLPixelFormatRGBA16Float;
 static constexpr auto output=MTLPixelFormatRGBA8Unorm_sRGB;
 static constexpr auto depth=MTLPixelFormatDepth32Float;
+#include "DeckFraming.h"
 struct Preview {
+    DeckFraming deckFrame;
     OpticalGlass glass;
     Pilot pilot;
     RangeSession game;
@@ -285,7 +288,7 @@ struct Preview {
                              indoor&&pilot.opt.course==Training::defence?Unit::AA:game.craft();
         const Camera unposed=c;
         const double aspect=double(w)/h;
-        if(indoor)c=air::showroom::view(c,displayed,aspect,game.craft());
+        if(indoor){c=air::showroom::view(c,displayed,aspect,game.craft());deckFrame.place(c,models,displayed,aspect);}
         const double focal=1./std::tan(c.vfov*.5*rad);
         const auto motion=indoor?air::showroom::pose(displayed):game.animation(c,fraction);
         u.eye=vec(c.pos,motion.seconds);u.forward=vec(c.rot.forward(),c.pilot?.015:mix(.35,.07,c.zoom));

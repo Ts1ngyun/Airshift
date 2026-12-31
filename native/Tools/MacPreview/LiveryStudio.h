@@ -33,6 +33,7 @@ inline void gradient(NSRect r,unsigned c1,unsigned c2,double angle=90.){
     [g drawInRect:r angle:angle];
 }
 inline void label(NSString* t,double x,double y,double size,unsigned colour=pearl,double align=0.,bool bold=false,bool mono=false,double width=0.){
+    t=air_copy::label(t);
     NSFontWeight weight=bold?NSFontWeightSemibold:NSFontWeightMedium;
     auto* face=mono?[NSFont monospacedSystemFontOfSize:size weight:weight]:[NSFont systemFontOfSize:size weight:weight];
     auto* style=[NSMutableParagraphStyle new];
@@ -639,7 +640,7 @@ inline void Session::scroll(double amount,double time,bool camera){
     NSOpenPanel* open=[NSOpenPanel openPanel];
     open.allowsMultipleSelection=NO;open.canChooseDirectories=NO;open.canChooseFiles=YES;
     open.resolvesAliases=NO;open.allowedContentTypes=@[UTTypePNG,UTTypeJPEG];
-    open.prompt=@"导入图片";open.message=@"只会将图片副本和涂装参数保存在本机。";
+    open.prompt=@"导入图片";open.message=air_copy::label(@"只会将图片副本和涂装参数保存在本机。");
     [open beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result){
         self->choosing=NO;
         if(result==NSModalResponseOK)[self useFile:open.URL];

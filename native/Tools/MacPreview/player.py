@@ -26,7 +26,9 @@ def main():
     cmd=['clang++' ,'-O2','-mmacosx-version-min=14.0','-std=c++20','-fobjc-arc','-Wall','-Wextra','-Wno-unused-parameter',
          '-Wno-deprecated-declarations','-I'+str(v.sim),'-I'+str(v.src),'-I'+str(v.here),'-I'+str(folder),
          v.here/'Player.mm',v.here/'MapLab/MapLab.mm',v.here/'MapLab/ModelFormats.cpp',workshop/'Transport.mm',workshop/'Paint.mm',workshop/'Apple.mm',*objects]
-    for fw in 'Foundation AppKit CryptoKit CoreGraphics Metal MetalKit CoreText QuartzCore AudioToolbox GameController AVFoundation CoreMedia CoreVideo ImageIO UniformTypeIdentifiers SceneKit'.split():
+    if os.environ.get("AIRSHIFT_DECK_QA")=="1":
+        cmd+=['-DAIRSHIFT_DECK_QA=1']
+    for fw in 'Foundation AppKit WebKit CryptoKit CoreGraphics Metal MetalKit CoreText QuartzCore AudioToolbox GameController AVFoundation CoreMedia CoreVideo ImageIO UniformTypeIdentifiers SceneKit'.split():
         cmd+=['-framework',fw]
     sdk=Path(sp.check_output(['xcrun','--show-sdk-path'],text=True).strip())
     swiftc=Path(sp.check_output(['xcrun','--find','swiftc'],text=True).strip())
@@ -37,9 +39,9 @@ def main():
                 workshop/'Seal.swift','-o',temp/'Seal.o'],check=True)
         sp.run([*cmd,'-I'+str(temp),temp/'Seal.o','-L'+str(sdk/'usr/lib/swift'),
                 '-L'+str(swiftc.parent.parent/'lib/swift/macosx'),'-lz','-o',exe],check=True)
-    info={'CFBundleExecutable':'Airshift','CFBundleIdentifier':'io.ts1ngyun.airshift.metal.v0215',
+    info={'CFBundleExecutable':'Airshift','CFBundleIdentifier':'io.ts1ngyun.airshift.metal.v0216',
         'CFBundleName':'Airshift','CFBundleDisplayName':'Airshift','CFBundlePackageType':'APPL',
-        'CFBundleShortVersionString':'0.2.15','CFBundleVersion':'21501','NSHighResolutionCapable':True,
+        'CFBundleShortVersionString':'0.2.16','CFBundleVersion':'21601','NSHighResolutionCapable':True,
         'NSPrincipalClass':'NSApplication','LSMinimumSystemVersion':'14.0','CFBundleDevelopmentRegion':'zh_CN',
         'NSHumanReadableCopyright':'Airshift original code © Ts1ngyun and contributors. Data subject to separate notices.'}
     if (v.project/'Build/Mac/Resources/Airshift.icns').exists():
@@ -59,7 +61,7 @@ def main():
             stale.unlink()
         else:sys.exit('Unknown file in existing build. Use an empty output directory.')
     if (resources/'Content/Flight/Maps').exists():sys.exit("Use an empty build directory. Maps are separate downloads.")
-    for category in ['Content/Flight','Content/HDInputs','LICENSES','LICENSE','Play-0215.txt','DISCLAIMER.md','NOTICE.md','assets/THREE-LICENSE.txt']:
+    for category in ['Content/Flight','Content/HDInputs','LICENSES','LICENSE','Play-0216.txt','DISCLAIMER.md','NOTICE.md','assets/THREE-LICENSE.txt']:
         src=v.project/category
         if not src.exists():sys.exit('Missing required distribution file '+str(src))
         if src.is_file():copy(src,resources/category);continue
@@ -69,6 +71,23 @@ def main():
             if path.name=='LLVM-minGW-LICENSE.txt':continue
             if category=='Content/HDInputs' and path.name not in {k+'.tga' for k in v.fields[:8]}:continue
             copy(path,resources/path.relative_to(v.project))
+    # Only static local resources. Never ship the standalone prototype or test fixtures.
+    deck=v.here/'Deck'
+    for name in ['index.html','zh-cat.json','assets/wordmark.svg',
+                 'src/app.js','src/controls.js','src/dom.js','src/hangar.js','src/store.js',
+                 'src/workshop.js','src/deck.css','src/styles.css','src/tokens.css']:
+        copy(deck/name,resources/'Deck'/name)
+    # Existing licensed thumbnails are a build input, never a second set of
+    # artwork in the source distribution.
+    for i in range(21):
+        thumb='Deck%02d.png'%i
+        copy(v.project/'Content/Flight/Textures'/thumb,resources/'Deck/assets/project'/thumb)
+    # These two in-game renders are thumbnails, not maps or installable presets.
+    for thumb in ('Iceland.png', 'SpaceCenter.png'):
+        copy(v.project/'Build/Mac/Resources/DeckViews'/thumb,resources/'Deck/assets'/thumb)
+    if (resources/'Deck/verify.js').exists() and os.environ.get("AIRSHIFT_DECK_QA")!="1":
+        sys.exit("Test scripts in this bundle. Use a fresh output directory.")
+    copy(v.project/'Workshop/catalog.json',resources/'WorkshopCatalog.json')
     seal('tables',resources/'Content/Flight/Flight.asdata')
     copy(workshop/'README.md',resources/'Workshop.md')
     copy(v.here/'MapLab/Vendor/ufbx-LICENSE.txt' ,resources/'LICENSES/ufbx-LICENSE.txt')

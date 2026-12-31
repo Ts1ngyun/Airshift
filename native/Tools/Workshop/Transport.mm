@@ -63,6 +63,9 @@ bool permitted(const string& address,bool redirect){
 @end
 namespace air_workshop {
 void download(const string& address,const fs::path& output,uint64_t limit,const Progress& cb){
+    downloadCancellable(address,output,limit,cb,nullptr);
+}
+void downloadCancellable(const string& address,const fs::path& output,uint64_t limit,const Progress& cb,const std::atomic_bool* stop){
     require(permitted(address)&&limit&&limit<=1000*M,"只允许读取 Airshift 的公开 GitHub 工坊。");
     @autoreleasepool {
         auto* worker=[ASReleaseDownload new];
@@ -74,17 +77,25 @@ void download(const string& address,const fs::path& output,uint64_t limit,const 
         c.URLCache=nil;c.HTTPCookieStorage=nil;c.URLCredentialStorage=nil;c.HTTPShouldSetCookies=NO;
         c.requestCachePolicy=NSURLRequestReloadIgnoringLocalCacheData;
         c.timeoutIntervalForRequest=25.;c.timeoutIntervalForResource=limit<=2*M?35.:1800.;
-        c.HTTPAdditionalHeaders=@{@"User-Agent":@"Airshift/0.2.15",@"Accept-Encoding":@"identity"};
+        c.HTTPAdditionalHeaders=@{@"User-Agent":@"Airshift/0.2.16",@"Accept-Encoding":@"identity"};
         auto* queue=[NSOperationQueue new];queue.maxConcurrentOperationCount=1;
         auto* sess=[NSURLSession sessionWithConfiguration:c delegate:worker delegateQueue:queue];
         auto* task=[sess dataTaskWithURL:[NSURL URLWithString:[NSString stringWithUTF8String:address.c_str()]]];
         [task resume];
         // Called on a workshop worker, never from the simulation/render loop.
-        dispatch_semaphore_wait(worker->done,DISPATCH_TIME_FOREVER);
+        if(!stop)dispatch_semaphore_wait(worker->done,DISPATCH_TIME_FOREVER);
+        else while(dispatch_semaphore_wait(worker->done,dispatch_time(DISPATCH_TIME_NOW,120*NSEC_PER_MSEC))){
+            if(!stop->load())continue;
+            [task cancel];
+            // Keep the stream alive until the serial delegate has stopped.
+            dispatch_semaphore_wait(worker->done,DISPATCH_TIME_FOREVER);
+            break;
+        }
         [sess finishTasksAndInvalidate];
         const bool complete=std::fclose(worker->sink)==0&&worker->success;
-        if(!complete){
+        if(!complete||(stop&&stop->load())){
             std::error_code ec;fs::remove(output,ec);
+            if(stop&&stop->load())throw std::runtime_error("已取消，保留原有内容。");
             throw std::runtime_error("GitHub 下载失败，已保留原有内容。");
         }
     }

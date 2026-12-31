@@ -140,6 +140,9 @@ struct Pilot {
         return gunner()?gunnerActions[size_t(row)]:Act(row);
     }
     bool skipLessonNotice=false;
+    // Language is a local UI preference. Each host opts in when it has the
+    // alternate copy installed. Neither flag is part of Options or tapes.
+    bool languageMenu=false,catChinese=false;
     bool custom=false,fxaa=true; // Display preference lives outside the replay stream.
     bool load(const std::filesystem::path& flight,const std::filesystem::path& profile);
     bool save(const std::filesystem::path& profile) const;

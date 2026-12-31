@@ -122,6 +122,24 @@ struct Menu {
         VERIFY(!o.readNotice && !p.custom);
     }
 
+    void rails(){
+        const auto initial=o;
+        o.course=2;o.setAircraft(0);o.normalize();
+        pick(7,"鼠标灵敏度");s.setLevel(p,1.);
+        VERIFY(o.craft[0].sensitivity==2.5&&o.craft[1].sensitivity==1.);
+        s.setLevel(p,0.);VERIFY(o.craft[0].sensitivity==.05);
+        pick(2,"视野角");s.setLevel(p,.6);
+        for(auto& frame:o.craft)VERIFY(frame.fov==84.);
+        pick(2,"悬停切换冷却");s.setLevel(p,0.);VERIFY(o.craft[0].cooldown==.1);
+        s.setLevel(p,1.);VERIFY(o.craft[0].cooldown==6.);
+        pick(1,"毒刺速度");s.setLevel(p,1.);
+        VERIFY(o.waveSpeeds[1]==200&&o.waveSpeeds[2]==100);
+        pick(0,"主武器 · 弹体速度");s.setLevel(p,.75);
+        VERIFY(value().starts_with("125%"));
+        s.setLevel(p,0.);VERIFY(value().starts_with("50%"));
+        o=initial;
+    }
+
     void lenses(const fs::path& dir,const fs::path& profile) {
         const auto initial=o;
         VERIFY(o.training.airFov==86&&o.training.aaFov==96);
@@ -563,6 +581,14 @@ struct Menu {
         edit(5,"垂直同步"); VERIFY(!o.vsync);
         VERIFY(p.fxaa);
         edit(5,"快速抗锯齿"); VERIFY(!p.fxaa&&value()=="关闭");
+        VERIFY(!p.languageMenu&&!p.catChinese);
+        p.languageMenu=true;
+        const auto beforeLanguage=serialize(o);
+        pick(5,"界面语言");VERIFY(value()=="简体中文");
+        step();VERIFY(value()=="极其猫中文"&&p.catChinese);
+        step();VERIFY(value()=="简体中文"&&!p.catChinese);
+        step();VERIFY(serialize(o)==beforeLanguage&&p.catChinese);
+        p.languageMenu=false;
         edit(6,"训练遥测"); VERIFY(o.telemetry);
         edit(6,"操作提示"); VERIFY(!o.hints);
         edit(6,"小地图朝向"); VERIFY(!o.mapNorth);
@@ -587,6 +613,12 @@ struct Menu {
         Pilot again;
         VERIFY(again.load(dir,profile));
         VERIFY(serialize(again.opt)==serialize(o) && again.custom==p.custom&&!again.fxaa&&again.skipLessonNotice);
+        VERIFY(again.catChinese&&!again.languageMenu);
+        again.catChinese=false;
+        VERIFY(again.save(profile)&&again.load(dir,profile)&&!again.catChinese);
+        {std::ofstream bad(profile,std::ios::app);bad<<"LANGUAGE1 broken\n";}
+        VERIFY(again.load(dir,profile)&&!again.catChinese);
+        VERIFY(p.save(profile)&&again.load(dir,profile)&&again.catChinese);
         for(int i=0;i<presetCount+2;++i) VERIFY(again.bindings[i]==p.bindings[i]);
         auto legacy=profile;legacy+=".p3";
         VERIFY(!fs::exists(legacy));
@@ -595,7 +627,7 @@ struct Menu {
         old<<p3<<p.custom<<'\n';
         for(auto pair:p.bindings[2])old<<pair[0]<<' '<<pair[1]<<'\n';
         old.close();
-        VERIFY(old&&again.load(dir,legacy)&&again.fxaa&&again.custom==p.custom);
+        VERIFY(old&&again.load(dir,legacy)&&again.fxaa&&again.custom==p.custom&&!again.catChinese);
         VERIFY(legacyOptions(again.opt)==p3&&again.bindings[2]==p.bindings[2]);
         VERIFY(!again.opt.classicScore&&again.opt.showArc&&!again.skipLessonNotice&&again.opt.flightAssist);
         VERIFY(again.opt.defense&&again.opt.duration==120&&again.opt.mapSpan==300&&again.opt.startRange==0);
@@ -647,6 +679,7 @@ int main(int argc,char** argv) {
     const auto profile=argc>=3?fs::path(argv[2]):fs::path{};
     Menu menu;
     menu.catalogue(flight);
+    menu.rails();
     menu.lenses(flight,profile);
     menu.practice();
     menu.threats();

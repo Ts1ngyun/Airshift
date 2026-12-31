@@ -40,6 +40,7 @@ void tri(P p,double heading,double len,int c,double alpha=1.){
 }
 void text(NSString* value,R r,double size,int c=white,bool strong=false,NSTextAlignment align=NSTextAlignmentLeft,bool mono=false){
     if(!value.length||r.size.width<=0||r.size.height<=0)return;
+    value=air_copy::label(value);
     NSMutableParagraphStyle* style=[NSMutableParagraphStyle new];
     style.alignment=align;style.lineBreakMode=NSLineBreakByTruncatingTail;
     CGFloat weight=strong?NSFontWeightSemibold:NSFontWeightRegular;
