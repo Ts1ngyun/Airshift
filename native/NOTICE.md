@@ -92,7 +92,7 @@ Mac 试飞版启动时解封四份运行表，地图在安装时验证签名并�
 
 ## 第三方软件
 
-下表记录项目沿用的转换工具、数据来源和早期网页版本的依赖。当前 0.2.16 Mac 试飞版使用系统 Metal、WebKit 和 CryptoKit 框架，无需安装 Node.js、Electron 或 Three.js。本次没有发布 Windows 运行包。
+下表记录项目沿用的转换工具、数据来源和早期网页版本的依赖。当前 0.2.16 Mac 试飞版使用系统 Metal、WebKit 和 CryptoKit 框架，无需安装 Node.js、Electron 或 Three.js。Windows x64 候选版使用 Direct3D 11 和 WebView2，正在等待真机验收。详见 [Windows 组件及许可](Tools/WinPlayer/Windows-Notice.md)。
 
 | 组件 | 用途 | 原许可及声明 |
 |---|---|---|
@@ -109,7 +109,7 @@ Mac 试飞版启动时解封四份运行表，地图在安装时验证签名并�
 | [@wasm-audio-decoders/ogg-vorbis 0.1.20](https://www.npmjs.com/package/@wasm-audio-decoders/ogg-vorbis) | 离线音频解码工具，未随播放器分发 | MIT，所含组件按上游许可 |
 | sharp 0.35.5 | 可选贴图转换工具 | [Apache-2.0](LICENSES/sharp.txt) |
 
-当前源码包和试飞版均不附 node_modules。单独分发依赖或运行环境时，需保留相应的第三方声明。0.2.11 的声明文件随 LICENSE、NOTICE.md、DISCLAIMER.md、LICENSES 和 assets/THREE-LICENSE.txt 一并提供。Windows 封包时还需保留引擎附带的 NOTICES.txt。macOS 试飞应用中的副本位于 Airshift.app/Contents/Resources。
+当前源码包和试飞版均不附 node_modules。单独分发依赖或运行环境时，需保留相应的第三方声明。0.2.11 的声明文件随 LICENSE、NOTICE.md、DISCLAIMER.md、LICENSES 和 assets/THREE-LICENSE.txt 一并提供。使用虚幻引擎封包时还需保留引擎附带的 NOTICES.txt。Windows 独立桌面版不包含 Unreal Engine。macOS 试飞应用中的副本位于 Airshift.app/Contents/Resources。
 
 ## Scope in English
 

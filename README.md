@@ -10,6 +10,10 @@
 
 ## 原生试飞版 0.2.16
 
+**当前可以下载 [Mac 版](https://github.com/Ts1ngyun/Airshift/releases/tag/native-0.2.16)。** Windows x64 安装版和免安装版已构建，等待真机验收，暂未公开下载。想看实现可以从 [Windows 桌面端](native/Tools/WinPlayer/README.md) 开始。想直接用浏览器玩的朋友，可以下载 [v2.1.3 单文件网页版](Airshift.html)，保存到电脑后用 Edge 或 Chrome 打开。
+
+0.2.16 的两端共用 C++20 模拟核心。Mac 使用 Metal 和本地 WebKit，Windows 使用 Direct3D 11 和本地 WebView2。仓库保留虚幻引擎工程和接入代码，这两个独立桌面版本都不需要安装引擎。
+
 选一架飞机，把来袭调成只有毒刺，试一次转弯。回机库按 O 看回放，下一轮换个时机交热诱。也可以换到防空车里，从对手的角度看这个动作。
 
 | 下载 | 内容 |

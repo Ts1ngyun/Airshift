@@ -1,0 +1,89 @@
+/* Local embedded sheet. Full-bleed native preview is visible through the paint stage. */
+#air-studio {
+  position:fixed; inset:0; z-index:2000; display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto; --pad:clamp(14px,2vw,40px);
+  color:var(--text-1); color-scheme:dark; font-size:clamp(13px,.89vw,17px);
+  background:#0b1116;
+}
+#air-studio.paint {
+  background:linear-gradient(90deg,#0311186b,transparent 35%,transparent 66%,#0511189e),
+    linear-gradient(180deg,#03111680,transparent 28%,transparent 70%,#03111690);
+}
+#air-studio header,#air-studio footer,#air-studio .st-row,#air-studio .st-field,
+#air-studio .st-check,#air-studio .st-scale {display:flex;align-items:center;gap:10px;}
+#air-studio header,#air-studio footer {justify-content:space-between;background:#0a1218f5;padding:0 var(--pad);}
+#air-studio header {min-height:clamp(60px,8vh,92px);border-bottom:1px solid var(--plate-line-strong);}
+#air-studio footer {min-height:44px;padding-block:8px;border-top:1px solid var(--plate-line-strong);}
+#air-studio .st-id {color:var(--text-2);font:600 .85em var(--font-num);letter-spacing:.14em;white-space:pre;}
+#air-studio header .st-id {color:var(--self);border-right:1px solid var(--plate-line-strong);padding-right:16px;}
+#air-studio h2 {margin:0;font-size:1.48em;font-weight:650;letter-spacing:.04em;white-space:nowrap;}
+#air-studio h2.st-edited::after {content:' •';color:var(--warn);}
+#air-studio h3 {color:var(--self);font-size:.92em;font-weight:600;margin:0 0 3px;letter-spacing:.07em;white-space:pre;}
+#air-studio button {min-height:34px;padding:6px 13px;font-size:1em;background:#192830;border:1px solid #3a4b55;
+  white-space:nowrap;text-align:center;line-height:1.35;transition:background 100ms;}
+#air-studio button:hover:enabled,#air-studio select:hover {background:#273c46;border-color:#8da5b0;}
+#air-studio button.hot,#air-studio button.active {background:#163931;color:var(--self);border-color:var(--self-dim);}
+#air-studio button.primary {background:var(--self);color:var(--self-ink);border-color:transparent;font-weight:700;min-width:125px;}
+#air-studio header button {min-height:40px;padding-inline:19px;}
+#air-studio button.primary:hover:enabled {background:#72efcf;}
+#air-studio button.danger {color:#ff998d;}
+#air-studio :disabled {opacity:.45;cursor:not-allowed;}
+#air-studio :focus-visible {outline:2px solid var(--focus);outline-offset:2px;}
+#air-studio .st-workspace {display:grid;grid-template-columns:minmax(0,1fr) clamp(334px,26vw,490px);min-height:0;}
+#air-studio .st-side {padding:0 clamp(14px,1.35vw,28px) 20px;background:#0f191fed;border-left:1px solid #43535a;
+  overflow:auto;overscroll-behavior:contain;scrollbar-color:#45635e #14212b;scrollbar-width:thin;}
+#air-studio .st-group {display:grid;gap:clamp(8px,1.2vh,15px);padding-block:clamp(14px,2.1vh,26px);
+  border-bottom:1px solid #314249;grid-template-columns:minmax(0,1fr);}
+#air-studio .st-group:last-child {border:0;}
+#air-studio .st-group .st-row>* {flex:1;min-width:0;}
+#air-studio .st-group .st-row button {padding-inline:4px;}
+#air-studio .st-group small,#air-studio .st-tip {color:#b7c7d1;line-height:1.6;}
+#air-studio .st-tip.st-error {color:#ffb0a7;}
+#air-studio small {font-size:.9em;}
+#air-studio .st-field {justify-content:space-between;}
+#air-studio .st-field span {color:var(--text-2);white-space:nowrap;}
+#air-studio input,#air-studio select {min-width:0;max-width:100%;accent-color:var(--self);font-size:1em;cursor:pointer;}
+#air-studio select,#air-studio input[type=number],#air-studio input[type=text] {background:#192930;color:var(--text-1);
+  border:1px solid #384b57;min-height:34px;padding:6px 9px;}
+#air-studio input[type=text],#air-studio input[type=number] {cursor:text;user-select:text;}
+#air-studio input[type=number] {width:90px;text-align:right;font-family:var(--font-num);}
+#air-studio .st-check {gap:6px;cursor:pointer;white-space:nowrap;}
+#air-studio input[type=checkbox] {width:16px;height:16px;margin:0;}
+#air-studio .st-slider {display:grid;grid-template-columns:4.4em minmax(0,1fr) 3.5em;gap:8px;align-items:center;}
+#air-studio output {text-align:right;font-family:var(--font-num);color:var(--self);}
+#air-studio .st-faces {display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+#air-studio .marked {position:relative;}
+#air-studio .marked::after {content:'';position:absolute;top:4px;right:5px;width:5px;height:5px;background:var(--self);}
+#air-studio .st-stage {position:relative;min-height:0;min-width:0;overflow:hidden;touch-action:none;cursor:grab;}
+#air-studio .st-stage:active {cursor:grabbing;}
+#air-studio .st-caption {position:absolute;left:14px;top:14px;padding:6px 12px;background:#0a171dd9;border-left:3px solid var(--self);
+  font-family:var(--font-num),var(--font-cn);white-space:pre;pointer-events:none;}
+#air-studio .st-scale {position:absolute;right:14px;bottom:14px;gap:4px;}
+#air-studio .st-scale button {min-width:34px;padding-inline:10px;background:#0a171de6;}
+#air-studio canvas {display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;}
+#air-studio.st-busy .st-workspace,#air-studio.st-busy header {pointer-events:none;}
+#air-studio.st-busy {cursor:progress;}
+#air-studio.st-busy .st-tip {color:var(--warn);}
+#air-studio .st-confirm {position:absolute;inset:0;background:#04090cc9;display:grid;place-items:center;z-index:1;}
+#air-studio .st-dialog {padding:25px;background:var(--plate-raised);border:1px solid var(--plate-line-strong);
+  border-top:3px solid var(--self);width:min(460px,94vw);}
+#air-studio .st-dialog p {color:#c3d0d7;line-height:1.8;margin:15px 0 25px;}
+#air-studio .st-dialog .st-row {justify-content:flex-end;}
+@media (max-width:1010px),(max-height:610px) {
+  #air-studio .st-id {display:none;}
+  #air-studio header {min-height:52px;}
+  #air-studio footer {min-height:36px;}
+  #air-studio header button {min-height:32px;}
+  #air-studio .st-workspace {grid-template-columns:minmax(0,1fr) 315px;}
+  #air-studio .st-scale button {padding-inline:7px;}
+}
+@media (max-width:720px) {
+  #air-studio .st-workspace {grid-template-columns:minmax(0,1fr) 293px;}
+  #air-studio .st-side {padding-inline:10px;}
+  #air-studio .st-scale {right:8px;bottom:8px;max-width:calc(100% - 14px);flex-wrap:wrap;justify-content:flex-end;}
+  #air-studio header button {padding-inline:11px;}
+  #air-studio button.primary {min-width:0;}
+  #air-studio .st-row {gap:5px;}
+  #air-studio header h2 {font-size:1.14em;}
+  #air-studio .st-caption {left:6px;top:6px;font-size:11px;padding:5px 6px;}
+}

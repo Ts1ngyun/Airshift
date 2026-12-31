@@ -1,6 +1,10 @@
-# 掠空 · 0.2.16 原生 Mac 试飞版
+# 掠空 · 0.2.16 原生试飞版
 
-只想练几把，可以直接[下载本体](https://github.com/Ts1ngyun/Airshift/releases/tag/native-0.2.16)。Apple 芯片、macOS 14 或更新系统。游戏用 C++20 模拟、Metal 绘制。这个版本使用本地临时签名，未经 Apple 公证。请核对发布页的 SHA-256。没有为本次更新构建或验证 Windows 版本。
+只想练几把，可以直接[下载本体](https://github.com/Ts1ngyun/Airshift/releases/tag/native-0.2.16)。Apple 芯片、macOS 14 或更新系统。游戏用 C++20 模拟、Metal 绘制。这个版本使用本地临时签名，未经 Apple 公证。请核对发布页的 SHA-256。
+
+**Windows x64 版等待真机验收。** 安装版和免安装 ZIP 已完成构建、文件比对和签名核验，目前仅提供[桌面端源码](Tools/WinPlayer/README.md)与[验收步骤](Tools/WinPlayer/TEST-WINDOWS.md)。正式下载请以发布页为准。
+
+两端用相同的 C++20 代码模拟飞行、武器和训练。Mac 用 Metal 和 WebKit，Windows 用 Direct3D 11 和 WebView2。仓库保留虚幻引擎工程与适配接口，独立桌面版不依赖 UE 运行环境。根目录的 [Airshift.html](../Airshift.html) 属于 v2.1.3 网页版。
 
 ![机库实机画面](screens/hangar.png)
 
@@ -14,9 +18,9 @@
 
 ## 工坊
 
-在机库按 **G** 打开「创意工坊」，可浏览地图、涂装，管理安装和导出个人作品。两张地图沿用 0.2.15 的签名包。只有装好的地图才出现在相应训练中。新版本首次启动会尝试从旧版复制设置、已验证的地图、涂装和个人草稿，原存档留在原处。
+在机库按 **G** 打开「创意工坊」，可浏览地图、涂装，管理安装和导出个人作品。两张地图沿用 0.2.15 的签名包。只有装好的地图才出现在相应训练中。Mac 版首次启动会尝试从旧版复制设置、已验证的地图、涂装和个人草稿，原存档留在原处。
 
-游戏训练可以离线进行。刷新工坊和下载才需要联网，浏览和下载都不用 GitHub 帐号。投稿可选网页操作或本机已登录的 GitHub CLI，发布前另行确认。导出和测试不会替玩家投稿。如果系统无法显示透明的本地 WebKit 机库，游戏会回退到原生机库。
+游戏训练可以离线进行。刷新工坊和下载才需要联网，浏览和下载都不用 GitHub 帐号。投稿可选网页操作或本机已登录的 GitHub CLI，发布前另行确认。导出和测试不会替玩家投稿。如果 Mac 无法显示透明的本地 WebKit 机库，游戏会回退到原生机库。
 
 ## 先试一局
 
@@ -33,13 +37,14 @@
 
 ## 这份源码能做什么
 
-本目录公开自有模拟逻辑、Mac 运行入口、编辑器、工坊工具及相关测试。根目录仍是已有的网页和 Electron 版本。版本号与打包方法相互独立。
+本目录公开自有模拟逻辑、Mac 和 Windows 运行入口、编辑器、工坊工具及相关测试。根目录仍是已有的网页和 Electron 版本。版本号与打包方法相互独立。
 
 | 位置 | 内容 |
 |---|---|
 | [Source/Airshift/Sim](Source/Airshift/Sim) | 机动、输入、机载弹药、对手决策、训练、回放 |
 | [Source/Airshift](Source/Airshift) | 通用场景、界面和引擎接入代码 |
 | [Tools/MacPreview](Tools/MacPreview) | Mac 运行入口，Metal 渲染、键鼠、地图与涂装编辑器 |
+| [Tools/WinPlayer](Tools/WinPlayer) | Windows 运行入口、Direct3D 11 场景、输入、工坊编辑器与打包工具 |
 | [机库和界面文字](Tools/MacPreview/Deck) | 只加载本地文件的机库、设置、工坊页面与可选中文词表 |
 | [界面测试](Tools/MacPreview/Tests) | 文字表校验与仅在独立测试构建中可用的界面回归 |
 | [Tools/Workshop](Tools/Workshop) | 本地资料库、HTTPS 传输、签名校验、发布和投稿工具 |
@@ -47,7 +52,7 @@
 | [Tests](Tests) | 核心模拟的回归测试源代码 |
 | [Tools/Editorial](Tools/Editorial) | 提取界面文字与核对回传稿。不会修改玩家文件或自动替换文案 |
 
-**这个公开目录不能独立重建完整试玩包。** 未公开原游戏导出资料、地图和载具的原始网格与贴图、音频、开发记录、旧版回归样本及签名私钥。Content 中的构建输入、Build/Mac/Resources/DeckViews 下的两张地图实机图、Examples、Reports、外部核验目录和数据生成的 DeliveryMesh.inl、AADriveFields.h、RangeFields.inl、TrackingFields.inl、TrainingFields.inl、LaunchFields.inl 等依赖也没有随源码提供。完整项目的回归程序和打包脚本需要对应的授权输入。公开用户可独立检查签名目录，运行文案提取，或直接使用已发布的程序和工坊包。
+**这个公开目录不能独立重建完整试玩包。** 未公开原游戏导出资料、地图和载具的原始网格与贴图、音频、开发记录、旧版回归样本及签名私钥。Content 中的构建输入、Build/Mac/Resources/DeckViews 下的两张地图实机图、Windows 发行图标、Examples、Reports、外部核验目录和数据生成的 DeliveryMesh.inl、AADriveFields.h、RangeFields.inl、TrackingFields.inl、TrainingFields.inl、LaunchFields.inl 等依赖也没有随源码提供。完整项目的回归程序和打包脚本需要对应的授权输入。公开用户可独立检查签名目录，运行文案提取，或直接使用已发布的程序和工坊包。
 
 仅检查目录，可在仓库根目录运行下列命令。需要 Python 3.11 以上版本，依赖安装后即可离线验签。
 

@@ -32,3 +32,14 @@ AirshiftKeys.h
 /native/Source/Airshift/Sim/TrainingFields.inl
 /native/Source/Airshift/Sim/LaunchFields.inl
 /native/Source/Airshift/Sim/AADriveFields.h
+
+# Desktop builds, local signing credentials and temporary outputs
+*.pfx
+*.p8
+*.key
+*.pvk
+/native/Tools/WinPlayer/out/
+/native/Tools/WinPlayer/.build/
+/native/Tools/WinPlayer/*.cso
+/native/Tools/WinPlayer/*.exe
+/native/Tools/WinPlayer/*.dll

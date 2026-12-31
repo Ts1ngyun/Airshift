@@ -1,0 +1,55 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include <winver.h>
+LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
+1 ICON "Application.ico"
+1 24 "Windows.manifest"
+#ifdef SETUP
+#define PROGRAM "Airshift Setup"
+#define EXENAME "Airshift-0.2.16-Windows-x64-Setup.exe"
+#elif defined(UNINSTALL)
+#define PROGRAM "Airshift Uninstaller"
+#define EXENAME "Uninstall.exe"
+#else
+#define PROGRAM "Airshift"
+#define EXENAME "Airshift.exe"
+#endif
+1 VERSIONINFO
+ FILEVERSION 0,2,16,0
+ PRODUCTVERSION 0,2,16,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x2L
+ FILEOS 0x40004L
+ FILETYPE 0x1
+ FILESUBTYPE 0x0L
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "080404B0"
+  BEGIN
+   VALUE "CompanyName", "Ts1ngyun"
+   VALUE "FileDescription", PROGRAM
+   VALUE "FileVersion", "0.2.16.0"
+   VALUE "InternalName", PROGRAM
+   VALUE "LegalCopyright", "Airshift contributors / Ts1ngyun"
+   VALUE "OriginalFilename", EXENAME
+   VALUE "ProductName", "Airshift"
+   VALUE "ProductVersion", "0.2.16"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0804,1200
+ END
+END
+
+201 DIALOGEX 0,0,240,89
+STYLE DS_SETFONT | DS_MODALFRAME | WS_CAPTION | WS_SYSMENU | DS_CENTER
+CAPTION "方案名称"
+FONT 10,"Microsoft YaHei UI"
+BEGIN
+ LTEXT "输入 1 到 12 个字符，同一类方案不能重名。",-1,11,10,218,12
+ EDITTEXT 101,11,29,218,16,ES_AUTOHSCROLL
+ DEFPUSHBUTTON "确定",IDOK,108,58,58,20
+ PUSHBUTTON "取消",IDCANCEL,171,58,58,20
+END
