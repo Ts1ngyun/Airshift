@@ -1,0 +1,28 @@
+﻿训练项目,RecId,BulletId,此版播放,核对状态,ResourceId,同 ID 主开火与循环,查缺候选，不代表绑定,核对重点
+毒刺,18080000005,1806,旧版通用 Missile,同 ID 有开火事件,LA_Stinger,Wpn_Stinger_Fire,,
+镭射 AT4,18080000003,1804,旧版通用 Missile,同 ID 有开火事件,Assaulter_AT4,Wpn_AT4_Fire,,两种 AT4 同一武器 ID。
+标枪,18080000014,1839,旧版通用 Missile,同 ID 有开火事件,Classes_Prop_Javelin_Wpn,Classes_Prop_Javelin_Wpn_Fire,,
+AA 防空双发,18120000007,1807,炮手位借用火箭弹并叠旧效果，敌方用通用声,同 ID 有开火事件,Vehicle_LAV_AntiAir_Gun,Wpn_LAV_AntiAir_Fire,,与武直空地的主开火相同。第三人称另查。
+AA 雷达,18120000074,1871,炮手位借用线控并叠旧效果，敌方用通用声,无同 ID 行,,,Wpn_LAV_AntiAir_Fire,按 AA 雷达 RecId 查。防空双发仅为同车线索
+固定翼雷达,18120000056,1859,旧版通用 Missile,无同 ID 行,,,Wpn_Vehicle_Missile_01_Fire,F35 描述包含雷达。待核当前机型绑定
+武直空空,18120000038,1842,旧版通用 Missile,无同 ID 行,,,Wpn_LAV_AntiAir_Fire,旧行武直空空无开火路径。同车种或同类不证明复用
+固定翼空空,18120000054,1868,旧版通用 Missile,无同 ID 行,,,Wpn_Vehicle_Missile_01_Fire,F35 描述包含空空。待核当前机型绑定
+小鸟空对地,18120000044,1849,旧版通用 Missile,同 ID 开火字段为空,Vehicle_ASM_Gun_02,,Wpn_LAV_AntiAir_Fire,小鸟本行空。武直空地仅为同类线索
+武直空对地,18120000019,1807,旧版通用 Missile,同 ID 有开火事件,Vehicle_ASM_Gun,Wpn_LAV_AntiAir_Fire,,与 AA 防空的主开火相同。第三人称另查。
+固定翼空对地,18120000055,1869,旧版通用 Missile,无同 ID 行,,,Wpn_Vehicle_Missile_01_Fire,F35 描述包含空地。待核当前机型绑定
+AA 20 mm 机炮,18120000031,1813,炮手位借用机载 20 mm,同 ID 有开火事件,Vehicle_LAV_MachineGun_20mm,Wpn_LAV_MachineGun_20mm_SpinUp | Wpn_LAV_MachineGun_20mm_SpinDown | Wpn_Fire_LAV_Machine_Gun_20mm | Wpn_Fire_LAV_Machine_Gun_20mm_Stop,,有 SpinUp、SpinDown、循环起止。
+直射 AT4,18080000003,1804,旧版通用 Missile,同 ID 有开火事件,Assaulter_AT4,Wpn_AT4_Fire,,两种 AT4 同一武器 ID。
+步兵线控,18080000021,1864,借用武直线控录音,无同 ID 行,,,Wpn_DBWMissile_Fire_Launch,仅有「线控导弹」名称。步兵与武直分开确认
+武直线控,18120000070,1867,用户录像剪辑 · 武直线控,无同 ID 行,,,Wpn_DBWMissile_Fire_Launch | Wpn_LAV_AntiTank_Fire,通用线控与 LAV 线控均待核。请给武直自身绑定
+反步兵火箭弹,18120000043,1848,用户录像剪辑 · 反步兵,同 ID 开火字段为空,Vehicle_ASM_Gun_01,,Wpn_AH_Missle_Fire,本行空。武直反步兵是同类线索
+反载具火箭弹,18120000028,1832,用户录像剪辑 · 反载具,同 ID 开火字段为空,Vehicle_ASM_Gun_02,,Wpn_AH_Missle_Fire,本行空。武直反步兵是同平台线索
+70 mm 火箭弹,18120000057,1860,用户录像剪辑 · 70 mm,无同 ID 行,,,Wpn_Vehicle_Missile_02_Fire,F35 九头蛇火箭弹。待核当前机型绑定
+7.62 mm 机枪,18120000041,1846,用户录像剪辑 · 7.62,同 ID 有开火事件,Vehicle_LAV_Machine_Gun_20mm,Wpn_LAV_MachineGun_20mm_Fire | Wpn_LAV_MachineGun_20mm_SpinUp | Wpn_LAV_MachineGun_20mm_SpinDown,,名称里的 20mm 属于本表小鸟 7.62 行。
+20 mm 机炮,18120000042,1852,用户录像剪辑 · 20 mm,同 ID 有开火事件,Vehicle_LAV_Machine_Gun_30mm,Wpn_LAV_MachineGun_30mm_Fire | Wpn_LAV_MachineGun_30mm_SpinUp | Wpn_LAV_MachineGun_20mm_SpinDown,,名称里的 30mm 属于本表小鸟 20 行。SpinDown 使用 20mm。
+25 mm 机炮,18120000052,1861,用户录像剪辑 · 25 mm,无同 ID 行,,,Wpn_F35_Cannon20mm_FireFullAuto_End | Wpn_F35_Cannon20mm_FireFullAuto | Wpn_F35_Cannon20mm_FireFullAuto_Stop,原表名和说明都是 F35 20mm。不能据此确定 25mm 的声音
+30 mm 机炮,18120000053,1862,用户录像剪辑 · 30 mm,无同 ID 行,,,Wpn_F35_Cannon30mm_FireFullAuto | Wpn_F35_Cannon30mm_FireFullAuto_Stop,F35 30mm 同名线索。待核当前机型绑定
+AA 30 mm 机炮,18120000004,1835,M61AA · 训练版代用，非同 ID 证实,同 ID 开火字段为空,Vehicle_LAV_Machine_Gun_30mm_01,,Wpn_LAV_MachineGun_30mm_Fire | Wpn_LAV_MachineGun_30mm_SpinUp | Wpn_LAV_MachineGun_20mm_SpinDown | Wpn_LAV_Cannon_Fire | Wpn_Fire_M61AA_Fire_FullAuto_Start | Wpn_Fire_M61AA_Fire_FullAuto_Stop,本行无开火路径。小鸟、步战车和 M61AA 只供查名。转塔声不能当枪声
+突击车 20 mm 近炸,18120000046,1851,旧版通用 Strike,同 ID 有开火事件,Module_AntiAirArtillery20mm,Wpn_Module_AntiAirArtillery_Fire,,
+主战坦克钢针弹,18120000021,1827,旧版通用 Strike,同 ID 开火字段为空,Vehicle_M1Tank_Cannon_01,,Wpn_M1Tank_Cannon_Fire,本行空。同炮高爆弹仅供追查
+轻型坦克多用途弹,18120000058,1802,旧版通用 Strike,同 ID 有开火事件,Vehicle_GTQ35_Cannon,Wpn_GTQ35Tank_Cannon_Fire,,
+步战车尾翼穿甲弹,18120000029,1833,旧版通用 Strike,同 ID 有开火事件,Vehicle_LAV_Cannon,Wpn_LAV_Cannon_Fire,,

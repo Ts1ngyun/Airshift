@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>掠空 · 两图画质对比</title>
+<style>
+:root{color-scheme:dark;--mint:#69f8c6;--ink:#0a1117;--line:#304048;--muted:#a6b9c2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 2%,#122b2e,transparent 54%),#0a1117;color:#eff6f4;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{margin:auto;width:min(95vw,1440px);padding:20px 0 36px}.row,header,.info,nav,.toolbar,.gear,.tabset,.meta,.circles{display:flex;align-items:center;gap:10px}
+header,.toolbar,.info{justify-content:space-between}header{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.logo{letter-spacing:.08em;color:white;font-weight:750;font-size:16px;display:flex;align-items:center;gap:10px}.logo svg{color:var(--mint)}
+small,.meta,.code,.number,.count{font:600 12px/1.6 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}.meta,.code,.note,footer{color:var(--muted)}
+h1{font-size:clamp(19px,2.1vw,28px);margin:0;letter-spacing:.02em}.toolbar{margin:16px 0}.code{padding-left:14px;border-left:1px solid #38515a}.tabset{gap:2px;border:1px solid #42565d;padding:3px;border-radius:5px;background:#101c23}
+button{border:1px solid var(--line);border-radius:4px;padding:8px 15px;color:#d0dde0;background:#13212a;font-weight:600;font-family:inherit;font-size:14px;line-height:1.5;cursor:pointer;transition:.12s}
+button:focus-visible,.photo:focus-visible{outline:2px solid var(--mint);outline-offset:3px} button:hover{color:white;border-color:#72cdbc}button[aria-pressed=true]{color:var(--mint);background:#133b36;border-color:#32705d}
+.tabset button{border:none;background:transparent;padding:7px 22px}.tabset [aria-pressed=true]{color:#032e28;background:var(--mint);font-weight:750}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:22px}section{min-width:0}.photo{position:relative;aspect-ratio:16/9;overflow:hidden;background:#080f13;isolation:isolate;cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;--p:50%;--scale:1;--x:50%;--y:50%}
+.photo img,.clip,.blank{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}.photo img{transform-origin:var(--x) var(--y);transform:scale(var(--scale));object-fit:contain}.clip{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.seam{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:white;transform:translateX(-1px);pointer-events:none;box-shadow:0 0 6px #07181688}
+.seam span{position:absolute;top:50%;left:50%;display:grid;place-items:center;transform:translate(-50%,-50%);width:38px;height:38px;border:2px solid white;background:#06191fb3;border-radius:50%;box-shadow:0 1px 9px #03061060}
+.tag{position:absolute;left:14px;top:14px;padding:5px 12px;background:#08151ce0;font-size:13px;letter-spacing:.07em;border-left:3px solid #ededed;pointer-events:none}
+.tag.hi{left:auto;right:14px;color:var(--mint);border:0;border-right:3px solid var(--mint)}.blank{display:none;place-items:center;background:#14242a;color:var(--mint)}[aria-busy=true] .blank{display:grid}
+.info{gap:14px;margin:12px 0}.gear,.circles{gap:5px}.gear button,.circles button{font-size:13px;padding:7px 12px;min-width:38px}.note{font-size:13px;margin:4px 0 0}
+aside{display:flex;flex-direction:column;gap:14px;min-width:0}nav{display:grid;grid-template-columns:1fr;gap:6px}
+nav button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:10px 12px;font-size:15px}
+.number{color:#86a5b1}nav [aria-pressed=true] .number,.count{color:var(--mint)}nav button::after{content:"";width:6px;height:6px;border-right:1.5px solid;border-top:1.5px solid;transform:rotate(45deg);margin-left:auto}
+h2{font-size:17px;font-weight:670;margin:0}.subtitle{font-size:12px;margin:0 0 8px;color:var(--muted);letter-spacing:.1em}
+.explain{border-top:1px solid var(--line);padding-top:15px}.explain p{line-height:1.7;margin:6px 0;color:#c3d5d9;font-size:14px}
+.stats{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:4px;gap:12px;padding:14px}
+.stats span{font-size:12px;color:var(--muted)}.stats b{display:block;font:600 17px/1.5 Menlo,Consolas,monospace;color:#e2eeef}.stats div:nth-child(2) b{color:var(--mint)}
+footer{border-top:1px solid var(--line);margin-top:22px;padding-top:16px;font-size:13px;line-height:1.8;display:grid;grid-template-columns:1fr 1fr;gap:24px}footer b{color:#e4eeef;margin-right:12px}footer p{margin:0}
+body.wide .grid{display:block}body.wide main{width:min(98vw, calc((100vh - 140px)*1.7778))}body.wide aside, body.wide header,body.wide footer,body.wide .note{display:none}
+@media(max-width:1030px){.grid{grid-template-columns:minmax(0,1fr) 210px;gap:14px}.stats{gap:7px;padding:10px}.stats b{font-size:15px}.meta{font-size:11px}.code{display:none}}
+@media(max-width:840px){.grid{display:flex;flex-direction:column;gap:13px}.toolbar{margin:10px 0}main{padding-top:10px}.meta span{display:none}.logo{font-size:14px}.tabset button{padding:6px 14px}nav{grid-template-columns:repeat(3,minmax(0,1fr))}nav button{font-size:14px;padding:8px;gap:7px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.subtitle{display:none}footer{gap:8px;grid-template-columns:1fr}body.wide main{width:98vw}.tag{top:8px;left:8px;padding:3px 8px;font-size:12px}.tag.hi{right:8px}.note{margin-top:0}.explain{padding-top:10px}.info{margin:8px 0}.circles button,.gear button{padding:8px}}
+@media(max-width:570px){.tabset button{font-size:13px;padding:6px 10px}.number{font-size:11px}nav{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:1fr 1fr}.seam span{width:31px;height:31px}.circles button,.gear button{padding:7px 6px;min-width:32px}#expand{display:none}header{padding-bottom:8px}.photo{touch-action:none}.meta{letter-spacing:.02em}.note{font-size:12px}.explain p{font-size:13px}aside{gap:12px}.info{gap:4px}body.wide aside{display:flex}body.wide main{width:95vw}}
+@media(max-width:365px){.circles button,.gear button{padding:6px 5px;font-size:12px;min-width:29px}h1{font-size:17px}.tabset button{padding:5px 8px}.tag{font-size:11px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style></head>
+<body><main>
+<header><div class="logo"><svg width="32" height="23" viewBox="0 0 32 23" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M1 15 16 3l15 12M5 19l11-9 11 9m-16 2 5-4 5 4"/></svg>AIRSHIFT <span class="code">0.2.9　/　MAC</span></div><div class="meta"><span>METAL　/　</span>1920 × 1080　PNG</div></header>
+<div class="toolbar"><div class="row"><h1>两图画质对比</h1><small id="counter" class="count"></small></div><div class="tabset" id="regions" role="group" aria-label="选择地图"></div></div>
+<div class="grid">
+<section>
+<div id="stage" class="photo" tabindex="0" role="slider" aria-label="低模画面占比" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-describedby="hint" aria-busy="true">
+<img id="high" alt="高模" draggable="false"><div class="clip"><img id="low" alt="低模" draggable="false"></div>
+<span id="lowTag" class="tag">低模</span><span id="highTag" class="tag hi">高模</span>
+<div class="seam"><span><svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><path d="m8 5-5 5 5 5m8-10 5 5-5 5" fill="none" stroke="white" stroke-width="2.3"/></svg></span></div>
+<div class="blank" id="blank">正在载入原图…</div></div>
+<div class="info"><div class="gear" role="group" aria-label="画面比例"><button data-value="100">低模</button><button data-value="50">对半</button><button data-value="0">高模</button><button id="zoom" title="切换放大倍率" aria-label="切换放大倍率">1×</button></div>
+<div class="circles"><button id="expand" aria-pressed="false">大图</button><button id="prev" aria-label="上一机位">←</button><button id="next" aria-label="下一机位">→</button></div></div>
+<p class="note" id="hint">左右拖动查看差别。聚焦图片后可用方向键微调，双击局部放大。</p></section>
+<aside><div><p class="subtitle" id="where">选择机位</p><nav id="shots" aria-label="选择机位"></nav></div>
+<div class="explain" aria-live="polite"><h2 id="title"></h2><p id="desc"></p></div>
+<div class="stats"><div><span>基础层三角面</span><b id="base"></b></div><div><span>近景层三角面</span><b id="near"></b></div><div><span>中景层三角面</span><b id="mid"></b></div><div><span>常规部署点</span><b id="units"></b></div></div>
+</aside></div>
+<footer><p><b>试飞入口</b>机库按 I 导入地图 ZIP，再按 1 选地图。切换低模和高模可比较地景细节。想看清远处建筑，可将画质调到「高」并放大窗口。</p>
+<p><b>读图说明</b>左右均为同机位的游戏渲染。面数统计覆盖整层，实际按距离和可见性绘制。部分原始贴图尚未补齐。两档共用碰撞与部署。</p></footer>
+</main>
+<script id="meta" type="application/json">__META__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),maps=JSON.parse($("meta").textContent),stage=$("stage"),el=["low","high"];
+let index=0,region=0,position=50,factor=1,job=0,drag=null;
+const clamp=(p,min,max)=>Math.min(max,Math.max(min,p));
+function btn(parent,label,active,click,num){
+ const b=document.createElement("button");if(num!==undefined){const s=document.createElement("span");s.className="number";s.textContent=String(num+1).padStart(2,"0");b.append(s)}
+ b.append(document.createTextNode(label));b.setAttribute("aria-pressed",active);b.onclick=click;parent.append(b);
+}
+function slide(p){
+ position=clamp(Math.round(p),0,100);stage.style.setProperty("--p",position+"%");stage.setAttribute("aria-valuenow",position);
+ stage.setAttribute("aria-valuetext","低模占 "+position+"%，高模占 "+(100-position)+"%");
+ const lim=Math.min(30,7200/Math.max(250,stage.clientWidth));$("lowTag").hidden=position<lim;$("highTag").hidden=position>100-lim;
+ document.querySelectorAll("[data-value]").forEach(b=>b.setAttribute("aria-pressed",position===Number(b.dataset.value)));
+}
+function zoom(value,x=50,y=50){
+ factor=value;stage.style.setProperty("--x",clamp(x,0,100)+"%");stage.style.setProperty("--y",clamp(y,0,100)+"%");stage.style.setProperty("--scale",value);$("zoom").textContent=value+"×";
+}
+async function choose(r,i){
+ const ticket=++job,group=maps[r],item=group.shots[i];index=i;region=r;
+ $("counter").textContent=String(i+1).padStart(2,"0")+" / "+String(group.shots.length).padStart(2,"0");
+ $("where").textContent=group.label+"　/　机位";$("title").textContent=group.label+" · "+item.name;$("desc").textContent=item.desc;
+ for(const key of ["base","near","mid","units"])$(key).textContent=group[key].toLocaleString("en-US");
+ Array.from($("regions").children).forEach((b,j)=>b.setAttribute("aria-pressed",j===r));
+ if($("shots").dataset.region!==String(r)){
+  $("shots").dataset.region=r;$("shots").replaceChildren();group.shots.forEach((s,j)=>btn($("shots"),s.name,i===j,()=>choose(r,j),j));
+ }else Array.from($("shots").children).forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
+ stage.setAttribute("aria-busy","true");$("blank").textContent="正在载入原图…";zoom(1);slide(position);
+ try{
+   await Promise.all(el.map(async key=>{
+    const image=$(key);image.alt=group.label+" · "+item.name+(key==="low"?" 低模":" 高模");
+    image.src="data:image/png;base64,"+$(item.id+"-"+key).textContent;await image.decode();
+    if(image.naturalWidth!==1920||image.naturalHeight!==1080)throw Error("size");
+   }));
+   if(job===ticket)stage.setAttribute("aria-busy","false");
+ }catch(e){if(job===ticket)$("blank").textContent="未能载入机位，请重新打开完整文件。"}
+}
+function step(delta){let r=region,i=index+delta;if(i<0){r=(r+maps.length-1)%maps.length;i=maps[r].shots.length-1}else if(i>=maps[r].shots.length){r=(r+1)%maps.length;i=0}choose(r,i)}
+const coords=e=>{const rect=stage.getBoundingClientRect();return [(e.clientX-rect.left)*100/rect.width,(e.clientY-rect.top)*100/rect.height]};
+stage.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;drag=e.pointerId;stage.setPointerCapture(drag);stage.focus({preventScroll:true});slide(coords(e)[0])};
+stage.onpointermove=e=>{if(drag===e.pointerId)slide(coords(e)[0])};
+stage.onlostpointercapture=stage.onpointercancel=()=>drag=null;
+stage.ondblclick=e=>{zoom(factor===1?2:1,...coords(e));slide(50)};
+stage.onkeydown=e=>{let v={ArrowLeft:position-1,ArrowRight:position+1,ArrowDown:position-5,ArrowUp:position+5,Home:0,End:100," ":50}[e.key];if(v!==undefined){e.preventDefault();slide(v)}};
+document.querySelectorAll("[data-value]").forEach(b=>b.onclick=()=>slide(Number(b.dataset.value)));
+$("zoom").onclick=()=>zoom(factor===1?2:factor===2?3:1);
+$("expand").onclick=()=>{let b=document.body.classList.toggle("wide");$("expand").setAttribute("aria-pressed",b);$("expand").textContent=b?"还原":"大图";slide(position)};
+window.onkeydown=e=>{if(e.key==="Escape"&&document.body.classList.contains("wide"))$("expand").click()};
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);window.onresize=()=>slide(position);
+maps.forEach((m,j)=>btn($("regions"),m.label,j===0,()=>choose(j,0)));
+window.addEventListener("DOMContentLoaded",()=>choose(0,0));
+</script>
+__IMAGES__
+</body></html>

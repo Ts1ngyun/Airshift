@@ -1,0 +1,41 @@
+{
+  "data": {
+    "schema": 1,
+    "revision": 1,
+    "items": [
+      {
+        "id": "iceland",
+        "type": "preset",
+        "version": "0.2.15",
+        "author": "Ts1ngyun",
+        "title": "攀升",
+        "modes": [
+          "custom",
+          "delivery"
+        ],
+        "license": "Airshift-NC-1.0+third-party",
+        "tag": "workshop-0.2.15",
+        "file": "Airshift-Iceland-0.2.15.zip",
+        "bytes": 206989603,
+        "sha256": "b9817be9e622efef56e204835a875ac6c103521cdffb0089926a7c25ce844d09"
+      },
+      {
+        "id": "spacecenter",
+        "type": "preset",
+        "version": "0.2.15",
+        "author": "Ts1ngyun",
+        "title": "航天基地",
+        "modes": [
+          "custom",
+          "stinger"
+        ],
+        "license": "Airshift-NC-1.0+third-party",
+        "tag": "workshop-0.2.15",
+        "file": "Airshift-SpaceCenter-0.2.15.zip",
+        "bytes": 547104481,
+        "sha256": "fead18aa16d277e5ef12039c8e62a239676b490d0bcea20a62d2da3edc85cdfe"
+      }
+    ]
+  },
+  "ed25519": "424fe9e39af494387d4056258fb8e283b3f3e8c7aa652c79c4a9f9f8a347b47d77f142b568eedbe0d1ff3a8125f064e01178ee83386a916926ccd6ec35c2700b"
+}

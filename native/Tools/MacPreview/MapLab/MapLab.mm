@@ -1,0 +1,60 @@
+// Airshift | map workshop. All resources are local and user-selected.
+#include "MapLab.h"
+#include "../../Desktop/PackSession.h"
+#include "Terrain.h"
+#include "Vendor/ufbx.h"
+#import <ImageIO/ImageIO.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#import <SceneKit/SceneKit.h>
+#include <CommonCrypto/CommonDigest.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cmath>
+#include <cctype>
+#include <cstdint>
+#include <cstring>
+#include <cstdio>
+#include <exception>
+#include <functional>
+#include <limits>
+#include <map>
+#include <optional>
+#include <set>
+#include <span>
+#include <stdexcept>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+namespace air_maplab {
+using air::Unit;
+using air::MapLayout;
+using air::MapLayoutPtr;
+using air::MapRoute;
+using air::Vertex;
+using air::Surface;
+using air::Vec3;
+using air::rad;
+using air::pi;
+using air::clamp;
+using air::mix;
+using air::sat;
+using std::vector;
+using std::string;
+using std::string_view;
+using std::uint32_t;
+using Image=MapLayout::Image;
+using Bytes=std::span<const std::uint8_t>;
+namespace fs=std::filesystem;
+#include "LocalFiles.inl"
+#include "LayoutIO.inl"
+#include "ImportGeometry.inl"
+#include "ImportGLTF.inl"
+#include "MapPreview.inl"
+} // namespace air_maplab
+#include "Workshop.inl"

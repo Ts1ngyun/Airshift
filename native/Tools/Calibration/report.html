@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Airshift · 飞行对照</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f6;--paper:white;--fg:#13232c;--sub:#49626c;--line:#c8d5d9;--a:#006e5b;--b:#254fba;--c:#a24b05;--d:#8c3983;--on:#fff;--fill:#e2f3ef}
+@media (prefers-color-scheme:dark){:root{--bg:#081217;--paper:#101f26;--fg:#ecf6f6;--sub:#a9c0c6;--line:#324853;--a:#55eabe;--b:#8abaff;--c:#ffcb78;--d:#ec9ae3;--on:#081b1a;--fill:#163832}}
+*{box-sizing:border-box}
+body{margin:0;padding:clamp(12px,3vw,38px);font:15px/1.56 system-ui,"PingFang SC","Microsoft Yahei",sans-serif;background:var(--bg);color:var(--fg);font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:1020px}
+header,nav,.filters,.spread,.legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+header,.spread{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding:0 0 14px;color:var(--a);letter-spacing:.09em}
+nav{margin:16px 0;gap:5px}
+header b{display:flex;gap:9px;align-items:center}
+header svg{width:30px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,3.2vw,34px);line-height:1.3;font-weight:650;margin-bottom:7px}
+h2{font-size:17px;margin:18px 0 6px}
+p,small,label,footer{color:var(--sub)}
+small,footer{font-size:13px}
+footer{padding:15px 0}
+button,select,input{font:inherit;accent-color:var(--a)}
+button,select{min-height:43px;border:1px solid var(--line);border-radius:6px;color:var(--fg);background:var(--paper);padding:6px 13px}
+button,select,input[type=range]{cursor:pointer}
+button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--on);font-weight:600}
+article{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(13px,3vw,30px)}
+.filters{margin:18px 0;align-items:flex-end}
+label{display:flex;flex:1 1 148px;flex-direction:column;gap:6px;font-size:14px}
+select{width:100%;min-width:0;font-size:16px}
+.graph{min-height:236px}
+.graph svg{display:block;width:100%;height:252px;overflow:visible}
+svg text{font-family:inherit;font-size:12px;fill:var(--sub)}
+.legend{gap:8px 16px;font-size:14px;padding:8px 0;min-height:32px}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend i{display:inline-block;width:23px;border-top:3px solid}
+table{border-collapse:collapse;width:100%;margin-top:7px;font-size:14px}
+th,td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--sub)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+.accent{font-size:16px;line-height:1.6;padding:12px 16px;background:var(--fill);border-radius:7px}
+output{color:var(--a);font-size:17px;font-weight:650}
+input[type=range]{display:block;width:100%;margin:0;min-height:33px}
+details{margin-top:16px}summary{cursor:pointer;color:var(--a);font-weight:600}details p{font-size:14px;margin:8px 0}
+@media (max-width:550px){.filters label{flex-basis:127px}.filters{gap:10px}body{font-size:14px}th,td{font-size:13px;padding:8px 3px}.accent{font-size:14px}.extra{display:none}.legend{font-size:13px}}
+.plate{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,2.2vw,20px);padding:12px 0}
+.plate section{min-width:0}
+.plate h2{margin:3px 0}
+.plate svg{display:block;width:100%;max-width:435px;margin:auto}
+.plate text{font-size:12px}
+.plate p{font-size:13px;min-height:40px;margin-top:4px}
+.caption{line-height:1.65;margin:10px 0;color:var(--sub)}
+#transferTime,#liftTime{margin:10px 0 2px}
+#shotKey{flex:2 1 215px}
+nav button{flex:0 0 auto}
+@media(max-width:640px){.plate{grid-template-columns:1fr}.plate svg{max-width:335px}nav button{font-size:14px;padding:5px 10px}}
+#distances .filters label{flex-basis:220px}
+.measure{display:grid;grid-template-columns:90px 1fr 76px;align-items:center;gap:14px;margin:13px 0}
+.measure strong{text-align:right}
+.mline{height:14px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex}
+.mline i{height:100%;display:block}
+#distanceGraph{margin:24px 0}
+#distanceFoot{margin-top:12px;font-size:14px}
+#distanceRows tr.active{background:var(--fill);font-weight:650}
+#distanceRows tr.active td:first-child{box-shadow:inset 3px 0 var(--a);padding-left:10px}
+#distanceSheet{overflow-x:auto}
+#distanceSheet table{min-width:485px}
+#distanceSheet th{white-space:nowrap}
+#distanceRows button{background:none;border:0;color:var(--a);padding:0;font-size:inherit;text-align:left}
+#distanceRows button:hover{text-decoration:underline}
+#distanceRows button:focus-visible{outline:2px solid var(--a)}
+#distanceProof{font-size:14px;margin-top:11px}
+#distanceSheet td,#distanceSheet th{padding-top:7px;padding-bottom:7px}
+@media(max-width:550px){.measure{grid-template-columns:74px 1fr 64px;gap:6px;font-size:13px}#distanceSheet table{min-width:0}#distanceSheet td,#distanceSheet th{font-size:12px;padding-inline:2px}#distanceSheet td:first-child{max-width:92px}}
+</style>
+</head>
+<body>
+<main>
+<header><b><svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M1 15L16 2 31 15M6 19L16 10 26 19M11 23L16 18 21 23"/></svg>AIRSHIFT</b><small>0.2.6　/　飞行对照</small></header>
+<nav aria-label="选择内容"><button type="button" id="ranges" aria-controls="distances" aria-pressed="true">武器距离</button><button type="button" id="sens" aria-controls="controls" aria-pressed="false">操控灵敏度</button><button type="button" id="missile" aria-controls="ord" aria-pressed="false">来袭轨迹</button><button type="button" id="shots" aria-controls="launch" aria-pressed="false">离架散布</button><button type="button" id="tow" aria-controls="wire" aria-pressed="false">武直线控</button><button type="button" id="sink" aria-controls="lift" aria-pressed="false">俯冲升力</button></nav>
+<article id="distances">
+<h1>探测、锁定与最大行程</h1>
+<p>26 个武器编号，27 种用法。以下为默认设置，距离单位为游戏米。</p>
+<div class="filters">
+<label>查看武器<select id="distanceKind"></select></label>
+<label>核对发射记录<select id="distanceSide"><option>全部来源</option><option>机载</option><option>来袭</option><option>地面</option><option>对练敌机</option><option>玩家 AA</option></select></label>
+</div>
+<div id="distanceGraph" aria-live="polite"></div>
+<div class="accent" id="distanceNote"></div>
+<p id="distanceProof"></p>
+<p id="distanceFoot"></p>
+<h2>原表与实射</h2>
+<p>点武器名查看详情。探测与预锁以发射方到目标的距离计算，末段捕获以弹体到目标的距离计算。行程按弹体每步位移累计。</p>
+<div id="distanceSheet"><table aria-label="武器距离，单位为米">
+<thead><tr><th>武器</th><th>探测</th><th>预锁</th><th>末段</th><th>上限</th><th>实射</th></tr></thead><tbody id="distanceRows"></tbody>
+</table></div>
+<details open><summary>如何核对这 36 次发射</summary>
+<p>实射列来自 Airshift 每秒 120 步的无碰撞测试，包含 14 条机载、10 条来袭、5 条地面车、3 条对练敌机和 4 条玩家防空车记录。移除目标或让目标离开射线后，按世界坐标逐步量到弹体消失。多种来源使用同一行时，上方分别列出实测结果。</p>
+<p>标枪的「+150」只在有镭射指示时生效。AA 雷达的星号表示弹体未单列捕获距离，暂按制导表读取。横线表示该发射方式不启用这一项。手动线控、直射 AT4 不产生自动锁定。锁定、命中和告警仍受视线、热诱、地形及目标状态影响。防空双发和两款机载空空按表忽略 30 米近地保护。</p>
+<p>此页展示项目方提供的游戏配置与本练习器的模拟结果。原客户端未提供的判定逻辑仍需视频或实测验证。</p>
+</details>
+</article>
+<article id="controls" hidden>
+<h1>同样滑动鼠标，机头能转多少度？</h1>
+<p>沿鼠标纵轴均匀移动 120 计数，用时 0.4 秒。松手后继续测 0.3 秒。</p>
+<div class="filters">
+<label>试飞机型<select id="air"><option>F-45A · 固定翼</option><option>MH-33D · 小鸟</option><option>AH-1035D · 武直</option><option>CSV-35 · 运直</option></select></label>
+<label>输入方式<select id="act"><option>鼠标俯仰</option><option>鼠标偏航</option><option>按键俯仰</option><option>按键偏航</option><option>按键横滚</option></select></label>
+<label>灵敏度方案<select id="scheme"><option>01　默认</option><option>02　作者预设</option></select></label>
+<label>查看指定灵敏度<select id="gain"><option>50%</option><option selected>100%</option><option>150%</option><option>250%</option></select></label>
+</div>
+<div id="senseAnswer" class="accent" aria-live="polite"></div>
+<div id="senseLegend" class="legend"></div>
+<div id="senseGraph" class="graph"></div>
+<table aria-label="不同视角的累计转角与响应"><thead><tr><th>视角</th><th>累计转角</th><th>松手后</th><th>峰值 °/s</th><th class="extra">半峰耗时</th></tr></thead><tbody id="senseValues"></tbody></table>
+<details open><summary>这些读数怎么用</summary><p id="explain"></p>
+<p>这里测量机体局部轴转角。固定翼从巡航起步，其余机型从旋翼状态起步。计数是游戏接收的输入量，无法由录像确定你的鼠标 DPI 和系统加速。半峰耗时是从给出输入到转速达到峰值一半的模拟用时。</p></details>
+</article>
+<article id="ord" hidden>
+<h1>同一段动作，两套转向规则的来袭轨迹</h1>
+<p>曲线取自 Airshift 游戏内的测试场景。原视频没有逐帧三维坐标，图中两条线均为模拟结果。</p>
+<div class="filters">
+<label>来袭来源<select id="kind"></select></label>
+<label>受测飞机<select id="opponent"><option value="MH33D">MH-33D · 小鸟</option><option value="F45A">F-45A · 固定翼</option></select></label>
+<label>动作<select id="motion"><option value="break">横移加侧滚</option><option value="cross">匀速横移</option><option value="still">位置固定</option><option value="flare">0.7 秒交热诱</option></select></label>
+<label>观察角度<select id="dimension"><option>相距多少米</option><option>俯视弹道</option><option>侧视弹道</option></select></label>
+</div>
+<div id="motor" class="accent"></div>
+<div class="legend" id="ordLegend"></div>
+<div id="ordGraph" class="graph"></div>
+<div class="spread"><label for="moment">发射后时间</label><output id="seconds" for="moment"></output></div>
+<input type="range" id="moment" min="0" max="100" step="1" value="30">
+<table aria-label="转向对照"><thead><tr><th>版本</th><th>当前间距</th><th>当前状态</th><th class="extra">终止时间</th><th>行程</th></tr></thead><tbody id="ordValues" aria-live="polite"></tbody></table>
+<details open><summary>读图与局限</summary><p id="limits"></p>
+<p>两种转向规则均使用本次核对的距离。根据静态表核对初速、加速、上限与机型差异，修正量及脱锁判定为练习器近似。曲线以 120 Hz 模拟、20 Hz 采样，保留至离场前。AA 双发只画第一发。</p>
+<p>场景水平距离 300 米，地面来源低于飞机 80 米，空中来源与飞机等高。无地形遮挡，速度和锁定强度均为 100%。俯视及侧视的纵横轴会分别缩放，转角不能从图上直接量取。</p></details>
+</article>
+<article id="launch" hidden>
+<h1>第一发和第二发分别飞到哪里？</h1>
+<p>每个版本各发射 128 组，每组两发。两图共用比例，十字交点是瞄准线。圆点代表首发，斜十字代表第二发。</p>
+<div class="filters">
+<label id="shotKey">武器<select id="launchType"></select></label>
+<label>显示<select id="pair"><option>首发和第二发</option><option>仅首发</option><option>仅第二发</option></select></label>
+</div>
+<div class="accent" id="scatterAnswer" aria-live="polite"></div>
+<div class="plate">
+<section><h2>旧发射对照</h2><div id="oldPlate"></div><p id="oldNumbers"></p></section>
+<section><h2>0.2.6　按表与挂点</h2><div id="newPlate"></div><p id="newNumbers"></p></section>
+</div>
+<details open><summary>读图与限制</summary><p id="planeNote"></p>
+<p>横向为左右偏移，竖向为高低偏移，单位为游戏米。每次取弹道穿过测量平面的位置。平面允许弹体继续飞行，弹着点还会受导引和地形影响。重合的点没有人为错开。</p>
+<p>基础散布、增量与上限从武器编号查表。按半角解释数值，均匀抽样椭圆。模型挂点沿机身测量，未验证服务器的随机序列、开火修正顺序和所有挂点配置。</p></details>
+</article>
+<article id="wire" hidden>
+<h1>准星横移 40 米，线控多久转过来？</h1>
+<p>武直静止射击，前方 250 米设平面。发射后 0.4 至 0.7 秒平滑移准星，到位后保持。两版初速均为 100 米/秒，未调快弹体。</p>
+<div class="filters">
+<label>观察量<select id="wireView"><option>横向位置</option><option>水平方向角</option><option>累计路径</option></select></label>
+</div>
+<div class="accent" id="transferAnswer"></div>
+<div class="legend" id="transferLegend"></div>
+<div class="graph" id="transferGraph"></div>
+<div class="spread"><label for="wireCursor">发射后时间</label><output for="wireCursor" id="transferTime"></output></div>
+<input type="range" id="wireCursor" min="0" max="100" step="1" value="27">
+<table aria-label="武直线控实测"><thead><tr><th>版本</th><th>横移</th><th>方向角</th><th class="extra">已飞</th><th>最终偏差</th></tr></thead><tbody id="transferValues" aria-live="polite"></tbody></table>
+<h2>同一转角，换不同距离</h2>
+<p>各次准星移动量为距离的 16%。两列偏差均与该次瞄准点相比。</p>
+<table aria-label="四个平面"><thead><tr><th>距离</th><th>移动量</th><th>旧偏差</th><th class="extra">新用时</th><th>新偏差</th></tr></thead><tbody id="wallValues"></tbody></table>
+<details open><summary>表值和模拟分别说明什么</summary>
+<p>18120000070 对应 1867 号弹体。第一人称、第三人称初速和普通速度上限均为 100 米/秒。强化追踪关闭。静态表的 AngularAcc 为 60，曲线映射为空。练习器把它解释为 60°/秒的转向限制。原客户端如何积分仍未知。</p>
+<p>新版本优先取准星射线与可见表面的最近交点，去掉额外缓动。无遮挡时沿剩余路径修正视差。线控不自动跟随移出准星的目标。模拟步长 1/120 秒，图按 40 Hz 取样至接触前，最终偏差取自实际接触位置。</p>
+<p>双弹各有自己的指令和累计行程。切出后完成末次转向，切回可再次引导。默认 1,000 米指飞过的弯曲路径，未碰撞飞满用时 10 秒。</p></details>
+</article>
+<article id="lift" hidden>
+<h1>压机头时，按住上升键会怎样？</h1>
+<p>从静止开始，在无地形、无限高的测试环境持续给满升力 10 秒。每次固定初始俯仰，保持横滚为零。竖直速度为负表示掉高。</p>
+<div class="filters">
+<label>旋翼机型<select id="liftType"><option>AH-1035D · 武直</option><option>MH-33D · 小鸟</option></select></label>
+<label>初始俯仰角<select id="tilt"></select></label>
+<label>观察量<select id="liftView"><option>竖直速度</option><option>高度变化</option></select></label>
+</div>
+<div class="accent" id="liftAnswer"></div>
+<div class="legend" id="liftLegend"></div>
+<div class="graph" id="liftGraph"></div>
+<div class="spread"><label for="liftCursor">持续给升力</label><output for="liftCursor" id="liftTime"></output></div>
+<input type="range" id="liftCursor" min="1" max="10" step="1" value="10">
+<table aria-label="旋翼对照"><thead><tr><th>俯冲升力</th><th>竖直速度</th><th>高度变化</th></tr></thead><tbody id="liftValues" aria-live="polite"></tbody></table>
+<details open><summary>为什么只改这一段</summary>
+<p>旧版在大角度压机头时仍有最低爬升补偿。新版在俯冲超过 15° 后，依据 PC 输入增益、朝上分量和转速曲线限制这项补偿。保留 ±15° 升力带，固定翼和运直不走这条路径。</p>
+<p>曲线来自交接文件，叠加方法是练习器的近似。这里比较两套模拟，实际录像的速度、高度和地形各不相同。游戏中可在「飞行」页切换俯冲升力。</p></details>
+</article>
+<footer>数据来自同一版 C++ 核心的 Ranges、Plans、FlightCurves、Launch 和 Jet 测试。此页仅用于查看结果，不会改动存档。</footer>
+</main>
+<script>
+const data=/*MEASUREMENTS*/{};
+(() => {
+'use strict';
+const by=id=>document.getElementById(id), idx=id=>by(id).selectedIndex, val=id=>by(id).value;
+const colors=['var(--a)','var(--b)','var(--c)','var(--d)'], dashes=['','7 4','2 3','12 4 2 4'];
+const fv=(x,p=2)=>Number(x).toFixed(p);
+const names={Stinger:'毒刺',LaserAT4:'镭射 AT4',AA_pair:'AA 防空双发',Javelin:'标枪',AA_radar:'AA 雷达',AT4:'直射 AT4',FootWire:'步兵线控',Jet_radar:'固定翼雷达',Heavy_air:'武直空空',Jet_air:'固定翼空空'};
+for(const [k,v] of Object.entries(names))by('kind').add(new Option(v,k));
+by('kind').value='Jet_air';
+const legend=(id,items)=>by(id).innerHTML=items.map((s,i)=>'<span><i style="border-color:'+colors[i]+';border-top-style:'+(i===2?'dotted':i===1?'dashed':'solid')+'"></i>'+s+'</span>').join('');
+const row=items=>'<tr>'+items.map((v,n)=>'<td'+(n===4&&items.length===6||n===3&&items.length===5?' class="extra"':'')+'>'+v+'</td>').join('')+'</tr>';
+function chart(target,paths,options){
+  const box=by(target),w=Math.max(210,Math.floor(box.getBoundingClientRect().width)),h=252;
+  const left=45,right=w-19,top=31,bottom=h-37;
+  let all=paths.flat(),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
+  let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(0,...ys),y1=Math.max(0,...ys);
+  if(x1-x0<.01)x1=x0+1;
+  const span=Math.max(y1-y0,.1),unit=Math.pow(10,Math.floor(Math.log10(span/4)));
+  const step=Math.max(unit,Math.ceil(span/4/unit)*unit);
+  y0=Math.floor(y0/step)*step;y1=Math.ceil(y1/step)*step;if(y0===y1)y1=y0+1;
+  const x=n=>fv(left+(n-x0)/(x1-x0)*(right-left),2),y=n=>fv(bottom-(n-y0)/(y1-y0)*(bottom-top),2);
+  const line=(a,b,c,d,dash='')=>'<path stroke="var(--line)" stroke-dasharray="'+dash+'" d="M'+a+','+b+'L'+c+','+d+'"/>';
+  const label=(a,b,s,align)=>'<text x="'+a+'" y="'+b+'" text-anchor="'+align+'">'+s+'</text>';
+  const title=options.y+' · '+options.x;
+  let svg='<svg role="img" aria-label="'+title+'" viewBox="0 0 '+w+' '+h+'"><title>'+title+'</title>';
+  svg+=label(0,15,options.y,'start')+label(w-1,15,options.x,'end');
+  for(let z=y0;z<=y1+step*.01;z+=step){
+    svg+=line(left,y(z),right,y(z))+label(left-6,Number(y(z))+4,+fv(z,3),'end');
+  }
+  const count=w<400?3:5;
+  const ticks=options.ticks||Array.from({length:count+1},(_,i)=>x0+(x1-x0)*i/count);
+  for(const t of ticks)svg+=label(x(t),bottom+21,+fv(t,1)+(options.ticks?'%':''),'middle');
+  if(options.v!=null)svg+=line(x(options.v),top,x(options.v),bottom,'3 3');
+  paths.forEach((points,i)=>{
+    const coords=points.map(p=>x(p[0])+','+y(p[1]));
+    svg+='<polyline fill="none" stroke="'+colors[i]+'" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="'+dashes[i]+'" points="'+coords.join(' ')+'"/>';
+    const index=options.pointer;
+    if(index<coords.length){
+      const pt=points[index];
+      svg+='<circle cx="'+x(pt[0])+'" cy="'+y(pt[1])+'" r="'+(i?3.7:5.3)+'" fill="'+colors[i]+'"><title>'+options.labels[i]+' '+fv(pt[1])+'</title></circle>';
+    }
+  });
+  box.innerHTML=svg+'</svg>';
+}
+function sensitivity(){
+  const a=idx('air'),mode=idx('act'),s=idx('scheme'),i=idx('gain'),gains=[50,100,150,250],gain=gains[i];
+  const lens=['机外','座舱','舱内放大','越肩'].slice(0,a===0?4:3);
+  const degree=r=>Math.abs(r[[0,1,0,1,2][mode]]),get=(v,k,profile=s)=>data.sens[[a,profile,v,mode,k].join('/')];
+  const paths=lens.map((name,v)=>gains.map(k=>[k,degree(get(v,k))]));
+  const key=mode>=2;
+  by('controls').querySelector('h1').textContent=key?'按住同一个键，机身能转多少度？':'同样滑动鼠标，机身能转多少度？';
+  by('controls').querySelector('p').textContent=(key?'按住'+['俯仰','偏航','横滚'][mode-2]+'键 0.4 秒。':'沿鼠标'+(mode===1?'横轴':'纵轴')+'均匀移动 120 计数，用时 0.4 秒。')+'松手后继续测 0.3 秒。';
+  by('senseAnswer').textContent=key?'改变鼠标灵敏度不影响按键。'+(mode===4&&a===1?'小鸟横滚在默认和作者预设下分别为 '+fv(degree(get(0,gain,0)))+'° 和 '+fv(degree(get(0,gain,1)))+'°。':'当前机外转角为 '+fv(paths[0][i][1])+'°。'):
+    '鼠标 '+gain+'% 时，机外累计 '+fv(paths[0][i][1])+'°，座舱 '+fv(paths[1][i][1])+'°，舱内放大 '+fv(paths[2][i][1])+'°。';
+  legend('senseLegend',lens);
+  chart('senseGraph',paths,{x:'鼠标灵敏度',y:'累计转角 · 度',labels:lens,ticks:gains,pointer:i,v:gain});
+  by('senseValues').innerHTML=lens.map((name,n)=>{
+    const r=get(n,gain);
+    return '<tr><td>'+name+'</td><td>'+fv(degree(r))+'°</td><td>'+fv(Math.abs(r[6]))+'°</td><td>'+fv(r[3],1)+'</td><td class="extra">'+fv(r[4],0)+' ms</td></tr>';
+  }).join('');
+  by('explain').textContent=key?'按键使用各机型的姿态响应。作者预设保留小鸟键盘横滚 183%，默认 100%。其他轴没有单独的作者实测值，重合的线表示结果相同。':
+    '灵敏度控制鼠标移动量的增益。转速上限和惯性会影响结果，尤其是大幅度操作。松手后的转角越大，收杆时越需要留余量。';
+}
+function missile(reset){
+  const k=val('kind'),craft=val('opponent'),motion=val('motion'),dim=idx('dimension');
+  const groups=[0,1].map(p=>data.series[[craft,k,motion,p].join('/')]);
+  const ticks=Math.max(...groups.map(s=>s[1].length))-1;
+  const slider=by('moment');
+  if(reset)slider.value=0;
+  slider.max=ticks;
+  if(reset)slider.value=Math.floor(.75*Math.min(...groups.map(s=>s[1].length)));
+  const n=Number(slider.value), t=n/20+1/120;
+  const [initial,cap,delay,accel,limit,lock,end]=data.rows[k];
+  by('motor').textContent='训练档　'+(initial===cap?cap+' 米/秒':initial+' → '+cap+' 米/秒')+'　·　行程 '+limit+' 米　·　无碰撞时约 '+fv(end)+' 秒';
+  const labels=['训练拟合','旧转向'];
+  const list=groups.slice().reverse();
+  const paths=list.map(s=>s[1].map((p,i)=>dim?[p[1],p[dim+1]]:[i/20+1/120,p[0]]));
+  legend('ordLegend',labels);
+  chart('ordGraph',paths,{x:dim?'前向位移 · 米':'发射后 · 秒',y:['弹机距离 · 米','横向位移 · 米','相对初始机高 · 米'][dim],labels,pointer:n,v:dim?null:t});
+  by('seconds').textContent=fv(t)+' 秒';
+  const state=f=>f&32?'热诱后':f&8?'已越过':f&16?'已甩开':f&4?'已脱离追踪':f&2?'末段捕获':f&1?'来袭':'无警报';
+  by('ordValues').innerHTML=list.map(([q,p],i)=>{
+     const point=p[n],endState=t>=q[0]?'已离场':'最后采样之后';
+     return row([labels[i],point?fv(point[0],1)+' m':'—',point?state(point[4]):endState,fv(q[0])+' s',fv(q[1],1)+' m']);
+  }).join('');
+  const ref=list[0][0];
+  const alias={Jet_radar:'JetRadar',AA_radar:'AARadar',Jet_air:'JetAir',Heavy_air:'AirMissile',AA_pair:'AAPair'};
+  const item=data.reach.find(r=>r.id===(alias[k]||k));
+  by('limits').textContent=item.note+(item.terminal?(ref[2]<0?' 本次没有捕获。':' 本次在 '+fv(ref[2])+' 秒捕获。'):'');
+}
+const kinds={mg762:'小鸟 7.62 机枪',cannon20:'小鸟 20 mm 机炮',cannon25:'固定翼 25 mm 机炮',cannon30:'固定翼 30 mm 机炮',rocket70:'固定翼 70 mm 火箭',infantry:'小鸟反步兵火箭',vehicle:'武直反载具火箭',wire:'武直机载线控',jetRadar:'固定翼雷达',ground:'小鸟空对地',heavyAir:'武直空对空',jetAir:'固定翼空对空'};
+for(const [key,name] of Object.entries(kinds))by('launchType').add(new Option(name,key));
+by('launchType').value='mg762';
+const fmtMiss=x=>x<.01?'&lt;0.01 m':fv(x)+' m';
+function plane(){
+  const k=val('launchType'),n=idx('pair'),items=[data.clouds[k+'/0'],data.clouds[k+'/1']];
+  const pair=n===0?[1,2]:[n];
+  const range=items[1][0][3];
+  const span=items[1][0][2];
+  const largest=Math.max(.18,...items.flatMap(a=>pair.flatMap(i=>a[i].flatMap(p=>p.map(Math.abs)))));
+  const extent=Math.ceil(largest*1.10*4)/4;
+  const cone=(x)=>x<1e-6?'0°':fv(x,3)+'°';
+  const source=range===85?'锁定后发射。视角居中，目标在 185 米处。弹体已经朝目标修正，所以测量平面的点未必分散。':
+    k==='wire'?'测量面不挡准星。线控会继续向远端瞄准线靠拢。对照真实墙面请选「武直线控」。':
+    '无目标干预。机炮和火箭保留当前下坠。两发的间距还受机身挂点和瞄准线交会位置影响。';
+  by('planeNote').textContent=source;
+  by('scatterAnswer').textContent=range+' 米处　·　'+(items[1][0][0]?'首发最大离架偏角 '+cone(items[0][0][0])+' → '+cone(items[1][0][0])+'。':'本次基础散布为零。')+
+      (span?'两次发射口相隔 '+fv(span)+' 米。':'两发使用相同发射位置。');
+  ['old','new'].forEach((id,i)=>{
+    const a=items[i],q=a[0],box=by(id+'Plate');
+    const w=Math.min(435,Math.max(215,Math.floor(box.getBoundingClientRect().width))),l=39,r=w-25,center=(l+r)/2;
+    const size=(r-l)/2,pt=v=>fv(center+size*v/extent,2);
+    let html='<svg role="img" aria-label="'+range+' 米测量平面" viewBox="0 0 '+w+' '+w+'">';
+    const tick=v=>String(+fv(v,3));
+    for(const sign of [-1,-.5,0,.5,1]){
+      const v=extent*sign,x=pt(v),y=pt(-v);
+      html+='<path d="M'+l+' '+y+'H'+r+'M'+x+' '+l+'V'+r+'" fill="none" stroke="'+(sign?'var(--line)':'var(--sub)')+'" stroke-dasharray="'+(sign?'3 3':'0')+'"/>';
+      if(w>295||Number.isInteger(sign))html+='<text x="'+(l-6)+'" y="'+(+y+4)+'" text-anchor="end">'+tick(v)+'</text><text x="'+x+'" y="'+(r+17)+'" text-anchor="middle">'+tick(v)+'</text>';
+    }
+    html+='<text x="'+l+'" y="20">高度偏移 · m</text><text x="'+r+'" text-anchor="end" y="20">横向 · m</text>';
+    for(const p of pair){
+      const once=a[p].length===1;
+      for(const [x,z] of a[p]){
+        const u=pt(x),v=pt(-z),d=once?5:2.9;
+        const title='<title>第 '+p+' 发　横向 '+fv(x,3)+' m　高度 '+fv(z,3)+' m'+(once?'　128 组重合':'')+'</title>';
+        html+=p===1?'<circle cx="'+u+'" cy="'+v+'" r="'+(once?5:2.4)+'" fill="'+colors[0]+'" opacity="'+(once?1:.78)+'">'+title+'</circle>':
+          '<path transform="translate('+u+' '+v+')" d="M-'+d+' -'+d+'L'+d+' '+d+'M-'+d+' '+d+'L'+d+' -'+d+'" stroke="'+colors[2]+'" stroke-width="'+(once?2.6:1.4)+'" opacity="'+(once?1:.8)+'">'+title+'</path>';
+      }
+    }
+    box.innerHTML=html+'</svg>';
+    by(id+'Numbers').textContent=pair.map(p=>(p===1?'首发':'第二发')+'最大偏角 '+cone(q[p-1])+'，均方根偏移 '+fv(q[3+p],3)+' m'+(a[p].length===1?'，128 组重合':'')).join('。')+'。';
+  });
+}
+function wire(){
+  const dim=idx('wireView'),list=[data.wire[1],data.wire[0]],slider=by('wireCursor');
+  slider.max=list[0].length-1;
+  const k=Number(slider.value),t=list[0][k][0],labels=['0.2.6　按表','旧版对照'];
+  const paths=list.map(g=>g.map(p=>[p[0],p[[1,3,4][dim]]]));
+  if(dim===0){labels.push('墙上的准星');paths.push(list[0].map(p=>[p[0],p[2]]))}
+  legend('transferLegend',labels);
+  chart('transferGraph',paths,{x:'发射后 · 秒',y:['横向位置 · 米','方向角 · 度','累计路径 · 米'][dim],labels,pointer:k,v:t});
+  by('transferTime').textContent=fv(t,3)+' 秒';
+  const old=data.wall['250/0'],now=data.wall['250/1'];
+  by('transferAnswer').textContent='峰值转向速度从 '+fv(old[1],1)+' 增至 '+fv(now[1],1)+'°/秒。两版用时均为 '+fv(now[3],3)+' 秒。';
+  by('transferValues').innerHTML=list.map((a,i)=>row(['0.2.'+(3-i),fv(a[k][1])+' m',fv(a[k][3])+'°',fv(a[k][4],1)+' m',fmtMiss((i?old:now)[2])])).join('');
+  by('wallValues').innerHTML=[135,250,400,600].map(d=>{
+    const A=data.wall[d+'/0'],B=data.wall[d+'/1'];
+    return row([d+' m',+fv(B[0],1)+' m',fmtMiss(A[2]),fv(B[3],3)+' s',fmtMiss(B[2])]);
+  }).join('');
+}
+for(const a of [15,0,-15,-20,-30,-40,-45,-50,-55,-60,-65,-75,-85])by('tilt').add(new Option((a>0?'+':'')+a+'°',String(a)));
+by('tilt').value='-60';
+function lift(){
+  const kind=idx('liftType')===0?2:1,angle=val('tilt'),n=Number(val('liftCursor')),mode=idx('liftView')+1;
+  const a=[1,0].map(flag=>data.lift[[kind,angle,flag].join('/')]);
+  const labels=['曲线拟合','旧版对照'];
+  legend('liftLegend',labels);
+  by('liftAnswer').textContent='第 '+n+' 秒，旧版竖直速度 '+fv(a[1][n-1][1])+' 米/秒，曲线拟合 '+fv(a[0][n-1][1])+' 米/秒。';
+  by('liftTime').textContent=n+' 秒';
+  chart('liftGraph',a.map(g=>g.map(p=>[p[0],p[mode]])),{x:'持续时间 · 秒',y:mode===1?'速度 · 米/秒':'高度变化 · 米',labels,pointer:n-1,v:n});
+  by('liftValues').innerHTML=a.map((g,i)=>row([labels[i],fv(g[n-1][1])+' m/s',fv(g[n-1][2])+' m'])).join('');
+}
+for(const entry of data.reach)by('distanceKind').add(new Option(entry.label,entry.id));
+const sourceNames=['','机载','来袭','地面','对练敌机','玩家 AA'];
+function reachReport(){
+  const side=sourceNames[idx('distanceSide')];
+  const list=data.reach.filter(item=>item.flights.some(f=>!side||side===f[0]));
+  let item=data.reach[idx('distanceKind')]||list[0];
+  if(!list.includes(item)){item=list[0];by('distanceKind').selectedIndex=data.reach.indexOf(item)}
+  const records=item.flights.filter(f=>!side||side===f[0]);
+  const mark=item.id==='AARadar'?'*':'';
+  const lane=(name,m,c,extra=0,flag='')=>'<div class="measure"><span>'+name+'</span><div class="mline">'+
+    '<i style="width:'+m/10+'%;background:'+colors[c]+'"></i>'+
+    (extra?'<i style="width:'+extra/10+'%;background:'+colors[3]+'"></i>':'')+
+    '</div><strong>'+(m+extra)+flag+' m</strong></div>';
+  by('distanceGraph').innerHTML=(item.detect?lane('探测',item.detect,1):'')+
+    (item.lock?lane(item.extra?'镭射锁定':'锁定',item.lock,2,item.extra):'')+
+    (item.terminal?lane('末段捕获',item.terminal,2,0,mark):'')+lane('最大行程',item.range,0);
+  by('distanceNote').textContent=item.label+'　'+item.note;
+  by('distanceProof').textContent=records.map(f=>f[0]+'累计 '+f[1]+' m，直线位移 '+fv(f[2],2)+' m').join('　·　');
+  by('distanceFoot').textContent='武器编号 '+item.rec+'　/　弹体编号 '+item.bullet+
+      (item.rawDetect?'　/　制导表探测 '+item.rawDetect+' m，锁距 '+item.rawLock+' m':'');
+  by('distanceRows').innerHTML=list.map(r=>'<tr class="'+(r===item?'active':'')+'"><td><button type="button" data-row="'+
+    data.reach.indexOf(r)+'">'+r.label+'</button></td><td>'+(r.detect||'—')+'</td><td>'+
+    (r.lock||'—')+(r.extra?'+'+r.extra:'')+'</td><td>'+(r.terminal||'—')+(r.id==='AARadar'?'*':'')+'</td><td>'+
+    r.range+'</td><td>'+r.flights.find(f=>!side||side===f[0])[1]+'</td></tr>').join('');
+}
+by('distanceKind').addEventListener('change',()=>{by('distanceSide').selectedIndex=0;reachReport()});
+by('distanceSide').addEventListener('change',reachReport);
+by('distanceRows').addEventListener('click',event=>{
+  const target=event.target.closest('button[data-row]');
+  if(!target)return;
+  by('distanceKind').selectedIndex=Number(target.dataset.row);
+  reachReport();by('distanceKind').focus();
+});
+const panels={ranges:['distances',reachReport],sens:['controls',sensitivity],missile:['ord',missile],shots:['launch',plane],tow:['wire',wire],sink:['lift',lift]};
+let selected='sens';
+function open(which){
+  for(const [id,[panel]] of Object.entries(panels)){
+    by(id).setAttribute('aria-pressed',String(id===which));
+    by(panel).hidden=id!==which;
+  }
+  selected=which;panels[which][1](true);
+}
+for(const id of Object.keys(panels))by(id).addEventListener('click',()=>open(id));
+for(const id of ['air','act','scheme','gain'])by(id).addEventListener('change',sensitivity);
+for(const id of ['kind','motion','opponent','dimension'])by(id).addEventListener('change',()=>missile(id!=='dimension'));
+by('moment').addEventListener('input',()=>missile(false));
+for(const id of ['launchType','pair'])by(id).addEventListener('change',plane);
+for(const id of ['wireView','wireCursor'])by(id).addEventListener('input',wire);
+for(const id of ['liftView','tilt','liftType','liftCursor'])by(id).addEventListener('input',lift);
+window.addEventListener('resize',()=>panels[selected][1](false));
+open('ranges');
+})();
+</script>
+</body>
+</html>

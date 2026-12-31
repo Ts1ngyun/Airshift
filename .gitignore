@@ -3,3 +3,32 @@ node_modules/
 .DS_Store
 
 /releases/
+
+# macOS preview. Generated and private release inputs belong outside Git.
+.venv/
+__pycache__/
+*.pyc
+*.p12
+*.keychain
+*.mobileprovision
+*.aes
+*.ed25519
+*.flight
+*.airpaint
+*.airmap
+*.asdata
+*.asg
+AirshiftKeys.h
+/native/Content/
+/native/Saved/
+/native/DerivedDataCache/
+/native/Intermediate/
+/native/Binaries/
+/native/Reports/
+/native/Tools/Maps/maps/
+/native/Source/Airshift/Sim/DeliveryMesh.inl
+/native/Source/Airshift/Sim/RangeFields.inl
+/native/Source/Airshift/Sim/TrackingFields.inl
+/native/Source/Airshift/Sim/TrainingFields.inl
+/native/Source/Airshift/Sim/LaunchFields.inl
+/native/Source/Airshift/Sim/AADriveFields.h

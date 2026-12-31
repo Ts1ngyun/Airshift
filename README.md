@@ -2,6 +2,36 @@
 
 # 掠空 AIRSHIFT
 
+**想把剛剛沒躲掉的那一發，再飛一遍。**
+
+[**下載 Mac 原生試飛版 0.2.15**](https://github.com/Ts1ngyun/Airshift/releases/tag/native-0.2.15)　·　[**地圖與塗裝工坊**](workshop/README.md)　·　[**原生版操作**](native/Play-0215.txt)　·　[**原生版原始碼**](native/README.md)
+
+</div>
+
+## 原生試飛版 0.2.15
+
+選一架飛機，把來襲調成只有毒刺，試一次轉彎。回機庫按 O 看回放，下一輪換個時機交熱誘。也可以換到防空車裡，從對手的角度看這個動作。
+
+| 下載 | 內容 |
+|---|---|
+| [Mac 原生版 · 287 MB](https://github.com/Ts1ngyun/Airshift/releases/download/native-0.2.15/Airshift-0.2.15-Mac-AppleSilicon.zip) | Apple 晶片，macOS 14 以上。內含霜灣群島，可離線遊玩。採本機臨時簽章，未經 Apple 公證。 |
+| [攀升 · 207 MB](https://github.com/Ts1ngyun/Airshift/releases/download/workshop-0.2.15/Airshift-Iceland-0.2.15.zip) | 自訂訓練、摘車練習。 |
+| [航天基地 · 547 MB](https://github.com/Ts1ngyun/Airshift/releases/download/workshop-0.2.15/Airshift-SpaceCenter-0.2.15.zip) | 自訂訓練、分散配置的「全都是毒刺」。 |
+
+解壓縮本體。地圖 ZIP 保持原樣，拖進機庫或按 I 匯入。安裝後才會在支援的模式顯示地圖。**下載前請閱讀[使用須知及免責聲明](DISCLAIMER.md)與[素材來源](NOTICE.md)。** 工坊作品由各提交者負責。作者與維護者在法律允許的最大範圍內免責，依法不能排除的責任不受影響。
+
+這次調整了 AA 的準星與停止轉向，以及固定翼對手切入、開火與脫離的時機。請開新局試玩，舊回放沿用錄製時的規則。實際操作、測試與限制見[原生版說明](native/README.md)。線上目錄使用[應用程式內建指令](native/Tools/Workshop/README.md)。工坊圖形頁仍在設計中。
+
+自有程式碼採 MIT 授權。作者有權授權的原創調校資料和練習部署採[非商業資源授權](LICENSES/Airshift-NC.md)。來自《三角洲行動》的模型、貼圖、音效和原始資料歸原權利人所有。模擬器的飛行及導引邏輯包含自行實作與估算的部分。這是獨立練習專案，未獲官方背書。涉及權利問題請[聯絡維護者](https://github.com/Ts1ngyun/Airshift/issues/new?template=rights.md)，核實後會採取相應措施。
+
+---
+
+## 網頁與 Electron 版 v2.1.3
+
+以下保留原有跨平台版本的下載、畫面、操作與建置步驟。此系列版本號獨立。Windows 使用者仍可下載既有版本。0.2.15 新增的原生功能尚未提供 Windows 版。
+
+<div align="center">
+
 **可完全離線遊玩的低空飛行練習與防空規避模擬器**
 
 [![Version](https://img.shields.io/badge/版本-v2.1.3-10b981?style=flat-square)](https://github.com/Ts1ngyun/Airshift/releases/tag/v2.1.3)

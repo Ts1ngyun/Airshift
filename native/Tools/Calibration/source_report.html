@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Airshift 0.2.14 · 数据核验</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1219;--dim:#9dabb7;--ink:#edf4f8;--a:#55eac1;--b:#ffb866;--grid:#2b3c4b;--panel:#121e28;--rail:#172734}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;font-variant-numeric:tabular-nums}main{max-width:1160px;padding:25px 36px 44px;margin:auto}header,.row,.ctrl,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}header{padding-bottom:14px;border-bottom:1px solid var(--grid)}header b,.eyebrow{font:600 12px/1.6 ui-monospace,Menlo,monospace;letter-spacing:1.4px;color:var(--a)}header b{display:flex;gap:10px;align-items:center;font-size:16px;letter-spacing:3px}header svg{width:27px}small,p,.note,footer{color:var(--dim)}small{font-size:13px}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,36px);font-weight:650;letter-spacing:-.8px}h2{font-size:19px;letter-spacing:.2px}h3{font-size:15px}p{margin:8px 0;max-width:78ch}section,.hide{display:none}section.show{display:block}.title{margin:23px 0 19px}.title p{max-width:900px;margin-top:5px}strong{color:var(--ink);font-weight:550}.teal{color:var(--a)}.amber{color:var(--b)}nav{gap:22px;border-bottom:1px solid var(--grid);margin:0 0 20px}button,input,select{font:inherit;color:var(--ink);border:1px solid #384b5b;border-radius:5px;background:#0d1821;padding:7px 10px;min-width:0;max-width:100%}button,select,input[type=range],summary{cursor:pointer}input,select{accent-color:var(--a)}button:hover,select:hover,summary:hover{color:var(--a)}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--b);outline-offset:2px}nav button{border:0;background:none;font-size:16px;font-weight:560;padding:10px 1px 11px;color:var(--dim);border-bottom:3px solid transparent;border-radius:0}nav button[aria-pressed=true]{color:var(--a);border-color:var(--a)}.panel{background:var(--panel);border:1px solid var(--grid);border-radius:10px;padding:21px;min-width:0}.pair{display:grid;grid-template-columns:minmax(0,2.18fr) minmax(265px,1fr);gap:16px;margin:15px 0}.panel .row{margin-bottom:14px}.dim{color:var(--dim)}.ctrl{gap:8px}.ctrl label,label>span{color:var(--dim);font-size:13px}.ctrl label{display:flex;align-items:center;gap:6px}.ctrl select{font-size:14px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 0}.metric span{font-size:13px;color:var(--dim);display:block}.metric b{font-size:24px;font-weight:560;white-space:nowrap}.metric em{font-size:12px;color:var(--dim);margin-left:5px;font-style:normal}.note{font-size:14px;border-left:2px solid var(--b);padding:2px 0 2px 13px;margin-top:15px}.note strong{color:var(--b)}.data{color:var(--a)}.legend{display:flex;gap:15px;font-size:13px;align-items:center;flex-wrap:wrap}.legend span:before{content:'';display:inline-block;width:9px;height:9px;background:currentColor;border-radius:50%;margin-right:6px}.figure{margin-top:8px;position:relative}.figure svg{width:100%;display:block;overflow:visible}.figure text{fill:#aabac8;font-family:ui-monospace,Menlo,monospace;font-size:13px}.figure input{display:block;width:100%;margin:8px 0 11px;padding:0}output,.caption{display:block;min-height:24px;color:#c9d8df;font-size:13px}.side p,.side li{font-size:14px}.side hr,hr{border:none;border-top:1px solid var(--grid);margin:16px 0}.side h3,.side h2{margin-bottom:6px}details{padding:12px 0}details+details{border-top:1px solid var(--grid)}summary{font-weight:550;font-size:14px}.scroll{overflow:auto;max-height:420px;margin-top:12px;scrollbar-color:#385364 var(--panel)}table{width:100%;text-align:left;border-collapse:collapse;font-size:13px}td,th{padding:8px 12px;border-bottom:1px solid var(--grid);vertical-align:top}th{color:#a5b6c4;background:#1b2c39;position:sticky;top:0;z-index:1;font-size:12px;font-weight:500;white-space:nowrap}td:first-child,code,pre,.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere;word-break:break-word}pre{white-space:pre-wrap;color:#c6d6df;max-height:320px;overflow:auto}td:first-child{min-width:110px}td:last-child{text-align:right}tr:last-child td{border-bottom:0}footer{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:12px;margin-top:22px;padding-top:12px;border-top:1px solid var(--grid)}footer code{word-break:break-all}.lens{border:1px solid var(--grid);border-radius:7px;margin-top:16px;background:var(--panel);padding:16px}.query{flex:1;min-width:190px}.query input{width:100%}.list{overflow-y:auto;max-height:404px;scrollbar-color:#385364 var(--panel)}.list button{display:flex;flex-direction:column;border:0;background:transparent;text-align:left;border-left:3px solid transparent;width:100%;border-radius:0;margin:1px 0;gap:4px;overflow-wrap:anywhere;padding:10px 12px}.list button[aria-pressed=true]{border-color:var(--a);background:#203743;color:var(--a)}.list button:focus-visible{outline-offset:-2px}.list small{font-size:12px}.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:14px;margin-top:16px}.split h2{overflow-wrap:anywhere}.tag{padding:2px 8px;border:1px solid var(--grid);font-size:12px;border-radius:4px;display:inline-block;color:var(--a)}.cardgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:15px 0}.cardgrid strong{font-size:26px;display:block}.cardgrid p{font-size:14px}#file-info .row{gap:5px}.caption{margin-top:8px}button[disabled]{opacity:.44;cursor:default}
+@media(max-width:880px){main{padding:20px}.pair{grid-template-columns:1fr}.panel{padding:17px}.cardgrid{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}.list{max-height:200px}nav{gap:15px}nav button{font-size:15px}}
+@media(max-width:560px){main{padding:15px 13px}.panel{padding:14px}.cardgrid{grid-template-columns:1fr}nav{justify-content:space-between;gap:1px}nav button{font-size:14px}.title{margin:18px 0 10px}.title p,p{font-size:14px}.metric b{font-size:18px}.metrics{gap:5px}.metric span{font-size:12px}.metric em{margin-left:1px}header small{font-size:11px}.figure text{font-size:16px}td,th{padding:7px}h2{font-size:17px}.ctrl label{font-size:12px}.ctrl select{max-width:200px}header b{letter-spacing:1.5px}header{gap:4px}}
+</style></head><body><main>
+<header><b><svg viewBox="0 0 40 28" aria-hidden="true"><path fill="#55eac1" d="M0 26 21 2h9L9 26zm14 0L30 8l10 18H29l-2-5-4 5z"/></svg>AIRSHIFT</b><small>掠空　/　MAC　0.2.14　·　离线核验</small></header>
+<div class="title"><h1>飞行与导弹数据核验</h1><p>四机运行曲线已逐点对照原表。<strong>导弹追击与整机动力学仍由 Airshift 计算。</strong> 选择下方项目可查看证据和误差。</p></div>
+<nav aria-label="核验项目"><button data-tab="video">录像对照</button><button data-tab="ord">导弹追踪</button><button data-tab="speed">巡航实测</button><button data-tab="raw">逐项查表</button></nav>
+<section id="video"><div class="pair">
+<div class="panel"><div class="row"><h2>固定翼 · 操控采样</h2><select id="run" aria-label="选择操控动作"></select></div>
+<div class="row"><div class="legend" id="r-key"></div><label class="caption" style="margin:0"><input type="checkbox" id="errors"> 只看误差</label></div>
+<div id="r-metrics" class="metrics"></div><div id="r-chart" class="figure"></div>
+<div class="caption" id="r-desc"></div></div>
+<div class="panel side"><div class="eyebrow">F-45A　/　PC</div><h2>这张图能说明什么</h2><p>按录像中的输入时序重放，在同一时刻比较读数。拖动图下滑杆可逐点核对，勾选「只看误差」可放大差异。</p><p>航向与横滚使用角度。三个俯仰片段比较的是画面中的垂直位置，像素误差不能换算成俯仰角误差。</p><hr><h3>武直 · 横滚录像</h3><div id="rotor"></div><p>座舱看机体倾角，机外看相对镜头的倾角。两个统计量分开计算。</p><div class="note">这些录像参与过调校。误差只适用于列出的片段，无法证明所有动作都相同。</div></div>
+</div><details class="lens"><summary>逐段查看固定翼误差和采样量</summary><div id="r-all"></div></details></section>
+<section id="ord"><div class="ctrl"><label>挂载<select id="weapon"></select></label><label id="height-wrap">起始离地<select id="height"><option>22</option><option selected>55</option><option>105</option></select> 米</label><label id="move-wrap">动作<select id="move"></select></label></div><div class="pair">
+<div class="panel"><div class="row"><h2 id="m-title">模拟追击</h2><div class="legend" id="m-key"><span class="teal">固定翼</span><span class="amber">第一发</span><span style="color:#d8a4ff" id="round2">第二发</span></div></div><div id="m-info"></div><div id="m-chart" class="figure"></div><div id="m-stats"></div><p id="m-note"></p></div><div class="panel side" id="m-data"></div></div>
+<details class="lens"><summary>查看选中武器的原字段与未证实部分</summary><p>弹表距离、弹速和加速度按厘米制保存，下方保留交付数值。AngularAcc 的单位与消费方式未获确认。BulletDetectTimeout、LifeSpanOnLoseTarget 等字段也未直接当成销毁规则使用。</p><pre id="m-raw"></pre></details></section>
+<section id="speed"><div class="pair"><div class="panel"><div class="row"><h2>F-45A · 速度记录</h2><select id="test" aria-label="速度测试"></select></div><div id="s-metrics" class="metrics"></div><div id="s-chart" class="figure"></div><div class="caption">Airshift 试飞按 120 Hz 计算。图中每 0.1 秒取样，峰值、低值和末值按图中样本计算。</div></div>
+<div class="panel side"><div class="eyebrow">F-45A　/　FLIGHT 16</div><h2>速度限制从哪里来</h2><h3 class="teal">数据表</h3><p>巡航使用发动机转速与推力、升力、阻尼曲线。起落架实际支撑飞机时另用 OnGroundExtraDampingCurve。</p><hr><h3 class="amber">玩家观察</h3><p>稳定巡航时平飞减速约 250 km/h，俯仰时最低约 230，接地滑跑低于 225。全油门平飞 350，加力 450。</p><hr><h3>练习器处理</h3><p>根据姿态在两个空速边界间过渡。起降、悬停、转换或碰撞恢复时不强行补足巡航空速。空中飞行没有套用滑跑限制。</p></div>
+</div></section>
+<section id="raw"><div class="ctrl"><label>机型<select id="craft"></select></label><label>筛选<select id="role"></select></label><label class="query"><input type="search" id="find" placeholder="搜字段、来源或 Lift、Yaw、FPP" aria-label="搜索字段或来源"></label></div>
+<div class="split"><div class="panel"><div class="row"><h3 id="found"></h3><button id="clear">重置</button></div><div class="list" id="items"></div></div><div class="panel" id="file-info"></div></div>
+<details class="lens"><summary>如何核对这 512 项运行参数</summary><p>每架机分别计数，共有 259 条运行曲线、753 个节点和 253 个标量。曲线来自 Flight16、旋翼蓝图与共享曲线。标量中 108 项与本批原文件直接核对，85 项来自交接配置和设置换算，60 项来自练习器配置。</p><p>在临时表中单独扰动一个字段，比较同一输入下机身和镜头的记录。167 条曲线影响机身，73 条只影响镜头，19 条在本轮未观察到差异。部分字段只在特殊输入或接地才读取。没有差异不能证明它永久无效。</p><p>另列 25 条未接入的固定翼曲线和 1 条未接入的小鸟镜头曲线。小鸟本机阻尼优先于同名共享项。所有导出节点保留原始横纵值、插值代码和切线，坐标单位没有额外推断。</p></details></section>
+<footer>Airshift　/　curves.dat　SHA-256 <code id="digest"></code></footer>
+<noscript>此本地报告需要打开 JavaScript 才能显示数据。</noscript></main>
+<script>
+'use strict'
+const D=__AIRSHIFT_DATA__
+const el=id=>document.getElementById(id),set=(id,html)=>{el(id).innerHTML=html},val=id=>el(id).value
+const f=(x,n=2)=>Number(Number(x).toFixed(n)).toString()
+const a='#55eac1',b='#ffb866',c='#d8a4ff'
+const cells=rows=>rows.map(r=>'<div class="metric"><span>'+r[0]+'</span><b>'+r[1]+'</b><em>'+(r[2]||'')+'</em></div>').join('')
+const grid=(head,rows)=>'<div class="scroll"><table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+function options(id,values,fn){for(const [k,v] of Object.entries(values))el(id).add(new Option(v,k));el(id).onchange=fn}
+function label(x,y,text,anchor='middle'){return '<text text-anchor="'+anchor+'" x="'+x+'" y="'+y+'">'+text+'</text>'}
+function line(x,y,u,v,color='#304253',width=1){return '<path fill="none" stroke="'+color+'" stroke-width="'+width+'" d="M'+x+' '+y+'L'+u+' '+v+'"/>'}
+function dot(x,y,color,r=4){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'"/>'}
+function pl(points,color,width=2.5,dash=''){return '<polyline fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+dash+'" points="'+points.map(p=>p[0]+','+p[1]).join(' ')+'"/>'}
+function svg(inner,h=290,w=640){return '<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true">'+inner+'</svg>'}
+function frame(id,total,start,renderer){
+ const host=el(id)
+ host.innerHTML='<div></div><input aria-label="逐点查看" type="range" min="0" max="'+(total-1)+'" step="1" value="'+start+'"><output aria-live="polite"></output>'
+ const slider=host.querySelector('input')
+ function draw(){const [v,t]=renderer(+slider.value);host.firstChild.innerHTML=v;host.lastChild.innerHTML=t}
+ slider.oninput=draw;draw()
+}
+const runs={turn:'D · 航向变化',roll:'Q · 横滚',reversal:'俯仰 · 反向',push:'俯仰 · 推杆','pull-release':'俯仰 · 拉杆后松开'}
+const tests={slow:'持续减速',full:'全油门与加力',idle:'松开油门',loop:'内回环',outside_loop:'外回环',ground_roll:'滑跑到停止',takeoff:'滑跑到离地',convert:'巡航和悬停转换'}
+function scores(k){const q=D.runs[k],diff=q.map(p=>Math.abs(p[1]-p[2]));return [q.length,diff.reduce((s,v)=>s+v,0)/diff.length,Math.max(...diff)]}
+function timeplot(id,rows,dual,unit){
+ const diff=dual&&el('errors').checked,source=rows
+ if(diff)rows=source.map(p=>[p[0],0,p[2]-p[1]])
+ const xs=rows.map(r=>r[0]),ys=rows.flatMap(r=>dual?[r[1],r[2]]:[r[1]])
+ const l=64,r=612,t=21,u=246,min=Math.min(...ys),max=Math.max(...ys),slack=Math.max(.01,(max-min)*.08)
+ const width=xs.at(-1)-xs[0]||1
+ const x=v=>l+(v-xs[0])*(r-l)/width,y=v=>u-(v-min+slack)*(u-t)/(max-min+2*slack)
+ let base=''
+ for(let j=0;j<=4;++j){
+  const yy=y(min+(max-min)*j/4)
+  if(j===0||max!==min)base+=line(l,yy,r,yy)+label(l-10,yy+4,f(min+(max-min)*j/4,1),'end')
+  const xx=l+(r-l)*j/4
+  base+=label(xx,u+27,f(xs[0]+width*j/4,2)+'s')
+ }
+ if(dual)base+=pl(rows.map(p=>[x(p[0]),y(p[1])]),b,1.6,'4 4')
+ base+=pl(rows.map(p=>[x(p[0]),y(p[dual?2:1])]),a,2.4)
+ if(dual&&!diff)for(const p of rows)base+=dot(x(p[0]),y(p[1]),b,3)
+ frame(id,rows.length,dual?Math.floor(rows.length/2):rows.length-1,i=>{
+  const p=source[i],xx=x(p[0]),sim=p[dual?2:1]
+  const cursor=line(xx,t,xx,u,'#8294a3')+dot(xx,y(diff?sim-p[1]:sim),a,5)+(dual&&!diff?dot(xx,y(p[1]),b,3.5):'')
+  let note='<strong>'+p[0].toFixed(2)+' s</strong>　'
+  if(dual)note+='<span class="amber">录像 '+f(p[1])+unit+'</span>　'
+  note+='<span class="teal">模拟 '+f(sim)+unit+'</span>'
+  if(dual)note+='　差值 '+f(sim-p[1],3)+unit
+  if(!dual&&['ground_roll','takeoff'].includes(val('test')))note+=p[2]?'　机轮支撑':'　未接地'
+  return [svg(base+cursor),note]
+ })
+}
+function video(){
+ const k=val('run'),unit=['turn','roll'].includes(k)?'°':' px'
+ const [n,avg,peak]=scores(k)
+ set('r-metrics',cells([['采样点',n],['平均绝对误差',avg.toFixed(3),unit],['最大绝对误差',peak.toFixed(3),unit]]))
+ timeplot('r-chart',D.runs[k],true,unit)
+ set('r-key',el('errors').checked?'<span class="teal">模拟减录像</span><span class="amber">零误差</span>':'<span class="amber">录像采样</span><span class="teal">Airshift 模拟</span>')
+ set('r-desc',el('errors').checked?'正值表示模拟读数偏高，负值表示偏低。纵轴单位为 '+(unit==='°'?'度':'像素')+'。':unit==='°'?'横轴为动作开始后的秒数，纵轴为角度。连线只用于辨认采样点。':'横轴为原片时间，纵轴为画面 Y 像素值，按数值向上作图。')
+}
+function speed(){
+ const d=D.speed[val('test')], ys=d.map(p=>p[1])
+ set('s-metrics',cells([['最低',f(Math.min(...ys),2),'km/h'],['最高',f(Math.max(...ys),2),'km/h'],['末值',f(ys.at(-1),2),'km/h']]))
+ timeplot('s-chart',d,false,' km/h')
+}
+const moves={turn:'压坡拉转',straight:'平飞',bank:'保持坡度',power:'加力',flare:'热诱'}
+function timeline(data){
+ const steps=Array.from(new Set(data.map(o=>o[0])))
+ const jets=new Map(),shots=new Map()
+ for(const q of data){
+  jets.set(q[0],q.slice(1,4))
+  if(q[4]===0)continue
+  if(!shots.has(q[4]))shots.set(q[4],[])
+  shots.get(q[4]).push(q)
+ }
+ if(!shots.size){set('m-chart','<div class="note">本组未发射。目标位于近地隐匿高度内，当前武器没有忽略近地的标记。</div>');return}
+ const jet=Array.from(jets.values()),axis=el('plane').value==='top'?[0,1]:[1,2]
+ const pts=jet.concat(data.map(q=>q.slice(5,8)))
+ const ext=j=>[Math.min(...pts.map(q=>q[j])),Math.max(...pts.map(q=>q[j]))]
+ const [x0,x1]=ext(axis[0]),[y0,y1]=ext(axis[1])
+ const scale=Math.min(525/Math.max(1,x1-x0),243/Math.max(1,y1-y0))
+ const xy=p=>[327+(p[axis[0]]-(x0+x1)/2)*scale,151-(p[axis[1]]-(y0+y1)/2)*scale]
+ const size=([1,2,5,10,25,50,100,200,500,1000,2000].filter(x=>x*scale<135)).at(-1)||1
+ let guide=''
+ for(let j=0;j<11;j++)guide+=line(20+j*60,12,20+j*60,290,'#20323f')
+ for(let j=0;j<6;j++)guide+=line(20,12+j*55,620,12+j*55,'#20323f')
+ guide+=pl(jet.map(xy),'#38796b',1.5,'4 5')
+ for(const v of shots.values())guide+=pl(v.map(q=>xy(q.slice(5,8))),'#827060',1.5,'4 5')
+ guide+=line(24,310,24+size*scale,310,'#a7bfcf',2)+label(33+size*scale,314,size+' m','start')
+ const status=n=>n&8?'命中':n&16?'航程结束':n&32?'碰撞':n&2?'已脱锁':n&4?'已飞过或甩开':n&1?'告警中':'未告警'
+ frame('m-chart',steps.length,steps.length-1,i=>{
+  const frame=steps[i],p=jets.get(frame),jpath=jet.slice(0,i+1).map(xy)
+  let view=guide+pl(jpath,a)+dot(...xy(p),a,5.8)
+  let out='<strong>'+f(frame/120,3)+' s</strong>　高度 '+f(p[2],1)+' m'
+  let j=0
+  for(const v of shots.values()){
+   const color=j===0?b:c
+   j++
+   const trail=v.filter(q=>q[0]<=frame)
+   if(!trail.length)continue
+   const last=trail.at(-1)
+   view+=pl(trail.map(q=>xy(q.slice(5,8))),color)+dot(...xy(last.slice(5,8)),color,5)
+   out+='　<span style="color:'+color+'">第 '+j+' 发　'+status(last[9])+' · '+f(last[8],1)+' m</span>'
+  }
+  return [svg(view,324),out]
+ })
+}
+function missile(){
+ const id=val('weapon'),w=D.weapons[id],r=w.row,radar=!!r.Projectile
+ const key=[w.key,val('height'),val('move')].join('/')
+ const detail=r.AngularAccMap
+ const explanation=radar?(id==='JetRadar'?'弹体蓝图单列 300 m，优先于制导表里的 400 m。':'弹体蓝图未单列距离，练习器暂用制导表的 400 m。')+' 两类雷达都免预锁。弹体延迟 '+f(r.Projectile.DelayToLockTarget,2)+' 秒后尝试捕获，角度字段为 '+r.Projectile.MaxLockAngle+'°。':id==='Javelin'?'练习器要求有效镭射指示，基础锁距叠加 150 m。':id==='LaserAT4'?'练习器要求先有镭射指示。400 m 为武器表锁距，指示器的距离单独判定。':'表内锁距指基础字段。实际能否新锁还要看地形遮挡、目标高度、保护状态和当前设置。'
+ const meter=n=>f(r[n]/100,3)+' m'
+ set('m-data','<div class="eyebrow">导出字段　/　'+r.RecId+' · '+r.BulletId+'</div><h2>'+w.name+'</h2>'+grid(['基础字段','数值'],[
+ ['探测距离',meter('MaxDetectDistance')],[radar?'制导表锁距':'基础锁距',meter('MaxLockDistance')],['飞行路程上限',meter('MaxDistance')],
+ ['初速 → 上限',r.InitSpeedFor1P/100+' → '+r.MaxSpeed/100+' m/s'],['发动机延迟',f(r.EngineDelayTime,3)+' s'],['加速度',f(r.EngineAcc/100)+' m/s²'],
+ ['AngularAcc',r.AngularAcc],['固定翼覆盖值',detail['1301007']??'沿用基础值'],['运直覆盖值',detail['1301008']??'沿用基础值'],['忽略近地状态',r.IsIgnoreLowHeightState?'是':'否']])+'<p>'+explanation+'</p><div class="note">转向字段的单位与计算顺序未确认。当前模拟把它当作角速度上限，提前量和脱锁均含估算。</div>')
+ el('m-raw').textContent=JSON.stringify(r,null,2)
+ for(const id of ['height-wrap','move-wrap','m-key'])el(id).style.display=w.key?'flex':'none'
+ el('round2').style.display=id==='AAPair'?'inline':'none'
+ if(!w.key){
+  set('m-title',w.name+' · 对地挂载')
+  set('m-info','<p>这一页只有该机型的原表数据。本轮固定翼来袭测试没有覆盖玩家向地面发射的轨迹。</p>')
+  set('m-chart','');set('m-stats','')
+  set('m-note','小鸟、武直和固定翼使用不同的武器记录。切换挂载可查看对应的武器与弹体编号。')
+  return
+ }
+ set('m-title','模拟追击 · '+w.name)
+ const prev=el('plane')?.value||'top'
+ set('m-info','<div class="row"><small>单组轨迹　·　虚线为全程　·　滑动看时间</small><select id="plane" aria-label="轨迹视角"><option value="top">俯视 XY</option><option value="side">侧视 YZ</option></select></div>')
+ el('plane').value=prev
+ el('plane').onchange=()=>timeline(D.traces[key])
+ timeline(D.traces[key])
+ const [n,l,warn,first,count,hits,hurt]=D.stats[key]
+ set('m-stats','<hr><h3>同高度与动作的 '+n+' 组试飞</h3><div class="metrics">'+cells([['发射组数',l+' / '+n],['受伤组数',hurt+' / '+n],['命中弹数',hits+' / '+count]])+'</div>')
+ set('m-note','图中是一条横向相距 300 m、初速 350 km/h、航向 90° 的样本。40 组统计覆盖不同距离、速度与航向。测试直接请求发射以隔离飞行阶段，未计入实战读条。')
+}
+const craft={all:'全部机型',jet:'F-45A 固定翼',scout:'小鸟',heavy:'武直',transport:'运直'}
+const effect={body:'影响机身',camera_only:'只影响镜头',unchanged:'未见差异',flag:'开关项',excluded:'未接入'}
+const roles={curve:'运行曲线',all:'全部运行参数',scalar:'运行标量',...effect,unused:'未读取',practice:'练习器配置'}
+const reads={standard:'常规输入',optional:'其他输入',contact:'接地时',spawn:'出生时',preparation:'加载时',no_call:'未读取',excluded:'未接入'}
+function detail(k){
+ const [frame,name,source,role,phase,hit,v,path]=D.fields[k]
+ const curve=Array.isArray(v)
+ const raw=['Flight16/F45A','Flight16/camera','rotor64','BlackHawk/shared'].includes(source)
+ let txt='<div class="row"><span class="tag">'+craft[frame]+'</span><small>'+effect[role]+'</small></div><h2 class="mono">'+name+'</h2><p class="mono">'+source+(path?'　/　'+path:'')+'</p>'
+ txt+='<div class="note">'+(role==='excluded'?'原表保留了此项，本版没有装入运行表。':raw?'已对回原始字段或节点。单位、调用顺序和整机效果仍需另行验证。':source.startsWith('Practice')?'这是练习器的机能配置，不能当作原游戏常量。':'交接配置或设置比值，未按原客户端的执行过程验证。')+'</div>'
+ if(role!=='excluded')txt+='<p>测试场景　<strong>'+reads[phase]+'</strong>　取值次数　<strong>'+hit.toLocaleString()+'</strong></p>'
+ if(curve){
+  const vX=v.map(p=>p[0]),vY=v.map(p=>p[1])
+  const minX=Math.min(...vX),maxX=Math.max(...vX),minY=Math.min(...vY),maxY=Math.max(...vY)
+  const xx=q=>maxX===minX?334:92+520*(q-minX)/(maxX-minX),yy=q=>maxY===minY?90:156-128*(q-minY)/(maxY-minY)
+  const strip=v.map(p=>[xx(p[0]),yy(p[1])])
+  let axis=line(92,28,92,156)+line(92,156,612,156)
+  for(const q of new Set([minY,maxY]))axis+=line(92,yy(q),612,yy(q))+label(79,yy(q)+5,f(q,4),'end')
+  for(const q of new Set([minX,maxX]))axis+=label(xx(q),184,f(q,3),'middle')
+  txt+='<div class="figure">'+svg(axis+pl(strip,a,1.6,'4 5')+strip.map(([x,y])=>dot(x,y,a,5)).join(''),195)+'</div><small>仅显示节点和连线，未推断原客户端的插值过程。</small>'
+  txt+='<p>'+v.length+' 个节点　·　原表数值，可横向滚动</p>'+grid(['输入','输出','插值码','到达切线','离开切线'],v)
+ }else txt+='<p>运行值</p><h2 class="mono teal">'+v+'</h2>'
+ set('file-info',txt)
+ for(const b of el('items').children)b.setAttribute('aria-pressed',b.dataset.index===String(k))
+}
+function filter(){
+ const cf=val('craft'),role=val('role'),query=val('find').toLowerCase().trim()
+ const list=[]
+ D.fields.forEach(([frame,k,src,e,phase,n,value,path],i)=>{
+  if((cf!=='all'&&cf!==frame)||!(k+' '+src+' '+path+' '+craft[frame]).toLowerCase().includes(query))return
+  if(e==='excluded'?role!=='excluded':!(role==='all'||role===e||role===(Array.isArray(value)?'curve':'scalar')||role==='unused'&&phase==='no_call'||role==='practice'&&src.startsWith('Practice')))return
+  list.push([i,frame,k,src,e])
+ })
+ set('found',list.length+' 项　·　'+roles[role])
+ set('items',list.map(([i,m,k,s,e])=>'<button data-index="'+i+'"><span class="mono">'+k+'</span><small>'+craft[m]+'　/　'+effect[e]+'</small></button>').join(''))
+ el('items').scrollTop=0
+ if(list.length)detail(list[0][0])
+ else set('file-info','<h2>没有匹配项</h2><p>可切换机型或选择「未接入」，查看未选用的原表曲线。</p>')
+}
+el('items').onclick=e=>{const entry=e.target.closest('button');if(entry)detail(+entry.dataset.index)}
+el('clear').onclick=()=>{el('find').value='';el('role').value='curve';el('craft').value='all';filter()}
+el('find').oninput=filter
+options('craft',craft,filter);options('role',roles,filter)
+el('errors').onchange=video;options('run',runs,video);options('test',tests,speed)
+options('weapon',Object.fromEntries(Object.entries(D.weapons).map(([k,v])=>[k,v.name])),missile)
+options('move',moves,missile);el('height').onchange=missile
+set('r-all',grid(['动作','采样点','平均绝对误差','峰值'],Object.keys(runs).map(k=>{
+ const [n,avg,peak]=scores(k),unit=['turn','roll'].includes(k)?'°':' px'
+ return [runs[k],n,avg.toFixed(3)+unit,peak.toFixed(3)+unit]
+})))
+set('rotor',grid(['观测位置','点数','平均绝对误差'],D.rotor.map(q=>[q.variant==='cockpit'?'座舱':'机外',q.n,(+q.mae).toFixed(3)+'°'])))
+el('digest').textContent=D.hash
+function tab(k){
+ for(const node of document.querySelectorAll('nav button'))node.setAttribute('aria-pressed',node.dataset.tab===k)
+ for(const node of document.querySelectorAll('section'))node.classList.toggle('show',node.id===k)
+}
+for(const node of document.querySelectorAll('nav button'))node.onclick=()=>tab(node.dataset.tab)
+tab('video');video();speed();missile();filter()
+</script></body></html>

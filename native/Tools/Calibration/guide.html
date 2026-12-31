@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>掠空 AIRSHIFT · 专项训练手册</title>
+<style>
+:root{--bg:#08111b;--panel:#101e2b;--hair:#293b49;--muted:#a6bbc6;--ink:#edf6fb;--aqua:#5bf7d2;--mint:#a7fda8;--warm:#ffc269;--sky:#83c5f6;--wash:#122e31;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1100px 640px at 38% -200px,#173548,transparent),var(--bg);color:var(--ink);font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;min-height:100vh}
+button,input{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{background:#172938;border:1px solid transparent;border-radius:3px;min-height:37px;line-height:1.3;padding:6px 12px;font-weight:570}
+button:hover{background:#213949;color:white}
+button[aria-pressed=true]{color:var(--aqua);background:#123c3c;border-color:#36bda7;box-shadow:inset 0 -2px var(--aqua)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:3px}
+button:disabled{color:#7d939f;cursor:default}
+svg{display:block;max-width:100%;overflow:visible}
+img{display:block;max-width:100%}
+h1,h2,h3,p{margin:0;line-height:1.4}
+h1{font-size:20px;letter-spacing:.05em}
+h2{font-size:21px;letter-spacing:.015em}
+h3{font-size:16px}
+p{line-height:1.7}
+p+p{margin-top:6px}
+b{font-weight:650}
+em{font-style:normal;color:var(--aqua)}
+strong{font-weight:650}
+kbd{display:inline-block;padding:.15em .48em;min-width:1.72em;border:1px solid #3b5263;border-bottom-width:2px;border-radius:3px;background:#203341;text-align:center;color:var(--ink);font-family:inherit;font-size:.93em;font-weight:600;line-height:1.3;white-space:nowrap}
+small,.small{font-size:13px}
+.muted,small{color:var(--muted)}
+.aqua{color:var(--aqua)}
+.warm{color:var(--warm)}
+.sky{color:var(--sky)}
+.mint{color:var(--mint)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.nonbreak{white-space:nowrap}
+.stack,.stack-sm,.spread,.line,.tagline,.facts,.keys{display:flex;gap:16px}
+.stack,.stack-sm{flex-direction:column}
+.stack-sm{gap:10px}
+.line,.spread,.tagline,.keys{align-items:center;gap:10px;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.tagline{font:600 12px/1.4 var(--mono);letter-spacing:.105em;color:var(--aqua)}
+.keys{gap:6px 14px;color:var(--muted);font-size:14px}
+.keys span{white-space:nowrap}
+.keys kbd{margin-right:5px}
+.wrap{max-width:1256px;width:94%;margin-inline:auto}
+header{padding:23px 0 0}
+.brand{display:flex;align-items:center;gap:13px}
+.brand b{font-size:22px;letter-spacing:-.04em;font-weight:850}
+.brand span{padding-right:18px;border-right:1px solid #516674;margin-right:6px;font-size:15px;color:#bfd0db}
+.version{font:13px var(--mono);letter-spacing:.08em}
+.sources{color:var(--aqua);background:transparent;border-color:#305462;display:flex;gap:7px;align-items:center;font-size:14px}
+nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin:19px 0 22px;border-block:1px solid var(--hair);background:#0b1721cf}
+nav button{padding:14px 4px;border:0;background:transparent;font-size:16px;letter-spacing:.02em;color:#b4c7d3;display:flex;align-items:center;gap:11px;justify-content:center;border-radius:0}
+nav button[aria-selected=true]{color:var(--aqua);background:linear-gradient(0deg,#19413f,#112530);box-shadow:inset 0 -3px var(--aqua)}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:19px;align-items:start}
+.layout>*,.line>*,.stack>*,.stack-sm>*,.seg>*,.split>*{min-width:0}
+.panel{background:linear-gradient(140deg,#132434 0%,var(--panel) 70%);border:1px solid var(--hair);border-radius:6px;padding:21px 23px;position:relative}
+.panel h2{display:flex;align-items:center;gap:11px}
+.panel h2:before{content:"";width:4px;height:.87em;background:var(--aqua);box-shadow:4px 0 0 -1px #408f86}
+.hero{padding:0;overflow:hidden}
+.poster{height:clamp(172px,17vw,236px);position:relative;display:flex;align-items:end;padding:22px 24px;background:#101f2f;isolation:isolate}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.poster:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#03131a0a 13%,#06101b22 49%,#081522dc 90%,#101f2eee),linear-gradient(58deg,#0d192ab3,transparent 53%)}
+.poster h2{font-size:32px;letter-spacing:.04em;line-height:1.25;display:block}
+.poster h2:before{display:none}
+.poster .tagline{position:absolute;top:16px;left:20px;background:#071724cf;padding:6px 9px;letter-spacing:.07em}
+.poster p{margin-top:5px;font-size:15px;line-height:1.6;color:#dceaf5;text-shadow:0 1px 3px #071420}
+.pad{padding:16px 23px 21px}
+.rule{height:1px;background:var(--hair)}
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:13px;background:#16353a;border:1px solid #245350;border-radius:3px;padding:3px 8px;color:var(--aqua)}
+.flag:before{content:"";height:6px;width:6px;background:currentColor;transform:rotate(45deg)}
+.flag.fit{color:var(--sky);background:#142e46;border-color:#304a62}
+.flag.gap{color:var(--warm);background:#342c24;border-color:#645037}
+.seg{display:grid;gap:6px;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));font-size:14px}
+.seg button{padding:7px 4px}
+.deck{grid-template-columns:repeat(3,minmax(0,1fr));display:grid;gap:8px}
+.deck button{padding:3px 4px 9px;overflow:hidden}
+.deck img{margin:auto;width:100%;max-height:85px;object-fit:contain}
+.deck b{display:block;font-size:14px;letter-spacing:.02em;line-height:1.4}
+.deck.air{grid-template-columns:repeat(4,minmax(0,1fr))}
+.deck.air img{width:100%;max-height:62px}
+.deck.air b{font-size:13px}
+.facts{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:5px}
+.fact{padding:9px 10px 10px;border-left:2px solid #345460;background:#0b1926}
+.fact small{display:block;font-size:13px}
+.fact b{font-size:20px}
+.fact i{font-style:normal;font-size:13px;margin-left:5px;color:#b8cbd8}
+.note{padding:12px 15px;background:#0d1926;border-left:2px solid #3b676e;font-size:14px;color:#c3d4df;line-height:1.7}
+.note b{color:var(--ink)}
+.note.warn{border-color:var(--warm);background:#282724;color:#f3d7ab}
+.hint{font-size:14px;color:var(--muted)}
+.next{display:inline-flex;gap:10px;align-items:center;justify-content:center;background:transparent;border-color:#355960;color:var(--aqua);font-size:14px}
+.sample{display:grid;grid-template-columns:minmax(110px,1fr) 1.22fr 72px 67px;align-items:center;gap:6px 11px;min-height:34px}
+.sample>:nth-child(4n),.sample>:nth-child(4n-1){text-align:right}
+.sample .unit{font:13px var(--mono);color:#c2dbed}
+.sample strong{font-size:14px}
+.bar{display:block;flex:1;position:relative;height:8px;background:#213746}
+.bar i{height:100%;display:block;background:var(--aqua);border-right:2px solid #d0fffd}
+.bar.sky i{background:var(--sky)}
+.track{display:flex;gap:12px;align-items:center}
+.track input{flex:1;min-width:0;width:100%;height:22px;accent-color:var(--aqua);margin:0}
+.track button{padding:4px;min-width:33px;min-height:33px}
+.plot{width:100%;display:block;overflow:hidden;background:linear-gradient(150deg,#0a1623,#0b1b29);border:1px solid #20384b;border-radius:3px}
+.plot text{fill:#a7c3d0;font:15px var(--mono)}
+.plot text.bold{fill:var(--ink);font:600 15px system-ui,sans-serif}
+.plot .hit{cursor:pointer}
+.gridline{fill:none;stroke:#264250;stroke-width:1}
+.chartmark{fill:var(--aqua);stroke:#0c1b29;stroke-width:2}
+.marker{fill:var(--warm);stroke:var(--bg);stroke-width:2.2}
+.legend{font-size:13px;color:var(--muted);gap:5px 17px}
+.legend span:before{content:"";display:inline-block;width:.75em;height:.55em;background:currentColor;margin-right:6px}
+footer{margin-block:22px 30px;border-top:1px solid var(--hair);padding-top:16px}
+footer .keys{gap:8px 15px;font-size:13px}
+footer small{font-size:13px}
+dialog{width:min(580px,94vw);color:var(--ink);background:#101f2e;border:1px solid #486a7e;border-top:2px solid var(--aqua);border-radius:5px;padding:25px}
+dialog::backdrop{background:#030a12c9}
+dialog h2{font-size:24px}
+dialog p{font-size:14px;color:#cbdae2}
+dialog .stack-sm{align-items:start}
+dialog[open]{max-height:88vh;overflow:auto}
+@media(max-width:1030px){
+  nav button{font-size:14px;gap:6px}
+  #tab6 svg{display:none}
+  .seg:has([data-key=family]){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .seg:has([data-key=move]) button{padding-inline:1px;font-size:13px}
+
+  .panel{padding:17px}.hero{padding:0}.pad{padding:15px 17px 18px}.poster{padding:17px}
+  .poster h2{font-size:28px}.layout{gap:14px}.stack{gap:14px}.sample{grid-template-columns:113px 1fr 63px 58px;gap:7px}
+  .fact{padding:9px 7px}.fact b{font-size:18px}
+  .deck button{padding-inline:3px}.deck.air b{font-size:12px}
+}
+@media(max-width:880px){
+  .wrap{width:min(94%,660px)}.layout{grid-template-columns:1fr}.poster{height:clamp(182px,35vw,250px)}
+  nav button{font-size:14px;gap:6px}nav button svg{display:none}
+  .brand b{font-size:20px}.brand span{display:none}h1{font-size:17px}
+  .deck.air b{font-size:14px}.panel h2{font-size:19px}.poster h2{font-size:28px}
+}
+@media(max-width:600px){
+  #tab6{grid-column:1 / -1}
+
+  body{font-size:14px}.wrap{width:calc(100% - 24px)}header{padding-top:14px}.brand{gap:7px}.brand svg{width:28px}
+  .version{display:none}.brand b{font-size:17px}h1{font-size:16px;letter-spacing:0}
+  .sources{min-height:33px;padding:4px 9px;font-size:13px}.sources svg{display:none}
+  nav{grid-template-columns:repeat(3,minmax(0,1fr));margin:13px 0 14px}nav button{padding:11px 2px;gap:4px;font-size:14px}
+  nav button svg{display:block;width:17px;height:17px}
+  .panel{padding:15px}.hero{padding:0}.poster{height:183px;padding:15px}.poster h2{font-size:25px}.poster p{font-size:14px}
+  .poster .tagline{top:12px;left:12px;font-size:11px}.pad{padding:13px 15px 17px}
+  .stack{gap:13px}.sample{grid-template-columns:108px 1fr 55px 53px;gap:6px}.sample strong,.sample small{font-size:13px}.sample .unit{font-size:12px}
+  .fact b{font-size:17px}.fact i{font-size:12px;margin-left:3px}.fact small{font-size:12px}
+  .seg button{font-size:13px}.deck.air b{font-size:12px}.deck.air{gap:4px}
+  .keys{gap:6px 12px;font-size:13px}.deck b{font-size:13px}
+  .next{font-size:13px}.note{padding:10px 12px}.hint,.note{font-size:13px}
+  dialog{padding:16px}.deck{gap:5px}.flag{font-size:12px}
+}
+@media(max-width:375px){
+  .wrap{width:calc(100% - 18px)}.brand{gap:5px}.brand svg{width:22px}.brand b{font-size:15px}
+  .brand h1{font-size:14px}.sources{font-size:12px;padding:3px 6px}.panel{padding:11px}.hero{padding:0}
+  .sample{grid-template-columns:100px 1fr 52px 48px;gap:4px}.sample .unit{font-size:11px}
+  .fact b{font-size:16px}.fact{padding-inline:5px}.fact i{font-size:11px}.deck.air b{font-size:11px}
+  .deck b,.seg button{font-size:12px}nav button{font-size:13px}nav button svg{display:none}
+  .spread{gap:6px}.poster{padding:11px}.pad{padding:12px}dialog{padding:12px}
+}
+@media(min-width:881px){
+  header{padding-top:18px}nav{margin:15px 0 17px}nav button{padding-block:12px}
+  .layout .stack{gap:13px}.layout section.stack{gap:13px}
+  .poster{height:clamp(172px,16vw,215px)}
+  .panel:not(.hero){padding-block:18px}.layout .pad{padding-block:14px}
+  #gearPlot .plot,#anglePlot .plot{max-width:520px;align-self:center}
+  .sample{row-gap:4px}
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="spread">
+    <div class="brand">
+      <svg width="41" height="28" viewBox="0 0 44 28" fill="none" stroke="#5bf7d2" aria-hidden="true">
+        <path d="M2 18 22 3 42 18" stroke-width="3.3"/><path d="M9 21 22 11 35 21" stroke-width="2.5"/><path d="M16 24 22 19 28 24" stroke-width="1.8"/>
+      </svg>
+      <b>AIRSHIFT</b><span>掠空</span><h1>专项训练手册</h1>
+    </div>
+    <div class="line">
+      <span class="version muted">0.2.8</span>
+      <button class="sources" id="source" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="8.4" stroke-width="1.5"/><path d="M10 9v6M10 5v2" stroke-width="2"/></svg>数据依据</button>
+    </div>
+  </div>
+  <nav role="tablist" aria-label="训练项目" id="tabs"></nav>
+</header>
+<main class="wrap" id="content" role="tabpanel" tabindex="0">
+  <noscript>请用支持 JavaScript 的浏览器打开本地手册。</noscript>
+</main>
+<footer class="wrap stack-sm">
+  <div class="spread">
+    <div class="keys">
+      <span><kbd>5</kbd>专项训练</span><span><kbd>4</kbd>趣味挑战</span><span><kbd>← →</kbd>切换玩法</span><span><kbd>↑ ↓</kbd>切换机型</span><span><kbd>Q E</kbd>调整难度</span>
+      <span><kbd>Enter</kbd>开始</span>
+    </div>
+    <small>此处列出默认键位，改键后按 <kbd>F1</kbd> 查看当前方案。</small>
+  </div>
+  <div class="spread small muted">
+    <span>战报　<kbd>F5</kbd> 回放　<kbd>Enter</kbd> 再练　<kbd>Esc</kbd> 返回机库</span>
+    <span class="version">AIRSHIFT　/　FROST BAY　·　0.2.8</span>
+  </div>
+</footer>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <div class="stack">
+    <div class="spread"><h2 id="aboutTitle">这些数据从哪里来？</h2><button id="close" autofocus>关闭</button></div>
+    <div class="stack-sm"><span class="flag">表值已核对</span>
+      <p>六组武器参数和防空车档位、车轴转角、炮管限位来自本地数据子集。伤害按训练器血量换算。行程指弹体累计飞行距离，和探测、锁定距离分开计算。</p>
+    </div>
+    <div class="stack-sm"><span class="flag">训练器实测</span>
+      <p id="total"></p><p>时间从入场算起。自制图的对地与空投拦截都在 30 和 144 Hz 下回放验证。攀升按 120 Hz 模拟步进核对，另测 6 次落地后的防空车拦截。穿环和拦截由测试程序输入操纵指令，成绩只对应所选场景。</p>
+    </div>
+    <div class="stack-sm"><span class="flag fit">练习设定与拟合</span>
+      <p>进近与规避、血量选择、辅助瞄准和路线难度由本训练器定义。车速单位、扭力、阻力、倒车上限及坡面响应为拟合值。武直决策图单独设定双方血量。</p>
+    </div>
+    <div class="stack-sm"><span class="flag gap">仍缺独立数据</span>
+      <p>雷达弹末段捕获距离沿用 400 m，弹体独立值待核。防空导弹的 1.2 秒和 12° 是练习设定。页面只介绍掠空 0.2.8，所有图像和数据随文件保存。</p>
+    </div>
+  </div>
+</dialog>
+<script id="record" type="application/json">__GUIDE_DATA__</script>
+<script id="art" type="application/json">__GUIDE_ART__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const D=JSON.parse($('record').textContent),art=JSON.parse($('art').textContent);
+const pages=['对地打击','摘车练习','AA 练习','穿环路线','防空车驾驶','武器对照','导弹追击'];
+const glyphs=[
+  'M12 1v6m0 10v6M1 12h6m10 0h6M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M10 12h4m-2-2v4',
+  'M2 10a10 8.5 0 0 1 20 0H2Zm5 0c0-5 3-8 5-8s5 3 5 8m-14 0 6 8m12-8-6 8m-4-8 .5 8m-4 0h9v4h-9z',
+  'M4 11h16l2 6H2l2-6Zm4 0V8h7v3m-1-3 7-6m-11 6 7-6M4 19v2h4v-2m8 0v2h4v-2',
+  'M7 3C0 3 0 21 7 21S14 3 7 3ZM7 12l14-6m0 0-4-.8m4 .8-1.8 3.5M16 13c.7 3 4.4 4.8 5-1',
+  'M12 22a10 10 0 1 1 0-20 10 10 0 1 1 0 20m0-7a3 3 0 1 1 0-6 3 3 0 1 1 0 6M2 10l7 1m6 0 7-1m-10 5v7',
+  'M4 15 15 4l6-1-1 6L9 20v-4l-5-1Zm4-4H3L1 13l4 2m8 1v5l-2 2-2-4M2 21l3-3m11-14 4 4',
+  'M2 19c8 0 4-14 14-14h5m-4-4 4 4-4 4M3 4l6 5m6 6 7 6m-5 0h5v-5'
+];
+const S={page:0,vehicle:5,speed:0,island:1,band:0,incline:15,site:0,fall:8.25,duel:1,branch:0,lead:1,study:0,gun:1,weave:1,path:110,route:0,grade:1,craft:0,gate:1,km:25,shift:0,az:90,tick:120,weapon:0,metres:450,family:2,move:2,height:0,position:32,rate:1};
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const fix=(n,p=2)=>{const k=10**p;return (Math.sign(n)*Math.round(Math.abs(n)*k+1e-8)/k).toFixed(p)};
+const pad=v=>String(v).padStart(2,'0');
+const clock=t=>Math.floor(t/60)+':'+pad(Math.floor(t%60));
+const picture=(n,label='')=>`<img src="${art[n]}" alt="${label}" decoding="async">`;
+const pathFor=pts=>pts.map(([x,y],i)=>(i?'L':'M')+fix(x)+' '+fix(y)).join('');
+const label=(x,y,msg,align='start',cls='')=>`<text x="${x}" y="${y}" text-anchor="${align}" class="${cls}">${msg}</text>`;
+function plot(w,h,contents,title){
+  return `<svg class="plot" role="img" aria-label="${title}" viewBox="0 0 ${w} ${h}">${contents}</svg>`;
+}
+function seg(key,labels,name,cols=labels.length){
+  return `<div role="group" aria-label="${name}" class="seg" style="--n:${cols}">${labels.map((v,i)=>`<button data-key="${key}" data-val="${i}" aria-pressed="${S[key]===i}">${v}</button>`).join('')}</div>`;
+}
+function deck(air=false){
+  const key=air?'craft':'vehicle',names=air?D.craft:D.units;
+  return `<div class="deck${air?' air':''}" role="group" aria-label="${air?'选择穿环机型':'选择靶车'}">${names.map((name,i)=>
+    `<button data-key="${key}" data-val="${i}" aria-pressed="${S[key]===i}" aria-label="${name}">${picture(air?i:15+i)}<b>${air?name:name.split(' ').pop()}</b></button>`).join('')}</div>`;
+}
+function facts(items,cols=items.length){
+  return `<div class="facts" style="--cols:${cols}">${items.map(([name,v,u='',cls=''])=>
+    `<div class="fact"><small>${name}</small><b class="${cls}">${v}</b>${u?`<i>${u}</i>`:''}</div>`).join('')}</div>`;
+}
+const badge=(s='训练器实测',cls='')=>`<span class="flag ${cls}">${s}</span>`;
+const keys=items=>`<div class="keys">${items.map(([key,name])=>`<span><kbd>${key}</kbd>${name}</span>`).join('')}</div>`;
+const hero=(idx,title,desc,keysHTML,extra='')=>`<section class="panel hero">
+  <div class="poster">${picture(idx)}<span class="tagline">霜湾群岛　/　专项 0${idx-11}</span>
+  <div><h2>${title}</h2><p>${desc}</p></div></div>
+  <div class="pad stack-sm">${keysHTML}${extra}</div></section>`;
+const next=(n,txt)=>`<button data-go="${n}" class="next">${txt}　→</button>`;
+function track(key,name,lo,hi,step=1){
+  return `<div class="track"><button aria-label="减小${name}" data-step="${key}" data-delta="-1">−</button>
+  <input type="range" id="${key}" aria-label="${name}" min="${lo}" max="${hi}" step="${step}" value="${S[key]}">
+  <button aria-label="增大${name}" data-step="${key}" data-delta="1">＋</button></div>`;
+}
+const panel=(title,right,body)=>`<section class="panel stack"><div class="spread"><h2>${title}</h2>${right}</div>${body}</section>`;
+const layout=(a,b)=>`<div class="layout"><div class="stack">${a}</div><div class="stack">${b}</div></div>`;
+const hline='<div class="rule"></div>';
+const runTable=(mode,value)=>{
+  const rows=(mode===9&&S.island?D.iceland:D).runs.filter(r=>r.mode===mode&&(mode===8?r.speed:r.site)===value);
+  const ceiling=mode===8?25:14.5;
+  return `<div class="sample"><small>机型 / 武器</small><small>入场至击毁</small><small>秒</small><small>中 / 发</small>${
+    rows.map(r=>`<span><strong>${r.weapon}</strong><br><small>${D.craft[r.craft]}</small></span>
+      <span class="bar ${r.guided?'':'sky'}"><i style="width:${100*r.time/ceiling}%"></i></span><span class="unit">${fix(r.time)}</span><span class="unit">${r.hits}/${r.shots}</span>`).join('')}</div>`;
+};
+function strike(){
+  const i=S.vehicle,damage=D.weapons[0].hits[i],left=Math.max(0,100-2*damage);
+  const intro=hero(12,'对地打击','先练静止靶，再把车速调到 35 km/h，观察转弯时的提前量。',
+    keys([['1 / 2','主副武器'],['左键','开火'],['右键','放大'],['Esc','调整车速']]),
+    '<p class="hint">可选固定翼、小鸟、武直。靶车沿跑道往返，车速可调 5–85 km/h，击毁后 3 秒刷新。</p>');
+  const trials=panel('击毁用时',badge(),`
+    ${seg('speed',['静止靶','移动靶　35 km/h'],'靶车状态')}
+    ${runTable(8,S.speed*35)}
+    <small>四组记录均为轻型战术车。固定翼与武直各飞两次，按武器区分。每根条的满刻度为 25 秒。</small>`);
+  const vehicles=panel('六种靶车',badge('表值换算'),`
+    ${deck()}
+    <div class="spread"><h3>${D.units[i]}</h3><small>空对地导弹 · 100 血靶车</small></div>
+    ${facts([['单发伤害',damage,'','aqua'],['两发后剩余',fix(left,1),''],['击毁需命中',Math.ceil(100/damage),'发']])}
+    <p class="note${i?'':' warn'}">${i?'该车不会还击。':'可开启 30 mm 机炮还击，准度调到 0% 时只演示弹道。'}${left?'一轮两发后还需补射，预留机炮射界。':'连续命中两发即可击毁这辆靶车。'}</p>
+    ${hline}
+    <div class="stack-sm"><h3>如何打出第二发？</h3>
+      <p class="hint">固定翼在 500 m 内、武直在 380 m 内保持瞄准。首发后重新锁定约 1.1 秒，再发射第二枚。切回机炮后，空中的导弹仍会跟踪。</p>
+      ${next(5,'比较探测、锁定与实际行程')}
+    </div>`);
+  return layout(intro+trials,vehicles);
+}
+function interpolate(pairs,x){
+  if(x<=pairs[0][0])return pairs[0][1];
+  for(let i=1;i<pairs.length;i++){
+    const [a,v]=pairs[i-1],[b,w]=pairs[i];
+    if(x<=b)return v+(w-v)*(x-a)/(b-a);
+  }
+  return pairs.at(-1)[1];
+}
+const fallHeight=t=>t<=10?215-20*t:20*(11.5-t)**2/3;
+function fallView(){
+  const t=S.fall,alt=fallHeight(t),x=v=>45+391*v/11.5,y=h=>143-115*h/215;
+  const plane=Array.from({length:47},(_,i)=>[x(i*.25),y(fallHeight(i*.25))]);
+  const dots=[0,100,215].map(a=>`<path class="gridline" d="M45 ${y(a)}h391"/>`+label(36,y(a)+5,a,'end')).join('');
+  let trace=`<rect x="385" y="20" width="51" height="123" fill="#ffc26913"/>
+    ${dots}${label(53,19,'高度 m')}${label(45,167,'0')+label(214,167,'5 s','middle')+label(373,167,'10 s','end')+label(441,167,'11.5 s','end')}
+    <path d="${pathFor(plane)}" fill="none" stroke="#5bf7d2" stroke-width="2.7"/>
+    <path d="M385 20v123" stroke="#ffc269" stroke-dasharray="5 5"/>
+    <path d="M${x(t)} 20V143" stroke="#bddae7" stroke-dasharray="3 3"/>
+    <circle cx="${x(t)}" cy="${y(alt)}" r="6.7" class="marker"/>
+    ${label(132,118,'伞降','middle','bold')}${label(410,47,'反推','middle','bold')}`;
+  return `<div class="spread"><b class="aqua">${t===11.5?'已落地':t>=10?'反推减速':'伞下降落'}</b><span class="mono">${fix(t)} s</span></div>
+    ${plot(462,181,trace,'放伞后 11.5 秒的离地高度')}
+    ${facts([['距落点高度',fix(alt),'m','aqua'],['下降速度',fix(t<10?20:20*(11.5-t)/1.5,1),'m/s'],['距落地',fix(11.5-t),'s']])}`;
+}
+function shaftPlot(){
+  const band=D.iceland.angles[S.band],visible=band.clear[S.incline],x=i=>39+21.9*i,y=v=>113-v/4;
+  const bars=band.clear.map((v,i)=>`<rect x="${x(i)}" y="${y(v)}" width="15" height="${113-y(v)}" fill="${i===S.incline?'#ffc269':'#5bf7d2'}" opacity="${i===S.incline?1:.7}"/>`+
+   (i%3===0?label(x(i)+7.5,134,i*5+'°','middle'):'')).join('');
+  const lines=[0,180,360].map(v=>`<path class="gridline" d="M37 ${y(v)}H452"/>`+label(30,y(v)+4,v,'end')).join('');
+  return facts([['距落点',band.height,'m'],['观察仰角',5*S.incline,'°'],['可见方位',visible,'/ 360','aqua']])+
+    plot(462,141,lines+bars+`<path d="M${x(S.incline)+7.5} 11 V115" stroke="#ffc269" stroke-dasharray="3 3"/>`,'洞口不同观察仰角下可见的方位数');
+}
+function cargo(){
+  const island=!!S.island,study=island?D.iceland:D,sites=island?['火山洞口','海岸平地','山崖边缘']:D.sites;
+  const intro=hero(13,'摘车练习','瞄准车身。伞面和吊索不计伤害，反推开始时只剩 1.5 秒。',
+    keys([['中键 / T','手动叫车'],['2','副武器'],['左键','开火']]),
+    '<p class="hint">武直和固定翼可选。按 5 再按 → 切到摘车练习。自动模式入场 3 秒后投放，也能选好位置再手动叫车。</p>');
+  const advice=island?['从山顶开口向下看。车还在洞外时就能拦截，进洞后岩壁会挡住大部分侧向视线。','从海面上空进场。先核对海岸落点，再决定俯冲角度，给拉起留出余量。','从崖下向上看。武直实测的两组都在低于落点的位置开火。']:['岩壁会挡住侧向射击。提前升高，从洞口正上方压下。','跑道上方开阔，适合先练俯冲，再从两侧截击。','从海面沿悬崖进近，可在低于落点的位置开火。'];
+  const left=panel('选择落点',badge('2 张图 · 6 个落点'),`
+    ${seg('island',['自制图','攀升'],'摘车预设')}
+    ${seg('site',sites,'落点')}
+    <p class="note">${advice[S.site]}</p>
+    ${island?facts(D.iceland.pads[S.site].map((v,i)=>[['北向 X','东向 Y','落点 Z'][i],fix(v,1),'m'])):''}
+    ${runTable(9,S.site)}
+    <small>自动投放的轻型战术车。计时包含开场等待，条形满刻度为落地时刻 14.5 秒。</small>`);
+  const remaining=study.runs.find(r=>r.mode===9&&r.site===S.site&&r.guided&&r.craft===2);
+  const right=panel('从放伞到落地',badge('练习模型','fit'),`
+    <div id="dropPlot" class="stack-sm">${fallView()}</div>${track('fall','投放后时间',0,11.5,.05)}
+    <div class="seg" style="--n:3">${['放伞　0 s','点火　10 s','落地　11.5 s'].map((v,i)=>`<button data-time="${[0,10,11.5][i]}">${v}</button>`).join('')}</div>
+    <p class="hint">以放伞为零点。武直导弹组在放伞后 <em>${fix(remaining.time-3,3)} 秒</em>击毁目标，距落地还有 <em>${fix(14.5-remaining.time,3)} 秒</em>。${S.site===2&&remaining.high<0?'两次发射都低于落点。':''}</p>
+    ${hline}
+    <div class="spread"><h3>落地后还来得及吗？</h3>${badge(study.landing+' 次落地实测')}</div>
+    <p class="hint">六种车分别在三处地形、两种机型下测试。放任靶车着陆时，五种普通车辆均判拦截失败。<em>防空车落地后仍可击毁，全程不会还击。</em>${island?'另一次测试中，武直等 AA 落地后才开火，在入场 '+fix(D.iceland.aa[S.site],2)+' 秒时将它击毁。':''}</p>`);
+  const opening=island&&S.site===0?panel('洞口视线',badge('68,400 条射线'),`
+    <div id="shaftPlot" class="stack-sm">${shaftPlot()}</div>
+    <small>目标中心高于落点的距离</small>${track('band','高度样本',0,9,1)}
+    <small>从目标看向飞机的仰角</small>${track('incline','仰角样本',0,18,1)}
+    <p class="hint">在游戏里，沿半径 400 米的球面，每隔 1° 取一个方位检查地形遮挡。越接近 90°，位置越接近洞口正上方。柱高只表示通视情况，实际命中还受移动和弹道影响。</p>`):'';
+  return layout(intro+left,right+opening);
+}
+const shots=['level_20','level_30','hill_30','pair','radar','idle'];
+function versus(run){
+  const x=t=>41+387*t/run.time,y=hp=>122-92*hp/100;
+  const grids=[0,50,100].map(n=>`<path class="gridline" d="M41 ${y(n)}h387"/>`+label(32,y(n)+5,n,'end')).join('');
+  function step(n,color){
+    const segments=run.events.map((e,i)=>i?`H${fix(x(e[0]))}V${fix(y(e[n]))}`:`M${fix(x(e[0]))} ${fix(y(e[n]))}`);
+    return `<path d="${segments.join('')}" fill="none" stroke="${color}" stroke-width="2.4"/>
+      <circle cx="428" cy="${y(run.events.at(-1)[n])}" r="4.7" fill="${color}"/>`;
+  }
+  const trace=grids+label(41,146,'0 s')+label(428,146,fix(run.time)+' s','end')+step(2,'#ffc269')+step(1,'#5bf7d2');
+  return plot(452,158,trace,'从开场至测试结束的防空车与武直血量');
+}
+function decision(){
+  const arr=S.branch?D.repairPath:D.returnPath;
+  const x=t=>40+396*t/arr.at(-1)[0],y=h=>123-98*(h-400)/160;
+  const stages=[420,500,550].map(h=>`<path class="gridline" d="M40 ${y(h)}h396"/>`+label(33,y(h)+5,h,'end')).join('');
+  const poi=arr.find(a=>a[2]===(S.branch?'盲区快修':'复飞拉高'));
+  const trace=`${stages}
+    <path fill="none" stroke="#83c5f6" stroke-width="2.7" d="${pathFor(arr.map(([t,h])=>[x(t),y(h)]))}"/>
+    <circle class="marker" r="6" cx="${x(poi[0])}" cy="${y(poi[1])}"/>
+    ${label(x(poi[0])-5,S.branch?77:95,poi[2]+' '+fix(poi[0],1)+' s','end','bold')}
+    ${label(41,144,'0 s')+label(436,144,fix(arr.at(-1)[0],1)+' s','end')}`;
+  return plot(452,157,trace,'直线进近测试中的武直相对高度，单位米');
+}
+function defence(){
+  const run=D.aa[shots[S.duel]],over=D.aa.overhead;
+  const intro=hero(14,'AA 练习','提示：车头朝上坡，停车后抬炮。武直的线控导弹和火箭弹没有锁定告警。',
+    keys([['W S','前进倒车'],['A D','转向'],['空格','制动'],['C','炮手视角'],['右键','开镜']]),
+    '<p class="hint">双方血量独立可调，各有八档，分别为 '+D.hp.map(v=>v||'无限').join(' / ')+'。先关掉规避练直线，再开启 M 字进近，练习跟上急转与侧滑。</p>');
+  const combat=panel('直线进近实射',badge(),`
+    ${seg('duel',['平地 20 mm','平地 30 mm','借坡 30 mm','防空导弹','雷达导弹','不还击'],'防空车实射项目',3)}
+    <div class="spread"><div class="line legend"><span class="aqua">防空车　${+fix(run.hp)}</span><span class="warm">武直　${+fix(run.enemy)}</span></div>
+    <b class="${S.duel===5?'warm':'aqua'}">${['首次命中','击毁武直','击毁武直','击毁武直','击毁武直','防空车被毁'][S.duel]}</b></div>
+    ${versus(run)}
+    ${facts([['记录时长',fix(run.time),'s'],['命中 / 发射',run.hits+' / '+run.shots],['首次命中行程',run.hits?fix(run.first,1):'—',run.hits?'m':'']])}
+    <small>双方初始血量均为 100，规避关闭。${S.duel===0?'20 mm 组在首次命中时停止，未判胜负。':S.duel===2?'炮管相对车身 '+fix(over[2],1)+'°，借 '+fix(over[1],1)+'° 坡度达到 '+fix(over[3],0)+'°，正上方命中 '+over[0]+' 次。':'曲线取自默认鼠标和键盘输入下的战斗事件。'}</small>`);
+  const sights=panel('天空属于哈夫克（辅助瞄准）','',aaStudy()+`
+      <div class="spread">${next(4,'查看车体与炮塔')+next(5,'比较两种导弹')}</div>`);
+  return layout(intro+combat,sights);
+}
+function aimTrial(){
+  const r=D.havok.trials[S.weave*6+S.gun*3+S.lead],rate=100*r.hits/r.shots;
+  const captions=['手动判断提前量。测试程序追踪武直当前位置，进入行程后开火。','按当前和上一帧位置估计速度，结合弹道给出瞄点。转向时及时修正。','推演武直接下来的机动。炮口对齐后才补偿散布，出膛后炮弹仍按弹道飞行。'];
+  const lines=D.havok.trials.slice(S.weave*6+S.gun*3,S.weave*6+S.gun*3+3);
+  return `${seg('lead',['关闭','德穆兰','德穆兰 Pro'],'辅助瞄准')}
+    <p class="hint">${captions[S.lead]} 仅辅助机炮，按 <kbd>Z</kbd> 局内切换，机库预设不变。</p>${hline}
+    <div class="spread"><h3>瞄具对照</h3>${badge('双方无限血量')}</div>
+    ${seg('weave',['直线进近','M 字与规避'],'瞄具测试进近方式')}
+    ${seg('gun',['20 mm 机炮','30 mm 机炮'],'测试机炮口径')}
+    <div class="stack-sm">${lines.map((t,i)=>`<div class="line">
+      <span class="small ${S.lead===i?'aqua':'muted'}" style="width:5.8em">${['关闭','德穆兰','德穆兰 Pro'][i]}</span>
+      <span class="bar ${S.lead===i?'':'sky'}"><i style="width:${100*t.hits/t.shots}%"></i></span>
+      <span class="mono small" style="width:7em;text-align:right">${t.hits} / ${t.shots}</span>
+    </div>`).join('')}</div>
+    ${facts([['命中率',fix(rate,1),'%','aqua'],['造成伤害',fix(r.dealt,1)],['承受伤害',fix(r.received,1)]])}
+    <p class="note">${S.lead===2?'对齐后补偿的 '+r.pro_shots+' 发中，命中 '+r.pro_hits+' 发。上方总数包含全部实射。':'条形图列出每种瞄具的总命中与总发射数，三组使用相同的追踪程序。'}</p>
+    <small>每组 ${r.seconds} 秒。开启预判时，测试程序追随瞄点，在对齐后请求开火。各组开火时刻不同，命中率仅代表该组测试。</small>`;
+}
+function trackPlot(){
+  const data=D.havok.paths[S.weave],k=S.path,s=data[k],last=data.at(-1)[0];
+  const x=t=>45+(t/last)*397,y=h=>147-(h-400)*124/180;
+  let pic=[420,500,560].map(h=>label(36,y(h)+5,h,'end')+`<path class="gridline" d="M45 ${y(h)}h397"/>`).join('');
+  pic+=`<path fill="none" stroke="#5bf7d2" stroke-width="2.3" d="${pathFor(data.map(v=>[x(v[0]),y(v[3])]))}"/>
+    <path fill="none" stroke="#ffc269" stroke-dasharray="5 4" d="M${x(s[0])} 12V147"/>
+    <circle class="marker" r="6" cx="${x(s[0])}" cy="${y(s[3])}"/>
+    ${label(45,170,'0 s')+label(442,170,fix(last,1)+' s','end')}`;
+  const xMin=Math.min(0,...data.map(p=>p[1])),xMax=Math.max(...data.map(p=>p[1]));
+  const yMin=Math.min(0,...data.map(p=>p[2])),yMax=Math.max(0,...data.map(p=>p[2]));
+  const u=Math.max((xMax-xMin)/393,(yMax-yMin)/138);
+  const px=q=>231+(q-(xMin+xMax)/2)/u,py=q=>111+(q-(yMin+yMax)/2)/u;
+  const line=data.map(p=>[px(p[1]),py(p[2])]);
+  const site=`<path d="M15 ${py(0)}H447M${px(0)} 8V199" class="gridline"/>
+    <path fill="none" stroke="#3b6176" stroke-width="2.5" d="${pathFor(line)}"/>
+    <path fill="none" stroke="#5bf7d2" stroke-width="2.7" d="${pathFor(line.slice(0,k+1))}"/>
+    <rect x="${px(0)-5}" y="${py(0)-5}" width="10" height="10" fill="#fff"/>
+    <circle class="marker" r="6.6" cx="${px(s[1])}" cy="${py(s[2])}"/>
+    ${label(16,22,'俯视　■ 防空车　● 武直','start','bold')}
+    <path d="M${445-200/u} 194h${200/u}" stroke="#b2cddb" stroke-width="2"/>${label(445-200/u,187,'200 m')}`;
+  return `<div class="spread"><b class="aqua">${s[5]||s[4]}</b><span class="mono">${fix(s[0],1)} s</span></div>
+    ${plot(462,206,site,'实测武直相对车辆的水平位置')+plot(462,182,pic,'武直相对起飞点的高度随时间变化')}
+    ${facts([['相对高度',fix(s[3],1),'m'],['斜距',fix(s[6],1),'m'],['侧向偏移',fix(s[2],1),'m']])}`;
+}
+function aaStudy(){
+  const top=seg('study',['预判实测','机动轨迹','血量决策'],'武直练习数据');
+  const content=[aimTrial,()=>`
+    ${seg('weave',['直线进近','M 字与规避'],'航线进近方式')}
+    <div id="pathPlot" class="stack-sm">${trackPlot()}</div>
+    ${track('path','航线采样点',0,D.havok.paths[S.weave].length-1)}
+    <small>取 30 mm 机炮、德穆兰 Pro 瞄具、双方无限血量的记录。每 0.1 秒采样。第二张图为相对训练场高度，单位米。</small>`,
+    ()=>`<div class="spread"><h3>武直何时压低？</h3>${badge('设定血量测试','fit')}</div>
+    <p class="hint">武直在 500 m 以上进近。进入 900 m 后可发射线控导弹，700 m 内可打火箭弹。高度以训练场地面为零点。</p>
+    ${seg('branch',['俯冲后复飞','脱离后快修'],'决策分支')}
+    ${decision()}
+    ${S.branch?
+      `<p class="note">武直低于 <em>60%</em> 且防空车高于 <em>50%</em> 时，武直尝试撤到头顶约 550 m 处快修。测试中从 59.99 恢复到 ${D.repairTo} 血。</p>`:
+      `<p class="note">俯冲至 420 m 时，防空车低于 <em>50%</em>，武直继续强攻。等于或高于 50%，武直拉高复飞。上图取恰好 50% 的样本。</p>`}
+    <small>${S.branch?'快修分支单独控制防空车血量。武直恰好 60% 或防空车恰好 50% 时不会触发撤离。':'将防空车血量调到边界值后记录。'+D.at420.map(([v,t])=>v+'% '+t).join('，')+'。'}</small>`][S.study]();
+  return top+content;
+}
+function routeContext(){
+  const i=S.route*3+S.grade,p=D.routes[i],f=p.flights[S.craft],k=S.gate-1,a=p.points;
+  const km=[0];
+  for(let n=1;n<a.length;n++)km.push(km[n-1]+Math.hypot(...a[n].map((v,j)=>v-a[n-1][j]))/1000);
+  return {p,f,k,a,km};
+}
+function routeMap(){
+  const {a,k}=routeContext();
+  const w=572,h=310,posts=S.route?D.posts:[];
+  const bounds=i=>[Math.min(...a.map(p=>p[i])),Math.max(...a.map(p=>p[i]))];
+  const [x0,x1]=bounds(0),[y0,y1]=bounds(1);
+  const unit=Math.max((x1-x0)/(w-76),(y1-y0)/(h-78));
+  const offX=clamp((x0+x1)/2,-2400+unit*w/2,2400-unit*w/2);
+  const offY=clamp((y0+y1)/2,-2400+unit*h/2,2400-unit*h/2);
+  const x=v=>w/2+(v-offX)/unit,y=v=>h/2+(v-offY)/unit;
+  const pts=a.map(([u,v])=>[x(u),y(v)]);
+  const grid=Array.from({length:13},(_,i)=>`M${x(-2400+i*400)} 0v${h}M0 ${y(-2400+i*400)}h${w}`).join('');
+  const lines=pathFor(pts);
+  const scale=unit>5?500:200;
+  const taken=[[520,21],[55,273]];
+  const tag=(u,v,i)=>{
+    const candidates=[[0,-25],[0,25],[29,0],[-29,0],[23,-21],[-23,-21],[23,21],[-23,21]];
+    const score=([dx,dy])=>{
+      const a=u+dx,b=v+dy;
+      if(a<18||a>w-18||b<13||b>h-13)return 1e4;
+      const intersects=([px,py])=>Math.hypot(Math.max(0,Math.abs(a-px)-16),Math.max(0,Math.abs(b-py)-10))<9;
+      return 300*taken.filter(([cx,cy])=>Math.abs(cx-a)<37&&Math.abs(cy-b)<24).length+
+             100*[...pts,...posts.map(([m,n])=>[x(m),y(n)])].filter(intersects).length+
+             pts.slice(1).reduce((hits,[m,n],j)=>{
+               const [px,py]=pts[j],ex=m-px,ey=n-py,t=clamp(((a-px)*ex+(b-py)*ey)/(ex*ex+ey*ey),0,1);
+               return hits+Number(intersects([px+ex*t,py+ey*t]));
+             },0);
+    };
+    const [dx,dy]=candidates.sort((left,right)=>score(left)-score(right))[0];
+    taken.push([u+dx,v+dy]);
+    return `<g pointer-events="none" transform="translate(${dx} ${dy})"><rect x="-15" y="-10" width="30" height="20" rx="2" fill="#061522e6"/>${label(0,5,i+1,'middle','bold')}</g>`;
+  };
+  const drawPoint=(p,i)=>{
+    const [u,v]=p,selected=k===i;
+    const color=selected?'#ffc269':i===0?'#a7fda8':i===a.length-1?'#fbf9fc':'#5bf7d2';
+    return `<g transform="translate(${u} ${v})">
+      <circle r="${selected?10:5.5}" fill="${selected?color:'#092032'}" stroke="${color}" stroke-width="2.5"/>
+      ${selected?'<circle r="3.2" fill="#0a1721"/>':''}
+      ${i===0||i===a.length-1||selected?tag(u,v,i):''}
+      <circle class="hit" r="12" fill="transparent" data-gate="${i+1}"><title>第 ${i+1} 环　海拔 ${a[i][2]} 米</title></circle></g>`;
+  };
+  const picture=`<image x="${x(-2400)}" y="${y(-2400)}" width="${4800/unit}" height="${4800/unit}" href="${art.atlas}"/>
+    <path d="${grid}" stroke="#99d3ee" stroke-opacity=".10" stroke-width="1"/>
+    <path fill="none" d="${lines}" stroke="#061622" stroke-width="6.5"/>
+    <path fill="none" d="${lines}" stroke="#54ccbb" stroke-width="2"/>
+    <path fill="none" d="${pathFor(pts.slice(0,k+1))}" stroke="#a7fda8" stroke-width="3.2"/>
+    ${posts.map(([u,v])=>`<path d="M${x(u)} ${y(v)-7}l7 14h-14z" fill="#f5826d" stroke="#351912" stroke-width="1.7"><title>地面 AA</title></path>`).join('')}
+    ${pts.map((p,i)=>k===i?'':drawPoint(p,i)).join('')}${drawPoint(pts[k],k)}
+    <g pointer-events="none">
+      <path d="M495 21h52m-10-5 10 5-10 5M14 284v7h${scale/unit}v-7" stroke="#e1eef5" stroke-width="1.6" fill="none"/>
+      ${label(486,26,'北','end','bold')+label(14,277,scale+' m','start','bold')}
+    </g>`;
+  return plot(w,h,picture,'霜湾群岛环心连线。右为北，下为东。点选圆圈，或拖动滑块查环。');
+}
+function profile(){
+  const {a,km,k}=routeContext();
+  const x=i=>41+391*km[i]/km.at(-1),top=Math.ceil(Math.max(...a.map(p=>p[2]))/50)*50;
+  const y=h=>124-104*h/top,pts=a.map((p,i)=>[x(i),y(p[2])]);
+  let trace=[0,top*.5,top].map(v=>label(33,y(v)+5,v,'end')+`<path class="gridline" d="M41 ${y(v)}h391"/>`).join('');
+  trace+=`<path d="${pathFor(pts)}V124H41Z" fill="#5bf7d21a"/>
+    <path d="${pathFor(pts)}" fill="none" stroke="#5bf7d2" stroke-width="2.3"/>
+    <path d="M${x(k)} 15V124" stroke="#ffc269" stroke-dasharray="4 4"/>
+    ${pts.map(([u,v],i)=>`<circle cx="${u}" cy="${v}" class="${i===k?'marker':'chartmark'}" r="${i===k?6.5:3.7}"/>
+      <rect x="${u-6.8}" y="6" height="118" width="13.6" class="hit" data-gate="${i+1}" fill="transparent"><title>第 ${i+1} 环</title></rect>`).join('')}
+    ${label(40,148,'0 km')+label(432,148,fix(km.at(-1))+' km','end')}`;
+  return plot(453,159,trace,'环心海拔随累计连线距离的变化');
+}
+function gateInfo(){
+  const {p,f,k,a,km}=routeContext(),r=f.gates[k];
+  const next=k+1<a.length?a[k+1][2]-a[k][2]:null;
+  return `<div class="spread"><h3 class="aqua">第 ${S.gate} 环　/　海拔 ${a[k][2]} m</h3>
+  <small>${next===null?'终点':!next?'下一环等高':'下一环'+(next>0?'升高':'降低')+Math.abs(next)+' m'}</small></div>
+  ${profile()}
+  <div class="spread"><span>${D.craft[S.craft]}　<em>${['','漏环','穿过','穿心'][r[3]]}</em></span>${badge('过环实测')}</div>
+  ${facts([['入场至此',fix(r[0]),'s'],['横向偏差',fix(Math.abs(r[1])),'m'],['垂直偏差',fix(Math.abs(r[2])),'m']])}
+  <p class="hint">累计连线 ${fix(km[k])} km。穿心半径 ${fix(.38*p.radius)} m，相当于环半径的 38%。</p>`;
+}
+function routes(){
+  const {p,f,a}=routeContext();
+  const summary=panel('穿环路线',keys([['4','趣味挑战']]),`
+    ${seg('route',['潮汐穿环','AA 级景区'],'路线')}
+    ${seg('grade',['轻松','标准','困难'],'难度')}
+    <div class="spread"><h3>${p.title}</h3><small>${p.hint}</small></div>
+    <div id="routeChart">${routeMap()}</div>
+    <div class="spread small"><span class="muted">环心连线　<span class="warm">● 当前环</span>　${S.route?'<span style="color:#ffa58d">▲ 防空车</span>':''}</span><b id="gateIndex">${pad(S.gate)} / ${a.length}</b></div>
+    ${track('gate','环号',1,a.length)}
+    <p class="hint">点图或拖动滑块查环。路线按各环中心相连，海拔与机身离地高度分开计算。${S.route?'机场两辆 AA 仅使用 30 mm 机炮。':'沿海峡转弯时，提前看下一环的高度变化。'}</p>`);
+  const card=panel('选择机型',badge('过关规则','fit'),`
+    ${deck(true)}
+    ${facts([['至少穿过',p.quota+' / '+a.length,'环','aqua'],['环半径',p.radius,'m'],['时限',clock(p.limits[S.craft])]])}
+    <p class="hint">存活到终点，穿够规定环数并满足时限。每漏一环加 4 秒，穿心加分。</p>
+    ${hline}
+    <div class="stack-sm" id="gateInfo">${gateInfo()}</div>
+    ${hline}
+    <p class="note">本次测试用时 <b>${fix(f.time)} 秒</b>，穿过 ${f.passed} 环，其中 ${f.centres} 环穿心。全程最低离地 ${fix(f.agls,1)} m。${S.route?'地面 AA 开火 '+f.shots+' 发，命中 '+f.hits+' 发。':''}</p>`);
+  return layout(summary,card);
+}
+function gearFor(kph,descending){
+  if(kph<.54)return 0;
+  let n=descending?5:1;
+  while(n<5&&kph>=D.drive.bounds[n-1][1])n++;
+  while(n>1&&kph<D.drive.bounds[n-1][0])n--;
+  return n;
+}
+function gears(){
+  const v=S.km,n=gearFor(v,S.shift),g=D.drive.gears,b=D.drive.bounds;
+  const positions=g.map((r,i)=>{
+    const on=n===i+1,y=25+30*i,x=q=>64+4.5*q;
+    const lo=i?b[i][0]:0,hi=i===4?D.drive.maxVel:b[i][1];
+    return `${label(10,y+5,i+1+' 挡','start',on?'bold':'')}
+      <rect x="64" y="${y-5}" width="315" height="10" fill="#1a3144"/>
+      <rect x="${x(lo)}" y="${y-6}" width="${4.5*(hi-lo)}" height="12" fill="${on?'#5bf7d2':'#456f8c'}"/>
+      ${label(432,y+5,'×'+r,'end',on?'bold':'')}`;
+  }).join('');
+  const graduations=[0,20,40,60,70].map(q=>label(64+q*4.5,176,q,'middle')).join('');
+  const pic=positions+graduations+`<path stroke="#ffc269" stroke-width="2.2" d="M${64+4.5*v} 10v145"/>`;
+  return `${facts([['当前速度',v,'km/h'],['对应档位',n?n+' 挡':'空挡','','aqua'],['齿比',n?g[n-1]:'—']])}
+    ${plot(452,186,pic,'五个前进挡工作区间与齿比')}
+    <p class="hint">${S.shift?'减速低于 '+b.slice(1).map(p=>p[0]).reverse().join(' / ')+' km/h 时降挡。':'加速达到 '+b.slice(0,4).map(p=>p[1]).join(' / ')+' km/h 时升挡。'} 同一车速下，加速和减速可能处于不同档位。</p>`;
+}
+function depression(){
+  const angle=S.az,points=D.drive.angles,min=interpolate(points,angle);
+  const x=v=>51+(v+180)*376/360,y=a=>24+(-10-a)*4.5;
+  const grids=[-10,-25].map(q=>label(42,y(q)+4,q+'°','end')+`<path class="gridline" d="M51 ${y(q)}h376"/>`).join('');
+  const graph=grids+`<path d="${pathFor(points.map(([u,v])=>[x(u),y(v)]))}" stroke="#5bf7d2" fill="none" stroke-width="2.6"/>
+    ${points.map(([u,v])=>`<circle class="chartmark" r="4.4" cx="${x(u)}" cy="${y(v)}"/>`).join('')}
+    <path d="M${x(angle)} 11v94" stroke="#ffc269" stroke-dasharray="3 4"/>
+    <circle class="marker" r="6.7" cx="${x(angle)}" cy="${y(min)}"/>
+    ${[-180,-90,0,90,180].map(q=>label(x(q),122,q+'°','middle')).join('')}`;
+  return `${facts([['炮塔方位',angle,'°'],['最低仰角',fix(min,1),'°','aqua'],['最高仰角',80,'°']])}
+    ${plot(459,135,graph,'九个方位点的最低仰角，车头为零度')}`;
+}
+function wheels(){
+  const [tick,speed,d,front,mid,gun]=D.wheel[S.tick-1];
+  const stage=tick<=120?'W + D　前进右转':tick<=210?'空格　制动':tick<=240?'停车瞄准':tick<=360?'S + A　倒车左转':'空格　制动';
+  const tires=[front,mid,0,0].map((a,i)=>{
+    const x=355-i*86;
+    return `<path class="gridline" d="M${x} 44v100"/>
+      ${[44,144].map(y=>`<g transform="translate(${x} ${y}) rotate(${a})">
+        <rect x="-27" y="-12" width="54" height="24" rx="5" fill="${i<2?'#143b3b':'#0c1b27'}" stroke="${i<2?'#5bf7d2':'#8ba8b9'}" stroke-width="1.8"/>
+        <path d="M-16-8V8M-8-8V8M0-8V8M8-8V8M16-8V8" stroke="${i<2?'#4dd6bd':'#7695ab'}" stroke-width="1.6"/>
+      </g>`).join('')}${label(x,188,fix(a,1)+'°','middle')}`;
+  }).join('');
+  const diagram=`<path d="M55 41h334l25 31v44l-25 31H55L38 129V60Z" fill="#192e3c" stroke="#66879b" stroke-width="1.5"/>
+    <path d="M48 94H406" stroke="#354f66" stroke-dasharray="6 5"/>
+    <g transform="translate(170 94) rotate(${gun})">
+      <path d="M15-4h145v8H15Z" stroke="#ffc269" fill="#624933"/>
+      <circle r="34" fill="#263c49" stroke="#fbba64" stroke-width="1.8"/><path d="M-5-12 12 0-5 12" stroke="#ffcc82" fill="none" stroke-width="3"/>
+    </g>${tires}${label(411,25,'车头 →','middle','bold')}`;
+  const line=D.wheel.map(([t,v])=>[36+393*t/450,52-8.1*v]),mx=36+393*tick/450;
+  const chart=`<path class="gridline" d="M36 52H429"/>
+    <path fill="none" stroke="#83c5f6" stroke-width="2.5" d="${pathFor(line)}"/>
+    <path d="M${mx} 9v86" stroke="#ffc269" stroke-dasharray="4 3"/>
+    <circle class="marker" r="6" cx="${mx}" cy="${line[tick-1][1]}"/>
+    ${label(7,23,'前进','start','bold')+label(437,96,'倒车','end','bold')}`;
+  return `<div class="spread"><b class="aqua">${stage}</b><span class="mono">${fix(tick/120)} s</span></div>
+    ${plot(460,204,diagram,'车体俯视示意，前两轴转向，后两轴不转向')}
+    ${facts([['车速',fix(speed*3.6,1),'km/h'],['轮胎净滚距',fix(d),'m'],['炮塔方位',fix(gun,1),'°']])}
+    ${plot(460,105,chart,'前进、制动、停车瞄准、倒车、制动的车速曲线')}`;
+}
+function drive(){
+  const shifts=panel('五个前进挡',badge('区间表值'),`
+    ${seg('shift',['从低速升挡','从高速降挡'],'换挡方向')}
+    <div id="gearPlot" class="stack-sm">${gears()}</div>
+    ${track('km','车速',0,D.drive.maxVel)}
+    <small>最高车速字段为 ${D.drive.maxVel}，训练器按 km/h 解释。上图只显示换挡区间。动力、阻力及倒车上限为拟合值。</small>`);
+  const angles=panel('炮管俯仰限位',badge('9 点曲线'),`
+    <div id="anglePlot" class="stack-sm">${depression()}</div>
+    ${track('az','炮塔方位',-180,180)}
+    <small>方位 0° 指向车头。正侧方可下压 25°，车头方向可下压 10°。其余方位按相邻两点线性插值。</small>`);
+  const travel=panel('八轮转向',badge('450 帧实测'),`
+    <div id="wheelPlot" class="stack-sm">${wheels()}</div>
+    ${track('tick','实测帧号',1,D.wheel.length)}
+    <div class="seg" style="--n:3"><button data-tick="120">前进满舵</button><button data-tick="240">停车瞄准</button><button data-tick="360">倒车满舵</button></div>
+    <div class="spread"><small>四轴转向极限　${D.drive.axes.join('° / ')}°</small><small>车身示意</small></div>
+    <p class="note">拖动查看 120 Hz 实测记录。轮胎按行驶方向滚动，前两轴参与转向。停车后转动炮塔，轮胎保持静止。发动机声音分四段，变速箱有五个前进挡。</p>
+    ${next(2,'回到 AA 练习')}`);
+  return layout(shifts+angles,travel);
+}
+function rangeStatus(){
+  const v=S.metres,a=D.weapons[S.weapon],gun=!a.capacity,radar=!!a.terminal;
+  const x=d=>63+362*d/1000;
+  const bands=gun?[['行程',a.limit,'#83c5f6'],['满伤',a.full,'#5bf7d2']]:
+      [['行程',a.limit,'#83c5f6'],['探测',a.detect,'#67dbd5'],radar?['末段',a.terminal,'#ffc269']:['预锁',a.lock,'#a7fda8']];
+  const graph=bands.map(([name,n,c],i)=>{
+    const y=30+i*40;
+    return `${label(12,y+5,name,'start','bold')}
+      <rect x="63" y="${y-8}" width="362" height="16" fill="#1b3142"/>
+      <rect x="63" y="${y-8}" width="${x(n)-63}" height="16" fill="${c}"/>
+      ${label(x(n),y-12,n+' m','end')}`;
+  }).join('')+`<path stroke="#fef4dd" stroke-width="2.2" d="${bands.map((_,i)=>'M'+x(v)+' '+(20+40*i)+'v20').join('')}"/>
+    ${[0,250,500,750,1000].map(d=>label(x(d),bands.length*40+26,d,'middle')).join('')}`;
+  let notice;
+  if(gun){
+    const decay=v<=a.full?1:interpolate([[a.full,1],...a.fall],v);
+    notice=v>a.limit?'超过弹体行程。':`按该行程命中武直时，单发伤害约 <em>${fix(decay*a.damage)}</em>。${v>a.full?'已计入距离衰减。':'处在满伤范围。'}`;
+  }else if(v>a.detect){
+    notice='超出基础探测距离。弹体行程较长，也要先满足探测或制导条件。';
+  }else if(radar){
+    notice='可直接发射。末段判断用的是弹体到目标的剩余距离，无法仅凭发射时斜距断定捕获。';
+  }else{
+    notice=v<=a.lock?'已在基础预锁距离内。保持准星对准目标，无遮挡并完成锁定后再发射。':'可探测，尚未进入基础预锁距离。继续接近并保持瞄准。';
+  }
+  return `<div class="spread"><b>${gun?'弹体累计行程':'发射前目标斜距'}</b><b class="aqua mono">${v} m</b></div>
+    ${plot(454,bands.length*40+36,graph,'行程与探测、预锁或满伤距离对照')}
+    <div class="note">${notice}</div>`;
+}
+function weapons(){
+  const n=S.weapon,a=D.weapons[n],jet=n<2,cannon=!a.capacity,radar=n===5;
+  const briefing=['两枚空对地导弹分别跟踪。每次发射都会解除锁定，保持瞄准约 1.1 秒可再次锁定。','武直探测更远，预锁却要更近。发射后重新锁定，切换武器不会召回在途弹。','900 m/s 初速，最大行程 700 m。以热量限制连射，过热后有强制冷却。','500 m 后对武直的伤害随行程衰减。700 m 约为满伤的 90%，1000 m 约为 70%。','先锁定再发射。练习中使用 1.2 秒锁定时间与 12° 锁定角，保持锁定可连续发射。','四发直射，无需发射前锁定。弹体进入末段后才尝试捕获，切回机炮不撤回在途弹。'];
+  const stats=panel('武器对照',badge('6 组行程实测'),`
+    ${seg('weapon',D.weapons.map(v=>v.name),'选择武器',2)}
+    ${hline}<div class="spread"><h3>${a.name}</h3>${badge('表值已核对')}</div>
+    ${facts([['初速',a.initial,'m/s'],[cannon?'满伤行程':'最高速度',cannon?a.full:a.peak,cannon?'m':'m/s'],['实测行程',Math.round(a.measured),'m','aqua'],
+      ['发射间隔',a.cooldown,'s'],[cannon?'过热冷却':'补一发',a.reload,'s'],[cannon?'武直满伤':'弹仓',cannon?a.damage:a.capacity,cannon?'':'发']],3)}
+    <p class="hint">${briefing[n]}</p>
+    <p class="note">${jet?'两种机型对 100 血防空车单发均造成 37.4 伤害，两发命中后还剩 25.2。':cannon?'炮塔最大转速为水平 120°/s、俯仰 90°/s。改变灵敏度不会解除机械限速。':'切到导弹后，炮塔水平和俯仰最大转速均为 45°/s。'}</p>
+    ${next(jet?0:2,jet?'查看六种靶车的伤害':'回到 AA 练习')}`);
+  const range=panel('距离判读',badge(radar?'末段值待核':'基础参数',radar?'gap':''),`
+    <div id="rangePlot" class="stack-sm">${rangeStatus()}</div>
+    ${track('metres','距离',0,1000,5)}
+    <small>基础距离不含标记加成。斜距是目标到发射点的直线距离，行程是弹体沿轨迹实际飞过的距离。</small>
+    ${radar?'<p class="note warn">末段 400 m 沿用现有设定，缺少独立弹体参数。此值不代表发射前锁定距离。</p>':''}
+    ${hline}
+    <div class="stack-sm"><h3>空对地导弹为何还没锁上？</h3>
+    <div class="sample" style="grid-template-columns:1fr .75fr .75fr .75fr">
+      <small>机型</small><small>探测</small><small>预锁</small><small>行程</small>
+      ${D.profiles.map(p=>`<b>${D.craft[p.aircraft]}</b><span>${p.detect_m} m</span><span class="aqua">${p.lock_m} m</span><span>${p.flight_m} m</span>`).join('')}
+    </div>
+    <p class="hint">探测到目标后，还要进入预锁距离并持续瞄准。岩壁或建筑挡住视线时，无法获得锁定。</p></div>`);
+  return layout(stats,range);
+}
+
+// Each list contains the same fixed input at one altitude. X is north, Y east.
+// The two AA rounds retain separate IDs, state transitions and endpoints.
+const missiles=['毒刺','镭射 AT4','防空双发','标枪','AA 雷达','固定翼雷达','武直空空','固定翼空空'];
+const manoeuvres=['平飞','压坡度','拉转','加力','热诱'];
+const heights=[22,55,105],ribbonInk=['#5bf7d2','#ffc269','#96c6ff'];
+function recorded(){
+  const record=D.pursuit.cases[(S.family*3+S.height)*5+S.move];
+  const frames=record.rows.flat().map(r=>r[0]);
+  return {...record,frames:[...new Set(frames)].sort((a,b)=>a-b)};
+}
+function stateName(n){
+  if(n===8)return '命中';
+  if(n===16)return '行程用尽';
+  if(n===32)return '触地';
+  if(n&2)return '已脱锁';
+  if(n&4)return n&1?'掠过 · 告警中':'已掠过';
+  return n&1?'来袭告警':'无告警';
+}
+function scenePlot(){
+  const record=recorded(),{frames,rows}=record;
+  if(!frames.length)return '<p class="note">本组未发射。'+(S.family===6?'距离超出锁定条件。':'初始高度处于近地隐匿区，新锁定未成立。')+'</p>';
+  const ix=clamp(S.position,0,frames.length-1),t=frames[ix];
+  const pilot=[...new Map(rows.flat().map(r=>[r[0],r])).values()].sort((a,b)=>a[0]-b[0]);
+  const tracks=[pilot,...rows];
+  const path=(a,i)=>a.map(r=>[r[0],r[i?4:1],r[i?5:2],r[i?6:3]]);
+  const walks=tracks.map(path),all=walks.flat(),north=all.map(r=>r[1]),east=all.map(r=>r[2]);
+  const mid=a=>(Math.min(...a)+Math.max(...a))/2;
+  const span=a=>Math.max(...a)-Math.min(...a);
+  const scale=Math.min(389/Math.max(1,span(east)),197/Math.max(1,span(north)));
+  const originX=229-mid(east)*scale,originY=129+mid(north)*scale;
+  const length=[10,20,25,50,100,200,250,500,1000].filter(m=>m*scale<=110).pop()||10;
+  const end=frames.at(-1);
+  const top=Math.max(25,Math.ceil(Math.max(...all.map(r=>r[3]))/25)*25);
+  const map=r=>[originX+r[2]*scale,originY-r[1]*scale];
+  const elevation=r=>[42+393*r[0]/end,357-78*r[3]/top];
+  const ink=(fn,p,i)=>{
+    if(p.length===0)return '';
+    const q=p.map(fn),[x,y]=q.at(-1),[a,b]=q.at(-2)||q.at(-1);
+    const turn=180*Math.atan2(y-b,x-a)/Math.PI;
+    return `<path d="${pathFor(q)}" fill="none" stroke="${ribbonInk[i]}" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"/>
+      ${!i&&fn===map?`<path d="M9 0L-7 6L-4 0L-7-6Z" fill="${ribbonInk[i]}" stroke="#071420" stroke-width="1.4" transform="translate(${x} ${y}) rotate(${turn})"/>`:
+      `<circle cx="${x}" cy="${y}" r="4.9" fill="${ribbonInk[i]}" stroke="#081521" stroke-width="1.6"/>`}`;
+  };
+  let mark=`<defs><pattern id="lines" width="${length*scale}" height="${length*scale}" x="${originX}" y="${originY}" patternUnits="userSpaceOnUse"><path d="M0 ${length*scale}V0H${length*scale}" class="gridline"/></pattern></defs><rect width="460" height="250" fill="url(#lines)"/>
+    ${label(12,22,'俯视　↑ 北','start','bold')}<path d="M20 231v5h${length*scale}v-5" fill="none" stroke="#a7c3d0" stroke-width="2"/>${label(26+length*scale,240,length+' m')}
+    <path d="M42 279V357H435M42 318H435M42 279H435" class="gridline"/>${label(12,269,'高度 / m','start','bold')}${label(36,285,top,'end')}${label(36,361,'0','end')}
+    ${label(42,378,'0 s')}${label(435,378,fix(end/120)+' s','end')}`;
+  if(S.move===4&&end>=46){
+    const row=pilot.find(r=>r[0]===46);
+    const x=42+393*46/end;
+    mark+=`<path class="gridline" style="stroke:#e5eaf4" stroke-dasharray="4 4" d="M${x} 279V357"/>${label(x+5,296,'X')}`;
+    if(row&&t>=46){
+      const [x,y]=map(row);
+      mark+=`<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="#f1f6fa" stroke-dasharray="3 3"/>`;
+    }
+  }
+  for(const fn of [map,elevation])for(const [i,p] of walks.entries()){
+    mark+=`<path d="${pathFor(p.map(fn))}" fill="none" stroke="${ribbonInk[i]}" opacity=".31" stroke-dasharray="3 4" stroke-width="2"/>`;
+    mark+=ink(fn,p.filter(r=>r[0]<=t),i);
+  }
+  const x=42+393*t/end;
+  mark+=`<path d="M${x} 277V359" stroke="#a7c3d0" opacity=".75"/>`;
+  const info=rows.map((row,j)=>{
+    const shot=row.filter(r=>r[0]<=t).at(-1);
+    if(!shot)return `<div class="spread small muted"><b>第 ${j+1} 发</b>等待发射</div>`;
+    const gap=Math.hypot(shot[4]-shot[1],shot[5]-shot[2],shot[6]-shot[3]);
+    const status=shot[8];
+    return `<div class="spread small"><b style="color:${ribbonInk[j+1]}">第 ${j+1} 发　${stateName(status)}</b><span>行程 ${fix(shot[7],1)} m　${status>=8?'结束 '+fix(shot[0]/120)+' s':'相距 '+fix(gap,1)+' m'}</span></div>`;
+  }).join('');
+  return `<div class="spread"><b class="aqua">${fix(t/120)} / ${fix(end/120)} s</b><small>机高 ${fix(pilot.find(r=>r[0]===t)[3],1)} m</small></div>
+    ${plot(460,388,mark,'等比例俯视轨迹和同一时刻的高度变化')}${info}`;
+}
+function pursuit(){
+  const record=recorded(),{total,frames}=record;
+  const [fired,damage,shots,hits]=total;
+  const antiAir=D.pursuit.cases.slice(30,33).map(x=>x.total).reduce((a,b)=>a.map((v,i)=>v+b[i]));
+
+  const [still,cross]=D.pursuit.rotor[S.family];
+  S.position=clamp(S.position,0,Math.max(0,frames.length-1));
+  const motion=['松开转向，保持初始航向。','持续压坡度，观察侧滑和高度变化。','压坡度，0.4 秒后拉杆转弯。','保持推力并打开加力。','按下 X 的时刻为 0.38 秒。热诱清除已建立的锁定，在途弹仍能发生碰撞。'];
+  const left=panel('导弹追击',badge('F-45A'),`
+    ${seg('family',missiles,'来袭来源',4)}
+    <div class="stack-sm"><h3>初始离地高度</h3>${seg('height',heights.map(x=>x+' m'),'起始高度')}</div>
+    <div class="stack-sm"><h3>机动</h3>${seg('move',manoeuvres,'机动对照')}<p class="hint">${motion[S.move]}</p></div>
+    ${hline}
+    <div class="spread"><h3>同组 40 次测试</h3>${badge('训练器实测','fit')}</div>
+    ${facts([['成功发射',fired+'/40'],['飞机受损',damage+'/40'],['命中 / 发射',shots?hits+'/'+shots:'—']])}
+    <small>每组覆盖 4 个起始距离、5 个航向和 2 个初速。飞行从脱离出生保护的状态开始。双发按每一发分别计数。</small>
+    <p class="note">${[
+      '毒刺在 30 米近地带内无法新锁固定翼。飞出锁定范围也不会让已发射的弹体消失。',
+      '发射前需要有效镭射指示。导弹飞出后改看机动和剩余行程。',
+      'AA 防空双发能在 30 米以下新锁。起始高度 22 米时，平飞、压坡度和拉转 共 '+antiAir[0]+' 组，其中 '+antiAir[1]+' 组受损，'+antiAir[2]+' 发中有 '+antiAir[3]+' 发命中。',
+      '标枪保持追击，弹速为 50 m/s。巡航中的固定翼可以靠速度拉开距离，悬停的旋翼机要特别注意热诱时机。',
+      'AA 雷达弹先直飞，满足检测条件才出现告警。末段距离暂按制导表 400 米，缺少弹体的独立覆写值。',
+      '固定翼雷达弹末段 300 米，搜索半角 20°。低空无法新捕获，直线飞行也可能擦到飞机。',
+      '武直空空在低空仍能建立锁定。每次发射后，发射平台重新读条。',
+      '固定翼空空能在低空新锁。发射后重新转向或改看别处，都不影响已经飞出的弹体。'
+    ][S.family]}</p>`);
+  const right=panel('轨迹回放',badge(missiles[S.family],'gap'),`
+    <p class="hint">选取同组中的一条记录。固定翼初速 350 km/h，朝东飞行，发射源在南侧 300 米。时间从第一次发射请求开始。</p>
+    ${frames.length?`<div class="spread legend"><span class="aqua">固定翼</span><span class="warm">首发</span>${record.rows.length===2?'<span class="sky">第二发</span>':''}<small>虚线为后续路径</small></div>`:''}
+    <div id="scenePlot" class="stack-sm">${scenePlot()}</div>
+    ${frames.length?`${track('position','回放进度',0,frames.length-1)}
+      <div class="spread"><button id="movie" class="next" data-movie="1" aria-pressed="false">播放</button>
+      <div>${seg('rate',['0.5×','1×','2×'],'播放速度')}</div></div>
+      <small>拖动时间轴或用加减键逐点查看。每秒抽样 20 次，额外保留告警变化与终点。${S.move===4?'白圈标示释放热诱的位置。':''}</small>`:''}
+    ${hline}
+    <h3>同类来袭对旋翼机的影响</h3>
+    ${facts([['悬停受损',still+'/18'],['横移受损',cross+'/36']])}
+    <small>三款旋翼机在 85 和 180 米处悬停或以 16 m/s 横移，未用热诱。这里统计一次发射请求后是否受损，包含双发。本页用于比较同场景下的模拟结果，不代表原游戏命中率。</small>`);
+  return layout(left,right);
+}
+let movieToken=0;
+function stopMovie(){
+  movieToken++;
+  const b=$('movie');
+  if(b){b.textContent='播放';b.setAttribute('aria-pressed','false');}
+}
+function playMovie(){
+  const button=$('movie'),{frames}=recorded();
+  if(!button||!frames.length)return;
+  if(button.getAttribute('aria-pressed')==='true'){stopMovie();return;}
+  if(S.position>=frames.length-1)slide('position',0);
+  const start=performance.now(),base=frames[S.position],token=++movieToken;
+  button.textContent='暂停';button.setAttribute('aria-pressed','true');
+  const frame=now=>{
+    if(token!==movieToken||S.page!==6)return;
+    const target=base+(now-start)*.12*[.5,1,2][S.rate];
+    let i=S.position;
+    while(i<frames.length-1&&frames[i+1]<=target)++i;
+    if(i!==S.position)slide('position',i);
+    if(i>=frames.length-1){stopMovie();return;}
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+const views=[strike,cargo,defence,routes,drive,weapons,pursuit];
+const sliders={
+  position:['scenePlot',scenePlot],
+  band:['shaftPlot',shaftPlot],incline:['shaftPlot',shaftPlot],
+  fall:['dropPlot',fallView],path:['pathPlot',trackPlot],km:['gearPlot',gears],
+  az:['anglePlot',depression],tick:['wheelPlot',wheels],metres:['rangePlot',rangeStatus]
+};
+function slide(id,val){
+  const el=$(id);
+  el.value=val;S[id]=Number(el.value);
+  if(id==='gate'){
+    $('gateIndex').textContent=pad(S.gate)+' / '+routeContext().a.length;
+    $('gateInfo').innerHTML=gateInfo();
+    $('routeChart').innerHTML=routeMap();
+  }else{
+    const [area,fn]=sliders[id];
+    $(area).innerHTML=fn();
+  }
+}
+function render(){
+  stopMovie();
+  $('content').innerHTML=views[S.page]();
+  $('content').setAttribute('aria-labelledby','tab'+S.page);
+}
+function navigate(i,focus=true){
+  S.page=i;
+  for(let n=0;n<pages.length;n++){
+    const btn=$('tab'+n);
+    btn.setAttribute('aria-selected',String(n===i));
+    btn.tabIndex=n===i?0:-1;
+  }
+  if(focus)$('tab'+i).focus({preventScroll:true});
+  render();window.scrollTo(0,0);
+}
+$('tabs').innerHTML=pages.map((title,i)=>`<button role="tab" aria-controls="content" id="tab${i}" data-page="${i}"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[i]}"/></svg>${title}</button>`).join('');
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-page]');if(b)navigate(+b.dataset.page);
+});
+$('tabs').addEventListener('keydown',e=>{
+  const n=pages.length,i=({ArrowLeft:(S.page+n-1)%n,ArrowRight:(S.page+1)%n,Home:0,End:n-1})[e.key];
+  if(i!==undefined){e.preventDefault();navigate(i)}
+});
+$('content').addEventListener('click',e=>{
+  const b=e.target.closest('button,[data-gate]');if(!b)return;
+  const d=b.dataset;
+  if(d.movie!=null){playMovie();return;}
+  if(d.go!=null){if(+d.go===5)S.weapon=S.page===2?4:0;navigate(+d.go)}
+  else if(d.time!=null)slide('fall',+d.time);
+  else if(d.tick!=null)slide('tick',+d.tick);
+  else if(d.gate!=null)slide('gate',+d.gate);
+  else if(d.step){
+    if(d.step==='position')stopMovie();
+    const t=$(d.step);
+    slide(d.step,+t.value+Number(t.step)*Number(d.delta));
+  }else if(d.key){
+    const value=Number(d.val);
+    if(value===S[d.key])return;
+    S[d.key]=value;
+    if(['height','move','family'].includes(d.key))S.position=0;
+    if(d.key==='route'||d.key==='grade')S.gate=1;
+    render();
+    const focus=$('content').querySelector(`[data-key="${d.key}"][data-val="${d.val}"]`);
+    if(focus)focus.focus({preventScroll:true});
+  }
+});
+$('content').addEventListener('input',e=>{
+  if(e.target.id==='position')stopMovie();
+  if(e.target.type==='range')slide(e.target.id,e.target.value);
+});
+$('source').addEventListener('click',()=>$('about').showModal());
+$('close').addEventListener('click',()=>$('about').close());
+$('about').addEventListener('click',e=>{
+  if(e.target!==$('about'))return;
+  const r=e.target.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();
+});
+$('total').textContent=`本页收录 ${D.runs.length+D.iceland.runs.length} 组拦截、${D.landing+D.iceland.landing} 组落地、${D.havok.trials.length} 组瞄具测试、6 组直线防空记录和 ${D.wheel.length} 帧驾驶数据。两张穿环图各有三档难度，四种机型共记录 ${D.routes.reduce((s,p)=>s+p.flights.length,0)} 次飞行、${D.routes.reduce((s,p)=>s+p.points.length*p.flights.length,0)} 次过环。追击记录覆盖 120 种组合，包含未取得新锁定的情况。`;
+navigate(0,false);
+</script>
+</body>
+</html>
